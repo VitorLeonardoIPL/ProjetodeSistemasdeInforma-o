@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FrotaGest Fase 2 - RBAC passo a passo</title>
+<style>:root{--bg:#f6f7f9;--card:#fff;--text:#1d2330;--muted:#5d6678;--line:#dfe3ea;--accent:#1f6feb;--code:#eef1f6;--ok:#e6f5ec}
+@media(prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1a1f28;--text:#e6e9ef;--muted:#9aa4b5;--line:#2b3240;--accent:#5b9bff;--code:#222a36;--ok:#14291f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,Segoe UI,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:24px 16px 80px}h2{margin-top:44px;border-top:1px solid var(--line);padding-top:14px}
+.passo{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 18px;margin:16px 0}
+code{font-family:Consolas,monospace;font-size:.86rem;background:var(--code);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+pre{background:var(--code);border-radius:8px;padding:12px;overflow-x:auto}pre code{padding:0;overflow-wrap:normal}
+.exp{background:var(--ok);border-radius:8px;padding:10px 12px}a{color:var(--accent)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);padding:6px 9px;text-align:left}th{background:var(--code)}</style>
+</head>
+<body>
+<div class="wrap">
+<h1>FrotaGest Fase 2: permissões, roles e utilizadores</h1>
+<p>Passo a passo do que se fez, onde e porquê. Data do estudo: 26/11/2026.</p>
+<ul><li><a href="#antes">0. Antes de começar</a></li><li><a href="#a">A. Correções feitas primeiro</a></li><li><a href="#b">B. O role vem só do RBAC (reparos 3 e 4)</a></li><li><a href="#c">C. Permissões separadas: ver, criar, editar, eliminar (reparos 1 e 2)</a></li><li><a href="#d">D. Lista de utilizadores: ativos, inativos e removidos (reparos 5 e 6)</a></li><li><a href="#h">D2. Soft delete do condutor</a></li><li><a href="#e">E. Comandos a correr</a></li><li><a href="#f">F. Quem pode o quê e o que foi testado</a></li><li><a href="#g">G. O que ainda falta</a></li></ul>
+<h2 id="antes">0. Antes de começar</h2><p>Estas alterações já são da Fase 2. A cópia da Fase 1 está na pasta <code>FrotaGest - fase1</code> e não foi mexida.</p>
+<ul>
+<li><b>Cópia da base de dados</b> feita antes da migration: <code>C:\Users\Administrator\Documents\backup_frotagest_antes_reparos.sql</code>.</li>
+<li><b>Fontes usadas:</b> Aula 07 "Widgets GridView" (slides 11 e 14), guia do Yii (<a href="https://www.yiiframework.com/doc/guide/2.0/en/security-authorization">Authorization</a>) e o PDF das permissões.</li>
+<li><b>Ideia principal (RBAC):</b> um utilizador tem um <i>role</i>; o role tem <i>permissões</i>; o código pergunta sempre pela permissão (<code>Yii::$app-&gt;user-&gt;can('editarViatura')</code>) e nunca pelo nome do role.</li>
+</ul>
+<h2 id="a">A. Correções feitas primeiro</h2><p>Três coisas que apareceram na análise do projeto.</p>
+<div class="passo"><h3>Passo 1 - Repor o CondutorController</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\controllers\CondutorController.php</code></p>
+<p><b>Onde:</b> O ficheiro tinha sido movido para <code>backend\assets</code>. Voltou a <code>backend\controllers</code>. (a partir da linha 3)</p>
+<pre><code>namespace backend\controllers;</code></pre>
+<p class="exp"><b>Explicação:</b> O Yii só procura controllers na pasta e no namespace <code>backend\controllers</code>. Fora dali, <code>condutor/index</code> dava erro 404. Foi reposto com <code>git checkout -- backend/controllers/CondutorController.php</code> e a cópia apagada.</p></div>
+<div class="passo"><h3>Passo 2 - Limpar o RequisicaoController</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\controllers\RequisicaoController.php</code></p>
+<p><b>Onde:</b> A classe inteira ficou só com <code>index</code>, <code>view</code> e <code>findModel</code>. Aqui está a regra de acesso. (a partir da linha 25)</p>
+<pre><code>&#x27;access&#x27; =&gt; [
+    &#x27;class&#x27; =&gt; AccessControl::className(),
+    &#x27;rules&#x27; =&gt; [
+        [
+            &#x27;allow&#x27; =&gt; true,
+            &#x27;actions&#x27; =&gt; [&#x27;index&#x27;, &#x27;view&#x27;],
+            &#x27;roles&#x27; =&gt; [&#x27;verRequisicao&#x27;],</code></pre>
+<p class="exp"><b>Explicação:</b> Havia <code>create</code>, <code>update</code> e <code>delete</code> que ninguém podia usar. Foram apagados, junto com as views <code>create.php</code>, <code>update.php</code> e <code>_form.php</code> de <code>backend\views\requisicao</code>. No back-office as requisições só se consultam.</p></div>
+<div class="passo"><h3>Passo 3 - Soft delete da viatura: os estados</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\common\models\viatura.php</code></p>
+<p><b>Onde:</b> No topo da classe <code>viatura</code>. (a partir da linha 32)</p>
+<pre><code>public const ESTADO_DISPONIVEL = &#x27;disponivel&#x27;;
+public const ESTADO_MANUTENCAO = &#x27;em manutencao&#x27;;
+public const ESTADO_INDISPONIVEL = &#x27;indisponivel&#x27;;
+public const ESTADO_APAGADA = &#x27;apagada&#x27;;
+
+//nomes dos estados para mostrar no ecra
+public static function estadoLabels(): array
+{
+    return [
+        self::ESTADO_DISPONIVEL =&gt; &#x27;Disponível&#x27;,
+        self::ESTADO_MANUTENCAO =&gt; &#x27;Em manutenção&#x27;,
+        self::ESTADO_INDISPONIVEL =&gt; &#x27;Indisponível&#x27;,
+        self::ESTADO_APAGADA =&gt; &#x27;Removida&#x27;,
+    ];
+}</code></pre>
+<p class="exp"><b>Explicação:</b> Em vez de escrever o texto à mão em vários sítios, usam-se constantes. <code>estadoLabels()</code> dá o nome que aparece no ecrã. É a mesma ideia do <code>User::statusLabels()</code>. Nas <code>rules()</code> há ainda uma regra <code>in</code> que só aceita estes valores.</p></div>
+<div class="passo"><h3>Passo 4 - Soft delete da viatura: a action delete</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\controllers\ViaturaController.php</code></p>
+<p><b>Onde:</b> Método <code>actionDelete</code>. (a partir da linha 147)</p>
+<pre><code>//soft delete - a viatura nao e apagada, so muda o estado
+public function actionDelete($id)
+{
+    $model = $this-&gt;findModel($id);
+    $model-&gt;estado = viatura::ESTADO_APAGADA;
+    $model-&gt;save(false, [&#x27;estado&#x27;]);
+
+    return $this-&gt;redirect([&#x27;index&#x27;]);</code></pre>
+<p class="exp"><b>Explicação:</b> A viatura não é apagada da base de dados, só muda o estado. Assim não se perdem manutenções nem atribuições ligadas a ela. O <code>save(false, ['estado'])</code> grava só essa coluna.</p></div>
+<h2 id="b">B. O role vem só do RBAC (reparos 3 e 4)</h2><p>A tabela <code>perfil</code> fica com os dados pessoais. Só sai a coluna <code>role</code>, que era uma cópia do que já está na tabela <code>auth_assignment</code>.</p>
+<div class="passo"><h3>Passo 5 - Migration que retira a coluna</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\console\migrations\m261126_100000_drop_role_from_perfil_table.php</code></p>
+<p><b>Onde:</b> Ficheiro novo. (a partir da linha 13)</p>
+<pre><code>    public function safeUp()
+    {
+        //tiro a coluna porque o role ja esta no RBAC
+        $this-&gt;dropColumn(&#x27;{{%perfil}}&#x27;, &#x27;role&#x27;);
+    }
+
+    public function safeDown()
+    {
+        $this-&gt;addColumn(&#x27;{{%perfil}}&#x27;, &#x27;role&#x27;, $this-&gt;string(64)-&gt;null());
+    }
+}</code></pre>
+<p class="exp"><b>Explicação:</b> <code>safeUp</code> retira a coluna e <code>safeDown</code> volta a criá-la se for preciso desfazer. Corre-se com <code>php yii migrate</code>.</p></div>
+<div class="passo"><h3>Passo 6 - Método getRole()</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\common\models\User.php</code></p>
+<p><b>Onde:</b> Antes do método <code>getPerfil()</code>. (a partir da linha 211)</p>
+<pre><code>//vai ao RBAC buscar o role deste user (cada um so tem um)
+public function getRole()
+{
+    $roles = Yii::$app-&gt;authManager-&gt;getRolesByUser($this-&gt;id);
+
+    return $roles ? array_keys($roles)[0] : null;
+}</code></pre>
+<p class="exp"><b>Explicação:</b> <code>getRolesByUser(id)</code> pergunta ao <code>authManager</code> que roles tem o utilizador. Devolve um array em que a chave é o nome do role. Como cada utilizador tem um só, devolve-se o primeiro, ou <code>null</code> se não tiver nenhum.</p></div>
+<div class="passo"><h3>Passo 7 - Modelo perfil</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\common\models\perfil.php</code></p>
+<p><b>Onde:</b> Método <code>rules()</code> (saiu o <code>role</code> daqui, do comentário do topo e das labels). (a partir da linha 36)</p>
+<pre><code>public function rules()
+{
+    return [
+        [[&#x27;telemovel&#x27;, &#x27;departamento&#x27;, &#x27;n_carta&#x27;, &#x27;validade_carta&#x27;, &#x27;token_push&#x27;], &#x27;default&#x27;, &#x27;value&#x27; =&gt; null],
+        [[&#x27;user_id&#x27;, &#x27;nome&#x27;], &#x27;required&#x27;],
+        [[&#x27;user_id&#x27;], &#x27;integer&#x27;],
+        [[&#x27;validade_carta&#x27;], &#x27;safe&#x27;],
+        [[&#x27;nome&#x27;, &#x27;telemovel&#x27;, &#x27;departamento&#x27;, &#x27;n_carta&#x27;, &#x27;token_push&#x27;], &#x27;string&#x27;, &#x27;max&#x27; =&gt; 255],
+        [[&#x27;user_id&#x27;], &#x27;unique&#x27;],
+        [[&#x27;user_id&#x27;], &#x27;exist&#x27;, &#x27;skipOnError&#x27; =&gt; true, &#x27;targetClass&#x27; =&gt; User::class, &#x27;targetAttribute&#x27; =&gt; [&#x27;user_id&#x27; =&gt; &#x27;id&#x27;]],
+    ];
+}</code></pre>
+<p class="exp"><b>Explicação:</b> O modelo tem de bater certo com a tabela: como a coluna já não existe, não pode haver regras para ela.</p></div>
+<div class="passo"><h3>Passo 8 - Registo no front-office</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\frontend\models\SignupForm.php</code></p>
+<p><b>Onde:</b> Método <code>signup()</code>, depois de gravar o <code>$user</code>. (a partir da linha 71)</p>
+<pre><code>//cria o perfil do novo user
+$perfil = new perfil([&#x27;user_id&#x27; =&gt; $user-&gt;id, &#x27;nome&#x27; =&gt; $this-&gt;username]);
+$perfil-&gt;save();
+
+//quem se regista no site fica com o role colaborador (RBAC)
+
+$auth = Yii::$app-&gt;authManager;
+$auth-&gt;assign($auth-&gt;getRole(&#x27;colaborador&#x27;), $user-&gt;id);</code></pre>
+<p class="exp"><b>Explicação:</b> Saiu a linha <code>$perfil-&gt;role = 'colaborador'</code>. O role é dado só pelo RBAC com <code>assign</code>, como no guia do Yii. O nome <code>'colaborador'</code> aparece aqui porque quem se regista é sempre colaborador.</p></div>
+<div class="passo"><h3>Passo 9 - Formulário de utilizador: ler o role</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\models\UserForm.php</code></p>
+<p><b>Onde:</b> No construtor. (a partir da linha 31)</p>
+<pre><code>//vai buscar o role do user ao RBAC
+$this-&gt;role = $this-&gt;_user-&gt;getRole();</code></pre>
+<p class="exp"><b>Explicação:</b> Quando se edita um utilizador, o formulário mostra o role que o RBAC diz que ele tem.</p></div>
+<div class="passo"><h3>Passo 10 - Formulário de utilizador: gravar</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\models\UserForm.php</code></p>
+<p><b>Onde:</b> Método <code>save()</code>, dentro do <code>try</code>. (a partir da linha 106)</p>
+<pre><code>//se ainda nao tem perfil cria um, com o nome igual ao username
+$perfil = perfil::findOne([&#x27;user_id&#x27; =&gt; $user-&gt;id]);
+if (!$perfil) {
+    $perfil = new perfil([&#x27;user_id&#x27; =&gt; $user-&gt;id, &#x27;nome&#x27; =&gt; $user-&gt;username]);
+    if (!$perfil-&gt;save()) {
+        throw new \Exception(&#x27;Perfil invalido&#x27;);
+    }
+}
+
+//tira o role antigo e da o novo
+$auth = Yii::$app-&gt;authManager;
+$auth-&gt;revokeAll($user-&gt;id);
+$auth-&gt;assign($auth-&gt;getRole($this-&gt;role), $user-&gt;id);</code></pre>
+<p class="exp"><b>Explicação:</b> O perfil só é criado se ainda não existir. <code>revokeAll</code> tira o role antigo e <code>assign</code> dá o novo, por isso cada utilizador tem sempre um só role.</p></div>
+<div class="passo"><h3>Passo 11 - Utilizadores de teste</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\console\controllers\SeedController.php</code></p>
+<p><b>Onde:</b> Dentro do <code>try</code> do <code>actionInit()</code>. (a partir da linha 55)</p>
+<pre><code>//cria o perfil se ainda nao tiver, o nome fica igual ao username
+$perfil = perfil::findOne([&#x27;user_id&#x27; =&gt; $user-&gt;id]);
+if (!$perfil) {
+    $perfil = new perfil([&#x27;user_id&#x27; =&gt; $user-&gt;id, &#x27;nome&#x27; =&gt; $username]);
+    $perfil-&gt;save();
+}
+
+//cada user fica so com um role
+$auth-&gt;revokeAll($user-&gt;id);
+$auth-&gt;assign($auth-&gt;getRole($dados[1]), $user-&gt;id);</code></pre>
+<p class="exp"><b>Explicação:</b> Igual ao ponto anterior: o perfil deixa de guardar o role.</p></div>
+<div class="passo"><h3>Passo 12 - Filtros com andFilterWhere e LIKE</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\models\UserSearch.php</code></p>
+<p><b>Onde:</b> Método <code>search()</code>, depois do <code>validate()</code>. (a partir da linha 50)</p>
+<pre><code>$query-&gt;andFilterWhere([&#x27;id&#x27; =&gt; $this-&gt;id]);
+//o false e para o LIKE nao por os %, senao o 0 tambem apanhava o 10
+$query-&gt;andFilterWhere([&#x27;like&#x27;, &#x27;status&#x27;, $this-&gt;status, false])
+    -&gt;andFilterWhere([&#x27;like&#x27;, &#x27;username&#x27;, $this-&gt;username])
+    -&gt;andFilterWhere([&#x27;like&#x27;, &#x27;email&#x27;, $this-&gt;email]);
+
+//junta a tabela auth_assignment (RBAC) para poder filtrar pelo role
+$query-&gt;leftJoin(&#x27;auth_assignment&#x27;, &#x27;auth_assignment.user_id = {{%user}}.id&#x27;);
+$query-&gt;andFilterWhere([&#x27;like&#x27;, &#x27;auth_assignment.item_name&#x27;, $this-&gt;role]);</code></pre>
+<p class="exp"><b>Explicação:</b> <code>andFilterWhere</code> ignora os filtros vazios (Aula 07, slides 5 e 6); o <code>andWhere</code> não. O <code>leftJoin</code> junta a tabela <code>auth_assignment</code> para filtrar o role com LIKE. No estado, o <code>false</code> tira os <code>%</code>: sem isso, procurar 0 (Removido) apanhava também o 10 (Ativo). O <code>id</code> é um número e continua a ser comparado por igual.</p></div>
+<div class="passo"><h3>Passo 13 - Filtro do estado da viatura</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\models\ViaturaSearch.php</code></p>
+<p><b>Onde:</b> Última condição do método <code>search()</code>. (a partir da linha 77)</p>
+<pre><code>//sem os % senao ao procurar disponivel vinha tambem o indisponivel
+-&gt;andFilterWhere([&#x27;like&#x27;, &#x27;estado&#x27;, $this-&gt;estado, false]);</code></pre>
+<p class="exp"><b>Explicação:</b> Com <code>%</code>, o filtro "disponivel" também mostrava as viaturas "indisponivel".</p></div>
+<div class="passo"><h3>Passo 14 - Mostrar o role na lista</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\views\user\index.php</code></p>
+<p><b>Onde:</b> Coluna <code>role</code> do <code>GridView</code>. (a partir da linha 40)</p>
+<pre><code>&#x27;attribute&#x27; =&gt; &#x27;role&#x27;,
+&#x27;label&#x27; =&gt; &#x27;Role&#x27;,
+//o role vem do RBAC (metodo getRole do User)
+&#x27;value&#x27; =&gt; function ($model) {
+    return $model-&gt;getRole();
+},
+&#x27;filter&#x27; =&gt; UserForm::roleList(),</code></pre>
+<p class="exp"><b>Explicação:</b> Usa o <code>getRole()</code> do passo acima. Na página de detalhe (<code>backend\views\user\view.php</code>) fez-se o mesmo: <code>'value' =&gt; $model-&gt;getRole(),</code>.</p></div>
+<h2 id="c">C. Permissões separadas: ver, criar, editar, eliminar (reparos 1 e 2)</h2><p><code>gerirViaturas</code>, <code>gerirCondutores</code> e <code>gerirUtilizadores</code> foram divididas em 4 cada. Passámos de 39 para 48 permissões.</p>
+<div class="passo"><h3>Passo 15 - rbac/init: guardar atribuições e limpar</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\console\controllers\RbacController.php</code></p>
+<p><b>Onde:</b> No início do <code>actionInit()</code>. (a partir da linha 18)</p>
+<pre><code>//guarda os roles de cada user antes de limpar, senao perdiam-se
+$atribuicoes = [];
+foreach ($auth-&gt;getRoles() as $role) {
+    foreach ($auth-&gt;getUserIdsByRole($role-&gt;name) as $userId) {
+        $atribuicoes[$userId] = $role-&gt;name;
+    }
+}
+//apaga tudo do RBAC para poder correr o comando outra vez
+$auth-&gt;removeAll();</code></pre>
+<p class="exp"><b>Explicação:</b> <code>removeAll()</code> (usado no guia do Yii) permite correr o comando várias vezes, mas apaga também quem tem cada role. Por isso guardamos primeiro essa lista num array.</p></div>
+<div class="passo"><h3>Passo 16 - rbac/init: as novas permissões</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\console\controllers\RbacController.php</code></p>
+<p><b>Onde:</b> Onde antes estavam <code>gerirViaturas</code> e <code>gerirCondutores</code>. (a partir da linha 101)</p>
+<pre><code>//viaturas e condutores - separei em ver, criar, editar e eliminar
+$verViatura = $auth-&gt;createPermission(&#x27;verViatura&#x27;);
+$verViatura-&gt;description = &#x27;Lista e detalhe de viaturas&#x27;;
+$auth-&gt;add($verViatura);
+
+$criarViatura = $auth-&gt;createPermission(&#x27;criarViatura&#x27;);
+$criarViatura-&gt;description = &#x27;Criar viaturas&#x27;;
+$auth-&gt;add($criarViatura);
+
+$editarViatura = $auth-&gt;createPermission(&#x27;editarViatura&#x27;);
+$editarViatura-&gt;description = &#x27;Editar viaturas e codigo QR&#x27;;
+$auth-&gt;add($editarViatura);
+
+$eliminarViatura = $auth-&gt;createPermission(&#x27;eliminarViatura&#x27;);
+$eliminarViatura-&gt;description = &#x27;Eliminar viaturas&#x27;;
+$auth-&gt;add($eliminarViatura);</code></pre>
+<p class="exp"><b>Explicação:</b> Cada permissão tem três linhas: criar, dar descrição e gravar. Para os condutores (<code>verCondutor</code>...) e os utilizadores (<code>verUtilizador</code>...) é igual.</p></div>
+<div class="passo"><h3>Passo 17 - rbac/init: o técnico</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\console\controllers\RbacController.php</code></p>
+<p><b>Onde:</b> Bloco do role <code>tecnico</code>. (a partir da linha 282)</p>
+<pre><code>$tecnico = $auth-&gt;createRole(&#x27;tecnico&#x27;);
+$auth-&gt;add($tecnico);
+$auth-&gt;addChild($tecnico, $acederBackoffice);
+//o tecnico pode ver e editar viaturas mas nao criar nem eliminar
+$auth-&gt;addChild($tecnico, $verViatura);
+$auth-&gt;addChild($tecnico, $editarViatura);</code></pre>
+<p class="exp"><b>Explicação:</b> <code>addChild</code> dá a permissão ao role. O técnico recebe ver e editar viaturas, mas não criar nem eliminar. É o exemplo do professor. O coordenador recebe as 4 de viaturas e as 4 de condutores; o administrador as 4 de utilizadores.</p></div>
+<div class="passo"><h3>Passo 18 - rbac/init: repor os roles</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\console\controllers\RbacController.php</code></p>
+<p><b>Onde:</b> No fim do <code>actionInit()</code>. (a partir da linha 311)</p>
+<pre><code>//volta a dar a cada user o role que ja tinha
+foreach ($atribuicoes as $userId =&gt; $nomeRole) {
+    if ($role = $auth-&gt;getRole($nomeRole)) {
+        $auth-&gt;assign($role, $userId);
+    }
+}
+
+echo &quot;RBAC criado: 4 roles e 48 permissoes.\n&quot;;
+echo &quot;Atribuicoes repostas: &quot; . count($atribuicoes) . &quot;.\n&quot;;</code></pre>
+<p class="exp"><b>Explicação:</b> Volta a dar a cada utilizador o role que tinha. Ao correr na tua base de dados, as 7 atribuições foram repostas.</p></div>
+<div class="passo"><h3>Passo 19 - AccessControl no controller</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\controllers\ViaturaController.php</code></p>
+<p><b>Onde:</b> Dentro de <code>behaviors()</code>. (a partir da linha 28)</p>
+<pre><code>&#x27;access&#x27; =&gt; [
+    &#x27;class&#x27; =&gt; AccessControl::className(),
+    &#x27;rules&#x27; =&gt; [
+        [
+            &#x27;allow&#x27; =&gt; true,
+            &#x27;actions&#x27; =&gt; [&#x27;index&#x27;, &#x27;view&#x27;],
+            &#x27;roles&#x27; =&gt; [&#x27;verViatura&#x27;],
+        ],
+        [
+            &#x27;allow&#x27; =&gt; true,
+            &#x27;actions&#x27; =&gt; [&#x27;create&#x27;],
+            &#x27;roles&#x27; =&gt; [&#x27;criarViatura&#x27;],
+        ],
+        [
+            &#x27;allow&#x27; =&gt; true,
+            &#x27;actions&#x27; =&gt; [&#x27;update&#x27;],
+            &#x27;roles&#x27; =&gt; [&#x27;editarViatura&#x27;],
+        ],
+        [
+            &#x27;allow&#x27; =&gt; true,
+            &#x27;actions&#x27; =&gt; [&#x27;delete&#x27;],
+            &#x27;roles&#x27; =&gt; [&#x27;eliminarViatura&#x27;],
+        ],
+    ],
+],
+//o delete so pode ser feito por POST</code></pre>
+<p class="exp"><b>Explicação:</b> Uma regra por tipo de ação: cada <code>action</code> pede a sua permissão. Quem não a tem recebe erro 403. <b>É isto que protege de verdade.</b> O <code>CondutorController</code> e o <code>UserController</code> ficaram iguais, com as suas permissões.</p></div>
+<div class="passo"><h3>Passo 20 - Não deixar eliminar pelo formulário</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\controllers\ViaturaController.php</code></p>
+<p><b>Onde:</b> Método <code>actionUpdate</code>. No topo do ficheiro juntaram-se <code>use Yii;</code> e <code>use yii\web\ForbiddenHttpException;</code>. (a partir da linha 125)</p>
+<pre><code>public function actionUpdate($id)
+{
+    $model = $this-&gt;findModel($id);
+    $estadoAnterior = $model-&gt;estado;
+
+    if ($this-&gt;request-&gt;isPost &amp;&amp; $model-&gt;load($this-&gt;request-&gt;post())) {
+        //por ou tirar o estado Removida e igual a eliminar, por isso pede essa permissao
+        $mexeNoRemovida = $model-&gt;estado != $estadoAnterior
+            &amp;&amp; in_array(viatura::ESTADO_APAGADA, [$model-&gt;estado, $estadoAnterior]);
+        if ($mexeNoRemovida &amp;&amp; !Yii::$app-&gt;user-&gt;can(&#x27;eliminarViatura&#x27;)) {
+            throw new ForbiddenHttpException(&#x27;Nao tem permissao para eliminar ou repor viaturas.&#x27;);
+        }
+        if ($model-&gt;save()) {
+            return $this-&gt;redirect([&#x27;view&#x27;, &#x27;id&#x27; =&gt; $model-&gt;id]);
+        }
+    }
+
+    return $this-&gt;render(&#x27;update&#x27;, [
+        &#x27;model&#x27; =&gt; $model,</code></pre>
+<p class="exp"><b>Explicação:</b> Sem isto, o técnico podia editar a viatura, escolher o estado Removida e assim eliminá-la. Se o estado entra ou sai de Removida, exige-se <code>eliminarViatura</code>.</p></div>
+<div class="passo"><h3>Passo 21 - Esconder a opção Removida</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\views\viatura\_form.php</code></p>
+<p><b>Onde:</b> Campo <code>estado</code>. (a partir da linha 32)</p>
+<pre><code>$estados = \common\models\viatura::estadoLabels();
+//quem nao tem permissao para eliminar nao ve a opcao Removida
+if (!Yii::$app-&gt;user-&gt;can(&#x27;eliminarViatura&#x27;) &amp;&amp; $model-&gt;estado != \common\models\viatura::ESTADO_APAGADA) {
+    unset($estados[\common\models\viatura::ESTADO_APAGADA]);
+}
+?&gt;
+&lt;?= $form-&gt;field($model, &#x27;estado&#x27;)-&gt;dropDownList($estados) ?&gt;</code></pre>
+<p class="exp"><b>Explicação:</b> Quem não pode eliminar nem vê a opção na lista.</p></div>
+<div class="passo"><h3>Passo 22 - Botões da tabela (slide 14)</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\views\viatura\index.php</code></p>
+<p><b>Onde:</b> Dentro da <code>ActionColumn</code>. (a partir da linha 68)</p>
+<pre><code>&#x27;visibleButtons&#x27; =&gt; [
+    &#x27;view&#x27; =&gt; function () {
+        return Yii::$app-&gt;user-&gt;can(&#x27;verViatura&#x27;);
+    },
+    &#x27;update&#x27; =&gt; function () {
+        return Yii::$app-&gt;user-&gt;can(&#x27;editarViatura&#x27;);
+    },
+    &#x27;delete&#x27; =&gt; function ($model) {
+        return Yii::$app-&gt;user-&gt;can(&#x27;eliminarViatura&#x27;) &amp;&amp; $model-&gt;estado != viatura::ESTADO_APAGADA;
+    },
+],</code></pre>
+<p class="exp"><b>Explicação:</b> <code>visibleButtons</code> decide, linha a linha, que ícones aparecem. Apagar exige a permissão <b>e</b> que a viatura não esteja já removida. Fez-se o mesmo nas tabelas de condutores e utilizadores.</p></div>
+<div class="passo"><h3>Passo 23 - Botão Criar</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\views\viatura\index.php</code></p>
+<p><b>Onde:</b> Por cima do <code>GridView</code>. (a partir da linha 21)</p>
+<pre><code>&lt;?php if (Yii::$app-&gt;user-&gt;can(&#x27;criarViatura&#x27;)): ?&gt;
+    &lt;?= Html::a(&#x27;Criar viatura&#x27;, [&#x27;create&#x27;], [&#x27;class&#x27; =&gt; &#x27;btn btn-success&#x27;]) ?&gt;
+&lt;?php endif; ?&gt;</code></pre>
+<p class="exp"><b>Explicação:</b> O botão só aparece a quem pode criar. Nas páginas <code>view.php</code> fez-se o mesmo para Editar e Remover.</p></div>
+<div class="passo"><h3>Passo 24 - Menu lateral</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\views\layouts\sidebar.php</code></p>
+<p><b>Onde:</b> Array <code>items</code> do <code>Menu::widget</code>. (a partir da linha 27)</p>
+<pre><code>&#x27;items&#x27; =&gt; [
+    [&#x27;label&#x27; =&gt; &#x27;Dashboard&#x27;, &#x27;icon&#x27; =&gt; &#x27;tachometer-alt&#x27;, &#x27;url&#x27; =&gt; [&#x27;/site/index&#x27;], &#x27;visible&#x27; =&gt; Yii::$app-&gt;user-&gt;can(&#x27;acederBackoffice&#x27;)],
+    [&#x27;label&#x27; =&gt; &#x27;Viaturas&#x27;, &#x27;icon&#x27; =&gt; &#x27;car&#x27;, &#x27;url&#x27; =&gt; [&#x27;/viatura/index&#x27;], &#x27;visible&#x27; =&gt; Yii::$app-&gt;user-&gt;can(&#x27;verViatura&#x27;)],
+    //e a lista das viaturas mas ja com o filtro disponivel
+    [&#x27;label&#x27; =&gt; &#x27;Viaturas disponíveis&#x27;, &#x27;icon&#x27; =&gt; &#x27;check&#x27;, &#x27;url&#x27; =&gt; [&#x27;/viatura/index&#x27;, &#x27;ViaturaSearch[estado]&#x27; =&gt; &#x27;disponivel&#x27;], &#x27;visible&#x27; =&gt; Yii::$app-&gt;user-&gt;can(&#x27;verViatura&#x27;)],
+    //lista das requisicoes ja filtrada pelas pendentes
+    [&#x27;label&#x27; =&gt; &#x27;Requisições pendentes&#x27;, &#x27;icon&#x27; =&gt; &#x27;clipboard-list&#x27;, &#x27;url&#x27; =&gt; [&#x27;/requisicao/index&#x27;, &#x27;RequisicaoSearch[estado]&#x27; =&gt; &#x27;pendente&#x27;], &#x27;visible&#x27; =&gt; Yii::$app-&gt;user-&gt;can(&#x27;verRequisicao&#x27;)],
+    [&#x27;label&#x27; =&gt; &#x27;Condutores&#x27;, &#x27;icon&#x27; =&gt; &#x27;id-card&#x27;, &#x27;url&#x27; =&gt; [&#x27;/condutor/index&#x27;], &#x27;visible&#x27; =&gt; Yii::$app-&gt;user-&gt;can(&#x27;verCondutor&#x27;)],
+    [&#x27;label&#x27; =&gt; &#x27;Utilizadores&#x27;, &#x27;icon&#x27; =&gt; &#x27;users&#x27;, &#x27;url&#x27; =&gt; [&#x27;/user/index&#x27;], &#x27;visible&#x27; =&gt; Yii::$app-&gt;user-&gt;can(&#x27;verUtilizador&#x27;)],</code></pre>
+<p class="exp"><b>Explicação:</b> O menu pede a permissão de <i>ver</i>. Os cartões do dashboard (<code>backend\views\site\index.php</code>) mudaram da mesma forma.</p></div>
+<h2 id="d">D. Lista de utilizadores: ativos, inativos e removidos (reparos 5 e 6)</h2><p>Mantêm-se os 3 estados.</p>
+<div class="passo"><h3>Passo 25 - Nome do estado</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\common\models\User.php</code></p>
+<p><b>Onde:</b> Método <code>statusLabels()</code>. (a partir da linha 230)</p>
+<pre><code>public static function statusLabels(): array
+{
+    return [
+        self::STATUS_ACTIVE =&gt; &#x27;Ativo&#x27;,
+        self::STATUS_INACTIVE =&gt; &#x27;Inativo&#x27;,
+        self::STATUS_DELETED =&gt; &#x27;Removido&#x27;,
+    ];
+}</code></pre>
+<p class="exp"><b>Explicação:</b> "Apagado" passou a "Removido". O número guardado na base de dados continua a ser 0.</p></div>
+<div class="passo"><h3>Passo 26 - Ordem da lista</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\models\UserSearch.php</code></p>
+<p><b>Onde:</b> Método <code>search()</code>, no <code>ActiveDataProvider</code>. (a partir da linha 35)</p>
+<pre><code>$dataProvider = new ActiveDataProvider([
+    &#x27;query&#x27; =&gt; $query,
+    //ordem da lista: ativos (10), inativos (9) e removidos (0)
+    &#x27;sort&#x27; =&gt; [
+        &#x27;defaultOrder&#x27; =&gt; [&#x27;status&#x27; =&gt; SORT_DESC, &#x27;id&#x27; =&gt; SORT_ASC],
+    ],
+]);</code></pre>
+<p class="exp"><b>Explicação:</b> Os estados são números: Ativo 10, Inativo 9, Removido 0. Ordenar por <code>status</code> do maior para o menor (<code>SORT_DESC</code>) dá a ordem pedida.</p></div>
+<div class="passo"><h3>Passo 27 - Filtro em lista (slide 11)</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\views\user\index.php</code></p>
+<p><b>Onde:</b> Coluna <code>status</code> do <code>GridView</code> (já existia). (a partir da linha 49)</p>
+<pre><code>&#x27;attribute&#x27; =&gt; &#x27;status&#x27;,
+&#x27;value&#x27; =&gt; function ($model) {
+    return User::statusLabels()[$model-&gt;status];
+},
+&#x27;filter&#x27; =&gt; User::statusLabels(),</code></pre>
+<p class="exp"><b>Explicação:</b> Quando <code>filter</code> é um array, o Yii cria uma lista de escolha: a chave vai para a pesquisa e o texto é o que se vê. A opção vazia mostra todos.</p></div>
+<h2 id="h">D2. Soft delete do condutor</h2><p>Igual aos utilizadores. Usa a coluna <code>ativo</code> que já existia (1 ativo, 0 removido), por isso não precisa de migration.</p>
+<div class="passo"><h3>Passo 28 - Estados do condutor</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\common\models\condutor.php</code></p>
+<p><b>Onde:</b> No topo da classe. Nas <code>rules()</code> juntou-se a regra <code>in</code>. (a partir da linha 22)</p>
+<pre><code>public const ATIVO = 1;
+public const REMOVIDO = 0;
+
+//nomes para mostrar em vez do 1 e do 0
+public static function ativoLabels()
+{
+    return [
+        self::ATIVO =&gt; &#x27;Ativo&#x27;,
+        self::REMOVIDO =&gt; &#x27;Removido&#x27;,
+    ];
+}</code></pre>
+<p class="exp"><b>Explicação:</b> Constantes e nomes para mostrar no ecrã, como no <code>User</code>.</p></div>
+<div class="passo"><h3>Passo 29 - Action delete</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\controllers\CondutorController.php</code></p>
+<p><b>Onde:</b> Método <code>actionDelete</code>. (a partir da linha 136)</p>
+<pre><code>//soft delete - o condutor continua na BD, so fica marcado como removido
+public function actionDelete($id)
+{
+    $model = $this-&gt;findModel($id);
+    $model-&gt;ativo = condutor::REMOVIDO;
+    $model-&gt;save(false, [&#x27;ativo&#x27;]);
+
+    return $this-&gt;redirect([&#x27;index&#x27;]);</code></pre>
+<p class="exp"><b>Explicação:</b> Em vez de <code>->delete()</code>, muda o campo <code>ativo</code> para 0 e grava só essa coluna.</p></div>
+<div class="passo"><h3>Passo 30 - Ordem e filtro</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\models\CondutorSearch.php</code></p>
+<p><b>Onde:</b> Método <code>search()</code>. (a partir da linha 49)</p>
+<pre><code>$dataProvider = new ActiveDataProvider([
+    &#x27;query&#x27; =&gt; $query,
+    //mostra primeiro os ativos e no fim os removidos
+    &#x27;sort&#x27; =&gt; [
+        &#x27;defaultOrder&#x27; =&gt; [&#x27;ativo&#x27; =&gt; SORT_DESC, &#x27;id&#x27; =&gt; SORT_ASC],
+    ],
+]);
+
+//carrega o que escrevi nos filtros
+$this-&gt;load($params, $formName);
+
+if (!$this-&gt;validate()) {
+    // uncomment the following line if you do not want to return any records when validation fails
+    // $query-&gt;where(&#x27;0=1&#x27;);
+    return $dataProvider;
+}
+
+// grid filtering conditions
+$query-&gt;andFilterWhere([
+    &#x27;id&#x27; =&gt; $this-&gt;id,
+    &#x27;validade_carta&#x27; =&gt; $this-&gt;validade_carta,
+]);
+
+//andFilterWhere ignora os filtros que estao vazios
+$query-&gt;andFilterWhere([&#x27;like&#x27;, &#x27;ativo&#x27;, $this-&gt;ativo, false])
+    -&gt;andFilterWhere([&#x27;like&#x27;, &#x27;nome&#x27;, $this-&gt;nome])
+    -&gt;andFilterWhere([&#x27;like&#x27;, &#x27;n_carta&#x27;, $this-&gt;n_carta])
+    -&gt;andFilterWhere([&#x27;like&#x27;, &#x27;telefone&#x27;, $this-&gt;telefone]);</code></pre>
+<p class="exp"><b>Explicação:</b> Ativos primeiro e removidos no fim; filtros com <code>andFilterWhere</code> e <code>like</code>.</p></div>
+<div class="passo"><h3>Passo 31 - Coluna Estado</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\views\condutor\index.php</code></p>
+<p><b>Onde:</b> Colunas do <code>GridView</code>. (a partir da linha 40)</p>
+<pre><code>&#x27;attribute&#x27; =&gt; &#x27;ativo&#x27;,
+&#x27;value&#x27; =&gt; function ($model) {
+    return condutor::ativoLabels()[$model-&gt;ativo];
+},
+&#x27;filter&#x27; =&gt; condutor::ativoLabels(),</code></pre>
+<p class="exp"><b>Explicação:</b> Filtro em lista (slide 11). O ícone de remover só aparece com a permissão e se ainda não estiver removido; em <code>view.php</code> é igual.</p></div>
+<div class="passo"><h3>Passo 32 - Formulário</h3>
+<p><b>Ficheiro:</b> <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\views\condutor\_form.php</code></p>
+<p><b>Onde:</b> Campo <code>ativo</code>. (a partir da linha 23)</p>
+<pre><code>&lt;?= $form-&gt;field($model, &#x27;ativo&#x27;)-&gt;dropDownList(\common\models\condutor::ativoLabels()) ?&gt;</code></pre>
+<p class="exp"><b>Explicação:</b> Para reativar um condutor, edita-se e escolhe-se Ativo.</p></div>
+<h2 id="e">E. Comandos a correr</h2><p>Na pasta <code>FrotaGest</code>, por esta ordem (também no servidor):</p>
+<pre><code>php yii migrate
+php yii rbac/init
+php yii seed/init</code></pre>
+<p><code>migrate</code> retira a coluna, <code>rbac/init</code> recria as permissões e repõe os roles, e <code>seed/init</code> garante os 4 utilizadores de teste. O aviso do <code>php_xdebug</code> que aparece é do WAMP e não afeta nada.</p>
+<h2 id="f">F. Quem pode o quê e o que foi testado</h2><p>Testado na tua máquina, com os 4 utilizadores de teste.</p>
+<div class="scroll"><table>
+<tr><th>Página</th><th>Admin</th><th>coordenador</th><th>tecnico</th><th>colaborador</th></tr>
+<tr><td>Viaturas: lista</td><td>403</td><td>sim</td><td>sim</td><td>não entra</td></tr>
+<tr><td>Viaturas: criar</td><td>403</td><td>sim</td><td>403</td><td>não entra</td></tr>
+<tr><td>Viaturas: editar</td><td>403</td><td>sim</td><td>sim</td><td>não entra</td></tr>
+<tr><td>Condutores</td><td>403</td><td>sim</td><td>403</td><td>não entra</td></tr>
+<tr><td>Utilizadores</td><td>sim</td><td>403</td><td>403</td><td>não entra</td></tr>
+<tr><td>Requisições: lista</td><td>403</td><td>sim</td><td>403</td><td>não entra</td></tr>
+</table></div>
+<ul>
+<li>Técnico: vê o botão editar, não vê criar nem remover; o pedido de apagar dá 403.</li>
+<li>Técnico a tentar pôr o estado Removida pelo formulário: 403, e a viatura não muda.</li>
+<li>Coordenador a remover: a viatura fica na base de dados com o estado <code>apagada</code>.</li>
+<li>Lista de utilizadores: ativos primeiro, removidos no fim; os filtros por estado e por role funcionam.</li>
+<li>Registo no front-office: cria o perfil e o role <code>colaborador</code>.</li>
+</ul>
+<p>Os dados criados para o teste foram apagados no fim. Não foi feita verificação visual das páginas.</p>
+<h2 id="g">G. O que ainda falta</h2><p></p>
+<ul>
+<li>Atualizar o PDF <code>FrotaGest_Permissoes_RBAC.pdf</code>: 48 permissões e as duas novas do técnico.</li>
+<li>Nada foi enviado para o git (sem commit).</li>
+</ul>
+</div>
+</body>
+</html>

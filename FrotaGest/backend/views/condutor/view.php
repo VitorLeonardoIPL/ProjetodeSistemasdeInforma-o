@@ -16,14 +16,18 @@ $this->params['breadcrumbs'][] = $this->title;
     <h1><?= Html::encode($this->title) ?></h1>
 
     <p>
-        <?= Html::a('Editar', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
-        <?= Html::a('Apagar', ['delete', 'id' => $model->id], [
-            'class' => 'btn btn-danger',
-            'data' => [
-                'confirm' => 'Tem a certeza de que quer apagar este registo?',
-                'method' => 'post',
-            ],
-        ]) ?>
+        <?php if (Yii::$app->user->can('editarCondutor')): ?>
+            <?= Html::a('Editar', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
+        <?php endif; ?>
+        <?php if (Yii::$app->user->can('eliminarCondutor') && $model->ativo != \common\models\condutor::REMOVIDO): ?>
+            <?= Html::a('Remover', ['delete', 'id' => $model->id], [
+                'class' => 'btn btn-danger',
+                'data' => [
+                    'confirm' => 'Remover este condutor? Fica com o estado Removido (para o reativar, edita o Estado).',
+                    'method' => 'post',
+                ],
+            ]) ?>
+        <?php endif; ?>
     </p>
 
     <?= DetailView::widget([
@@ -34,7 +38,10 @@ $this->params['breadcrumbs'][] = $this->title;
             'n_carta',
             'validade_carta',
             'telefone',
-            'ativo',
+            [
+                'attribute' => 'ativo',
+                'value' => \common\models\condutor::ativoLabels()[$model->ativo],
+            ],
         ],
     ]) ?>
 

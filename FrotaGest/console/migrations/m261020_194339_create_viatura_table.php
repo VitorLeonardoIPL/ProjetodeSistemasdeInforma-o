@@ -12,30 +12,30 @@ class m261020_194339_create_viatura_table extends Migration
      */
     public function safeUp()
     {
-        //criar a tabela viatura
+        //cria a tabela viatura na BD
         $this->createTable('{{%viatura}}', [
             'id' => $this->primaryKey(),
-            //FK: categoria da viatura
+            //chave estrangeira - categoria da viatura
             'categoria_id' => $this->integer()->notNull(),
-            //matricula, nao se repete
+            //matricula tem de ser unica
             'matricula' => $this->string()->notNull()->unique(),
             'marca' => $this->string()->notNull(),
             'modelo' => $this->string()->notNull(),
-            //gasolina, gasoleo, eletrico...
+            //tipo de combustivel
             'combustivel' => $this->string()->notNull(),
-            //texto livre com as caracteristicas
+            //caracteristicas da viatura, texto a vontade
             'caracteristicas' => $this->text(),
-            //caminho da fotografia
+            //onde esta a foto
             'foto' => $this->string(),
-            //codigo que identifica a viatura na app
+            //codigo QR para a app ler
             'qr_code' => $this->string(),
-            //disponivel, em manutencao ou indisponivel
+            //estado da viatura
             'estado' => $this->string()->notNull()->defaultValue('disponivel'),
-            //quilometros atuais
+            //km que a viatura tem
             'km_atual' => $this->integer()->notNull()->defaultValue(0),
         ], 'ENGINE=InnoDB');
 
-        //indice e chave estrangeira: viatura.categoria_id -> categoria.id
+        //liga o campo categoria_id a tabela categoria (primeiro o indice e depois a chave estrangeira)
         $this->createIndex('idx-viatura-categoria_id', '{{%viatura}}', 'categoria_id');
         $this->addForeignKey(
             'fk-viatura-categoria_id',
@@ -48,7 +48,7 @@ class m261020_194339_create_viatura_table extends Migration
 
     public function safeDown()
     {
-        //desfazer pela ordem inversa do safeUp
+        //para desfazer apaga primeiro as chaves estrangeiras e os indices e so no fim a tabela
         $this->dropForeignKey('fk-viatura-categoria_id', '{{%viatura}}');
         $this->dropIndex('idx-viatura-categoria_id', '{{%viatura}}');
         $this->dropTable('{{%viatura}}');

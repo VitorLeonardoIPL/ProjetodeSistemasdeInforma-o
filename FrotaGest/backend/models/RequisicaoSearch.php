@@ -14,6 +14,7 @@ class RequisicaoSearch extends requisicao
     /**
      * {@inheritdoc}
      */
+    //que campos da para pesquisar
     public function rules()
     {
         return [
@@ -49,6 +50,7 @@ class RequisicaoSearch extends requisicao
             'query' => $query,
         ]);
 
+        //carrega o que escrevi nos filtros
         $this->load($params, $formName);
 
         if (!$this->validate()) {
@@ -67,6 +69,7 @@ class RequisicaoSearch extends requisicao
             'data_pedido' => $this->data_pedido,
         ]);
 
+        //andFilterWhere ignora os filtros que estao vazios
         $query->andFilterWhere(['like', 'destino', $this->destino])
             ->andFilterWhere(['like', 'motivo', $this->motivo])
             ->andFilterWhere(['like', 'estado', $this->estado])

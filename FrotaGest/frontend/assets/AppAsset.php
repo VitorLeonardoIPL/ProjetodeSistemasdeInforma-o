@@ -21,36 +21,36 @@ class AppAsset extends AssetBundle
 {
     public $basePath = '@webroot';
     public $baseUrl = '@web';
-    //CSS carregados em todas as paginas (pela ordem da lista)
+    //css de todas as paginas, a ordem conta
     public $css = [
-        //fontes do template Cental (Lato e Montserrat), vindas do Google Fonts
+        //fontes do template (Lato e Montserrat) do Google Fonts
         'https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;0,900;1,400;1,700;1,900&family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap',
-        //icones Font Awesome (ex: <i class="fas fa-car"></i>)
+        //icones do Font Awesome
         'https://use.fontawesome.com/releases/v5.15.4/css/all.css',
-        //icones Bootstrap Icons (ex: <i class="bi bi-house"></i>)
+        //icones do Bootstrap
         'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.4.1/font/bootstrap-icons.css',
-        //animacoes de entrada dos elementos (fadeIn, slide, ...)
+        //animacoes quando os elementos aparecem
         'lib/animate/animate.min.css',
-        //estilo do carrossel de viaturas
+        //css do carrossel
         'lib/owlcarousel/assets/owl.carousel.min.css',
-        //estilo principal do template Cental
+        //css principal do template Cental
         'css/style.css',
-        //estilos nossos; fica em ultimo para poder alterar os do template
+        //o meu css fica no fim para passar por cima do template
         'css/site.css',
     ];
 
-//JS carregados no fim de todas as paginas
-//(o jQuery e o Bootstrap JS ja vem do $depends, por isso nao estao aqui)
+//js carregado no fim da pagina
+//jQuery e Bootstrap ja vem no $depends
     public $js = [
-        //faz os elementos aparecerem com animacao ao fazer scroll
+        //animacao ao fazer scroll
         'lib/wow/wow.min.js',
-        //efeitos de movimento suave (usado no botao "voltar ao topo")
+        //movimento suave (botao de voltar ao topo)
         'lib/easing/easing.min.js',
-        //deteta quando um elemento entra no ecra ao fazer scroll
+        //ve quando um elemento aparece no ecra
         'lib/waypoints/waypoints.min.js',
-        //carrossel de viaturas
+        //carrossel das viaturas
         'lib/owlcarousel/owl.carousel.min.js',
-        //script do template: liga o spinner, as animacoes, o carrossel e o "voltar ao topo"
+        //js do template que liga o spinner, o carrossel, etc
         'js/main.js',
     ];
     public $depends = [

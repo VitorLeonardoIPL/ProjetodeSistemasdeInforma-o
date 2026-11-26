@@ -68,10 +68,11 @@ class SignupForm extends Model
             return false;
         }
 
-        //perfil com o role colaborador e o mesmo role no RBAC
+        //cria o perfil do novo user
         $perfil = new perfil(['user_id' => $user->id, 'nome' => $this->username]);
-        $perfil->role = 'colaborador';
         $perfil->save();
+
+        //quem se regista no site fica com o role colaborador (RBAC)
 
         $auth = Yii::$app->authManager;
         $auth->assign($auth->getRole('colaborador'), $user->id);

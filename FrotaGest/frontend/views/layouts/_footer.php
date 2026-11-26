@@ -8,12 +8,12 @@ use yii\helpers\Html;
 
 
 ?>
-<!-- Footer Start (copiado do index.html do Cental e adaptado ao Yii) -->
+<!-- rodape (do template Cental) -->
 <div class="container-fluid footer py-5 mt-5">
     <div class="container py-5">
         <div class="row g-5">
 
-            <!-- coluna 1: sobre a aplicacao -->
+            <!-- coluna 1 - sobre a aplicacao -->
             <div class="col-md-6 col-lg-6">
                 <div class="footer-item d-flex flex-column">
                     <h4 class="text-white mb-4"><?= Html::encode(Yii::$app->name) ?></h4>
@@ -21,7 +21,7 @@ use yii\helpers\Html;
                 </div>
             </div>
 
-            <!-- coluna 2: links rapidos (as mesmas rotas do menu) -->
+            <!-- coluna 2 - links rapidos, iguais aos do menu -->
             <div class="col-md-6 col-lg-6">
                 <div class="footer-item d-flex flex-column">
                     <h4 class="text-white mb-4">Links Rápidos</h4>
@@ -33,24 +33,24 @@ use yii\helpers\Html;
         </div>
     </div>
 </div>
-<!-- Footer End -->
+<!-- fim do rodape -->
 
-<!-- Copyright Start -->
+<!-- copyright -->
 <div class="container-fluid copyright py-4">
     <div class="container">
         <div class="row g-4 align-items-center">
-            <!-- nome da aplicacao + ano atual (date('Y') muda sozinho todos os anos) -->
+            <!-- nome da app e o ano atual -->
             <div class="col-md-6 text-center text-md-start mb-md-0">
                 <span class="text-body"><i class="fas fa-copyright text-light me-2"></i><?= Html::encode(Yii::$app->name) ?> <?= date('Y') ?>, todos os direitos reservados.</span>
             </div>
-            <!-- credito obrigatorio pela licenca do template (CC BY 4.0): NAO REMOVER -->
+            <!-- credito obrigatorio da licenca do template (CC BY 4.0): NAO REMOVER -->
             <div class="col-md-6 text-center text-md-end text-body">
                 Designed By <a class="border-bottom text-white" href="https://htmlcodex.com">HTML Codex</a>
             </div>
         </div>
     </div>
 </div>
-<!-- Copyright End -->
+<!-- fim do copyright -->
 
-<!-- botao "voltar ao topo": aparece ao fazer scroll (o main.js trata do resto) -->
+<!-- botao para voltar ao topo -->
 <a href="#" class="btn btn-secondary btn-lg-square rounded-circle back-to-top"><i class="fa fa-arrow-up"></i></a>

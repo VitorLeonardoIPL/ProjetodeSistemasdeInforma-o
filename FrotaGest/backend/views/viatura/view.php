@@ -16,14 +16,18 @@ $this->params['breadcrumbs'][] = $this->title;
     <h1><?= Html::encode($this->title) ?></h1>
 
     <p>
-        <?= Html::a('Editar', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
-        <?= Html::a('Apagar', ['delete', 'id' => $model->id], [
-            'class' => 'btn btn-danger',
-            'data' => [
-                'confirm' => 'Tem a certeza de que quer apagar este registo?',
-                'method' => 'post',
-            ],
-        ]) ?>
+        <?php if (Yii::$app->user->can('editarViatura')): ?>
+            <?= Html::a('Editar', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
+        <?php endif; ?>
+        <?php if (Yii::$app->user->can('eliminarViatura') && $model->estado != \common\models\viatura::ESTADO_APAGADA): ?>
+            <?= Html::a('Remover', ['delete', 'id' => $model->id], [
+                'class' => 'btn btn-danger',
+                'data' => [
+                    'confirm' => 'Remover esta viatura? Fica com o estado Removida (para a reativar, edita o Estado).',
+                    'method' => 'post',
+                ],
+            ]) ?>
+        <?php endif; ?>
     </p>
 
     <?= DetailView::widget([
@@ -38,7 +42,10 @@ $this->params['breadcrumbs'][] = $this->title;
             'caracteristicas:ntext',
             'foto',
             'qr_code',
-            'estado',
+            [
+                'attribute' => 'estado',
+                'value' => \common\models\viatura::estadoLabels()[$model->estado] ?? $model->estado,
+            ],
             'km_atual',
         ],
     ]) ?>

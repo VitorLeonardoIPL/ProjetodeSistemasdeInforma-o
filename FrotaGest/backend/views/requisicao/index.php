@@ -37,7 +37,7 @@ $this->params['breadcrumbs'][] = $this->title;
             //'data_pedido',
             [
                 'class' => ActionColumn::className(),
-                //so ver: criar, editar e apagar nao existem no backend
+                //aqui so aparece o olho, no backoffice nao se cria nem edita requisicoes
                 'template' => '{view}',
                 'urlCreator' => function ($action, requisicao $model, $key, $index, $column) {
                     return Url::toRoute([$action, 'id' => $model->id]);

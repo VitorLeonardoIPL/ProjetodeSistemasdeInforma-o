@@ -12,23 +12,23 @@ class m261020_194635_create_condutor_table extends Migration
      */
     public function safeUp()
     {
-        //criar a tabela condutor
+        //cria a tabela condutor na BD
         $this->createTable('{{%condutor}}', [
             'id' => $this->primaryKey(),
             'nome' => $this->string()->notNull(),
-            //numero da carta de conducao
+            //n da carta
             'n_carta' => $this->string()->notNull(),
-            //validade da carta (nao se atribui com a carta expirada)
+            //validade da carta, se estiver expirada nao se atribui
             'validade_carta' => $this->date()->notNull(),
             'telefone' => $this->string(),
-            //1 ativo, 0 inativo (os inativos nao se atribuem)
+            //1 = ativo, 0 = removido
             'ativo' => $this->boolean()->notNull()->defaultValue(1),
         ], 'ENGINE=InnoDB');
     }
 
     public function safeDown()
     {
-        //desfazer pela ordem inversa do safeUp
+        //para desfazer apaga a tabela
         $this->dropTable('{{%condutor}}');
     }
 }

@@ -22,7 +22,9 @@ $this->params['breadcrumbs'][] = $this->title;
     <?php endif; ?>
 
     <p>
-        <?= Html::a('Criar utilizador', ['create'], ['class' => 'btn btn-success']) ?>
+        <?php if (Yii::$app->user->can('criarUtilizador')): ?>
+            <?= Html::a('Criar utilizador', ['create'], ['class' => 'btn btn-success']) ?>
+        <?php endif; ?>
     </p>
 
     <?= GridView::widget([
@@ -37,9 +39,9 @@ $this->params['breadcrumbs'][] = $this->title;
             [
                 'attribute' => 'role',
                 'label' => 'Role',
-                //o role esta guardado no perfil do utilizador
+                //o role vem do RBAC (metodo getRole do User)
                 'value' => function ($model) {
-                    return $model->perfil ? $model->perfil->role : null;
+                    return $model->getRole();
                 },
                 'filter' => UserForm::roleList(),
             ],
@@ -54,18 +56,25 @@ $this->params['breadcrumbs'][] = $this->title;
                 'class' => 'yii\grid\ActionColumn',
                 'template' => '{view} {update} {delete}',
                 'buttons' => [
-                    //soft delete: so aparece nas contas que ainda nao estao apagadas
+                    //icone do lixo - so aparece se a conta ainda nao estiver removida
                     'delete' => function ($url, $model) {
                         return Html::a('<i class="fas fa-trash"></i>', Url::to(['delete', 'id' => $model->id]), [
-                            'title' => 'Apagar (soft delete)',
+                            'title' => 'Remover (soft delete)',
                             'data-method' => 'post',
-                            'data-confirm' => 'Apagar este utilizador? A conta fica com o estado Apagado (para a reativar, edita o Estado).',
+                            'data-confirm' => 'Remover este utilizador? A conta fica com o estado Removido (para a reativar, edita o Estado).',
                         ]);
                     },
                 ],
+                //cada icone so aparece se o user tiver essa permissao
                 'visibleButtons' => [
+                    'view' => function () {
+                        return Yii::$app->user->can('verUtilizador');
+                    },
+                    'update' => function () {
+                        return Yii::$app->user->can('editarUtilizador');
+                    },
                     'delete' => function ($model) {
-                        return $model->status != User::STATUS_DELETED;
+                        return Yii::$app->user->can('eliminarUtilizador') && $model->status != User::STATUS_DELETED;
                     },
                 ],
             ],

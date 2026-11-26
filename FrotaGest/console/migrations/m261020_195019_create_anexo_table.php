@@ -12,27 +12,27 @@ class m261020_195019_create_anexo_table extends Migration
      */
     public function safeUp()
     {
-        //criar a tabela anexo
+        //cria a tabela anexo na BD
         $this->createTable('{{%anexo}}', [
             'id' => $this->primaryKey(),
-            //FK: viatura a que o ficheiro pertence
+            //chave estrangeira - viatura a que o ficheiro pertence
             'viatura_id' => $this->integer()->notNull(),
-            //FK: so preenchido nas fotografias das checklists
+            //chave estrangeira - so preenchido nas fotografias das checklists
             'checklist_id' => $this->integer(),
-            //foto ou documento
+            //se e foto ou documento
             'categoria' => $this->string()->notNull(),
-            //frente, tras, esquerda, direita / seguro, inspecao, iuc
+            //lado da foto ou tipo de documento
             'tipo' => $this->string()->notNull(),
-            //caminho do ficheiro
+            //onde esta o ficheiro
             'ficheiro' => $this->string()->notNull(),
-            //so preenchida nos documentos legais
+            //validade, so nos documentos
             'data_validade' => $this->date(),
-            //1 se o coordenador assinalou um possivel dano
+            //fica a 1 se o coordenador marcar um dano
             'risco' => $this->boolean()->notNull()->defaultValue(0),
             'data_registo' => $this->dateTime()->notNull(),
         ], 'ENGINE=InnoDB');
 
-        //indice e chave estrangeira: anexo.viatura_id -> viatura.id
+        //liga o campo viatura_id a tabela viatura (primeiro o indice e depois a chave estrangeira)
         $this->createIndex('idx-anexo-viatura_id', '{{%anexo}}', 'viatura_id');
         $this->addForeignKey(
             'fk-anexo-viatura_id',
@@ -42,7 +42,7 @@ class m261020_195019_create_anexo_table extends Migration
             'id'
         );
 
-        //indice e chave estrangeira: anexo.checklist_id -> checklist.id
+        //liga o campo checklist_id a tabela checklist (primeiro o indice e depois a chave estrangeira)
         $this->createIndex('idx-anexo-checklist_id', '{{%anexo}}', 'checklist_id');
         $this->addForeignKey(
             'fk-anexo-checklist_id',
@@ -55,7 +55,7 @@ class m261020_195019_create_anexo_table extends Migration
 
     public function safeDown()
     {
-        //desfazer pela ordem inversa do safeUp
+        //para desfazer apaga primeiro as chaves estrangeiras e os indices e so no fim a tabela
         $this->dropForeignKey('fk-anexo-checklist_id', '{{%anexo}}');
         $this->dropIndex('idx-anexo-checklist_id', '{{%anexo}}');
         $this->dropForeignKey('fk-anexo-viatura_id', '{{%anexo}}');

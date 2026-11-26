@@ -22,17 +22,33 @@ class CondutorController extends Controller
         return array_merge(
             parent::behaviors(),
             [
-                //controlo de acesso: cada action pede a permissao do RBAC
+                //aqui ve se o user tem permissao no RBAC antes de entrar em cada action
                 'access' => [
                     'class' => AccessControl::className(),
                     'rules' => [
                         [
                             'allow' => true,
-                            'actions' => ['index', 'view', 'create', 'update', 'delete'],
-                            'roles' => ['gerirCondutores'],
+                            'actions' => ['index', 'view'],
+                            'roles' => ['verCondutor'],
+                        ],
+                        [
+                            'allow' => true,
+                            'actions' => ['create'],
+                            'roles' => ['criarCondutor'],
+                        ],
+                        [
+                            'allow' => true,
+                            'actions' => ['update'],
+                            'roles' => ['editarCondutor'],
+                        ],
+                        [
+                            'allow' => true,
+                            'actions' => ['delete'],
+                            'roles' => ['eliminarCondutor'],
                         ],
                     ],
                 ],
+                //o delete so pode ser feito por POST
                 'verbs' => [
                     'class' => VerbFilter::className(),
                     'actions' => [
@@ -50,6 +66,7 @@ class CondutorController extends Controller
      */
     public function actionIndex()
     {
+        //o searchModel trata dos filtros e devolve os dados para a tabela
         $searchModel = new CondutorSearch();
         $dataProvider = $searchModel->search($this->request->queryParams);
 
@@ -67,6 +84,7 @@ class CondutorController extends Controller
      */
     public function actionView($id)
     {
+        //mostra o detalhe do registo com este id
         return $this->render('view', [
             'model' => $this->findModel($id),
         ]);
@@ -81,6 +99,7 @@ class CondutorController extends Controller
     {
         $model = new condutor();
 
+        //se veio do form carrega os dados e grava
         if ($this->request->isPost) {
             if ($model->load($this->request->post()) && $model->save()) {
                 return $this->redirect(['view', 'id' => $model->id]);
@@ -114,16 +133,12 @@ class CondutorController extends Controller
         ]);
     }
 
-    /**
-     * Deletes an existing condutor model.
-     * If deletion is successful, the browser will be redirected to the 'index' page.
-     * @param int $id ID
-     * @return \yii\web\Response
-     * @throws NotFoundHttpException if the model cannot be found
-     */
+    //soft delete - o condutor continua na BD, so fica marcado como removido
     public function actionDelete($id)
     {
-        $this->findModel($id)->delete();
+        $model = $this->findModel($id);
+        $model->ativo = condutor::REMOVIDO;
+        $model->save(false, ['ativo']);
 
         return $this->redirect(['index']);
     }
@@ -137,6 +152,7 @@ class CondutorController extends Controller
      */
     protected function findModel($id)
     {
+        //procura pelo id, se nao existir da erro 404
         if (($model = condutor::findOne(['id' => $id])) !== null) {
             return $model;
         }

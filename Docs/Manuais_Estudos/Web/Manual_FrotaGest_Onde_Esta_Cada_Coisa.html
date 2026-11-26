@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<title>FrotaGest - Onde está cada coisa</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;max-width:980px;margin:30px auto;padding:0 16px;color:#222;line-height:1.5}
+h1{border-bottom:3px solid #0d6efd;padding-bottom:6px}
+h2{margin-top:44px;background:#0d6efd;color:#fff;padding:8px 12px;border-radius:6px}
+h3{margin-top:26px;color:#0d6efd}
+.file{background:#fff3cd;border-left:5px solid #ffc107;padding:6px 10px;font-family:Consolas,monospace;font-size:13px;word-break:break-all}
+.onde{background:#e7f1ff;border-left:5px solid #0d6efd;padding:6px 10px;margin:4px 0}
+.expl{background:#e9f7ef;border-left:5px solid #198754;padding:6px 10px;margin:4px 0 18px}
+.aviso{background:#f8d7da;border-left:5px solid #dc3545;padding:6px 10px;margin:10px 0}
+pre{background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:6px;overflow-x:auto;font-size:13px;margin:4px 0}
+code{background:#eee;padding:1px 4px;border-radius:3px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px 8px;text-align:left;font-size:14px}th{background:#f1f1f1}
+</style>
+</head>
+<body>
+
+<h1>FrotaGest – Onde está cada coisa</h1>
+<p>Manual de estudo · 19/11/2026 · Projeto de Sistemas de Informação (TeSP PSI)</p>
+<p>Raiz do projeto: <code>C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest</code></p>
+<p>O FrotaGest é um projeto <b>Yii2 Advanced</b>: <b>backend</b> (back-office, AdminLTE 3 + Bootstrap 4), <b>frontend</b> (site público, template Cental + Bootstrap 5) e <b>common</b> (modelos e configuração partilhados pelos dois).</p>
+
+<h2>Índice rápido</h2>
+<table>
+<tr><th>O quê</th><th>Ficheiros principais</th></tr>
+<tr><td>1. Soft delete</td><td>backend\controllers\UserController.php · common\models\User.php · backend\views\user\index.php</td></tr>
+<tr><td>2. CRUD</td><td>backend\controllers\ViaturaController.php (e Condutor, Requisicao, User) · backend\models\*Search.php · backend\views\viatura\*</td></tr>
+<tr><td>3. Login</td><td>common\models\LoginForm.php · backend\controllers\SiteController.php · frontend\controllers\SiteController.php · views site\login.php</td></tr>
+<tr><td>4. Registo</td><td>frontend\models\SignupForm.php · frontend\controllers\SiteController.php (actionSignup) · frontend\views\site\signup.php</td></tr>
+<tr><td>5. Layout</td><td>backend\views\layouts\* · frontend\views\layouts\* · AppAsset.php de cada um</td></tr>
+<tr><td>6. Roles e permissões (RBAC)</td><td>console\controllers\RbacController.php · SeedController.php · common\rbac\ · common\config\main.php</td></tr>
+</table>
+
+<div class="aviso"><b>Nota importante:</b> o soft delete só está feito nos <b>Utilizadores</b>. Viaturas, Condutores e Requisições ainda usam <code>delete()</code> a sério (apaga da BD). Está explicado no ponto 1.4.</div>
+
+<!-- ========================================================= -->
+<h2>1. Soft delete</h2>
+<p><b>Ideia:</b> em vez de apagar a linha da base de dados, muda-se o campo <code>status</code> para "apagado" (0). A conta continua na BD, mas já não consegue fazer login.</p>
+
+<h3>1.1 As constantes do estado</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\common\models\User.php (linhas 30-32)</div>
+<div class="onde"><b>Onde:</b> logo no início da classe <code>User</code>, antes de <code>tableName()</code>.</div>
+<pre>public const STATUS_DELETED = 0;
+public const STATUS_INACTIVE = 9;
+public const STATUS_ACTIVE = 10;</pre>
+<div class="expl"><b>Explicação:</b> os três estados possíveis de um utilizador. "Apagado" não é uma ação, é só um valor do campo <code>status</code>.</div>
+
+<h3>1.2 A action que faz o soft delete</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\controllers\UserController.php (linhas 88-102)</div>
+<div class="onde"><b>Onde:</b> dentro de <code>UserController</code>, no lugar do <code>actionDelete</code> que o gerador Gii cria (que faria <code>$this->findModel($id)->delete()</code>).</div>
+<pre>//soft delete: a conta nao sai da BD, passa a status apagado
+public function actionDelete($id)
+{
+    //ninguem apaga a propria conta
+    if ($id == Yii::$app->user->id) {
+        Yii::$app->session->setFlash('error', 'Nao podes apagar a tua propria conta.');
+
+        return $this->redirect(['index']);
+    }
+    $user = $this->findModel($id);
+    $user->status = User::STATUS_DELETED;
+    $user->save(false, ['status', 'updated_at']);
+
+    return $this->redirect(['index']);
+}</pre>
+<div class="expl"><b>Explicação:</b>
+1) Impede o utilizador de apagar a própria conta (compara o <code>$id</code> com o utilizador com sessão iniciada).
+2) <code>findModel($id)</code> vai buscar o utilizador.
+3) Troca o <code>status</code> para <code>STATUS_DELETED</code>.
+4) <code>save(false, ['status','updated_at'])</code>: <code>false</code> = não voltar a validar; a lista = só grava estas duas colunas.
+5) Volta à listagem.</div>
+
+<h3>1.3 Garantir que só POST apaga</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\controllers\UserController.php (linhas 35-40)</div>
+<div class="onde"><b>Onde:</b> dentro de <code>behaviors()</code>.</div>
+<pre>'verbs' => [
+    'class' => VerbFilter::className(),
+    'actions' => [
+        'delete' => ['POST'],
+    ],
+],</pre>
+<div class="expl"><b>Explicação:</b> o <code>delete</code> só aceita pedidos POST, por isso não se apaga ao abrir um link no browser.</div>
+
+<h3>1.4 Os efeitos: o utilizador apagado não entra</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\common\models\User.php (linhas 65-87)</div>
+<div class="onde"><b>Onde:</b> nos métodos <code>findIdentity()</code> e <code>findByUsername()</code> da classe <code>User</code>.</div>
+<pre>public static function findIdentity($id)
+{
+    return static::findOne(['id' => $id, 'status' => self::STATUS_ACTIVE]);
+}
+
+public static function findByUsername($username)
+{
+    return static::findOne(['username' => $username, 'status' => self::STATUS_ACTIVE]);
+}</pre>
+<div class="expl"><b>Explicação:</b> ambos só encontram utilizadores com <code>status = 10</code> (ativo). Quem estiver "apagado" (0) ou "inativo" (9) não é encontrado, logo o login falha e uma sessão que já estivesse aberta deixa de ser válida. É isto que faz o soft delete ter efeito real.</div>
+
+<h3>1.5 O botão de apagar na listagem</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\views\user\index.php (linhas 53-71)</div>
+<div class="onde"><b>Onde:</b> na última coluna do <code>GridView</code> (a <code>ActionColumn</code>).</div>
+<pre>[
+    'class' => 'yii\grid\ActionColumn',
+    'template' => '{view} {update} {delete}',
+    'buttons' => [
+        'delete' => function ($url, $model) {
+            return Html::a('&lt;i class="fas fa-trash"&gt;&lt;/i&gt;', Url::to(['delete', 'id' => $model->id]), [
+                'title' => 'Apagar (soft delete)',
+                'data-method' => 'post',
+                'data-confirm' => 'Apagar este utilizador? ...',
+            ]);
+        },
+    ],
+    'visibleButtons' => [
+        'delete' => function ($model) {
+            return $model->status != User::STATUS_DELETED;
+        },
+    ],
+],</pre>
+<div class="expl"><b>Explicação:</b> <code>data-method="post"</code> faz o clique enviar um POST; <code>data-confirm</code> pede confirmação; <code>visibleButtons</code> esconde o botão nas contas que já estão apagadas. Para <b>reativar</b>, edita-se o utilizador e muda-se o campo Estado (UserForm).</div>
+
+<h3>1.6 Quem ainda NÃO tem soft delete</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\controllers\ViaturaController.php (linha 126) · CondutorController.php (linha 126) · RequisicaoController.php (linha 126)</div>
+<pre>$this->findModel($id)->delete();</pre>
+<div class="expl"><b>Explicação:</b> estes três controladores têm o <code>actionDelete</code> do Gii: apaga mesmo a linha. Se quiseres soft delete neles, segue o mesmo padrão do UserController (por exemplo, no Condutor existe a coluna <code>ativo</code> em <code>common\models\condutor.php</code>, que podia servir para isso).</div>
+
+<!-- ========================================================= -->
+<h2>2. CRUD</h2>
+<p>CRUD = Create, Read, Update, Delete. Foi gerado com o <b>Gii</b> e depois adaptado. Exemplo completo com a <b>Viatura</b>; Condutor e Requisição são iguais.</p>
+
+<h3>2.1 Modelo (liga à tabela)</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\common\models\viatura.php</div>
+<div class="onde"><b>Onde:</b> fica em <code>common</code> porque o backend e o frontend usam os mesmos modelos.</div>
+<div class="expl"><b>Explicação:</b> é um <code>ActiveRecord</code>: contém <code>tableName()</code>, <code>rules()</code> (validações) e <code>attributeLabels()</code>. As tabelas são criadas pelas migrações em <code>console\migrations\m261020_194339_create_viatura_table.php</code>.</div>
+
+<h3>2.2 Modelo de pesquisa (filtros da listagem)</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\models\ViaturaSearch.php (linhas 42-70)</div>
+<pre>public function search($params, $formName = null)
+{
+    $query = viatura::find();
+    $dataProvider = new ActiveDataProvider(['query' => $query]);
+
+    $this->load($params, $formName);
+    if (!$this->validate()) {
+        return $dataProvider;
+    }
+
+    $query->andFilterWhere(['id' => $this->id, 'categoria_id' => $this->categoria_id, 'km_atual' => $this->km_atual]);
+    $query->andFilterWhere(['like', 'matricula', $this->matricula])
+          ->andFilterWhere(['like', 'marca', $this->marca]) ...
+    return $dataProvider;
+}</pre>
+<div class="expl"><b>Explicação:</b> cria a query, carrega os filtros que o utilizador escreveu no GridView e junta-os com <code>andFilterWhere</code> (que ignora filtros vazios). Devolve o <code>ActiveDataProvider</code> que o GridView usa (com paginação e ordenação).</div>
+
+<h3>2.3 Controlador</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\controllers\ViaturaController.php</div>
+<table>
+<tr><th>Action</th><th>Linhas</th><th>O que faz</th></tr>
+<tr><td>actionIndex</td><td>47-55</td><td>Read (lista): usa o ViaturaSearch e mostra a view <code>index</code></td></tr>
+<tr><td>actionView</td><td>63-68</td><td>Read (um registo): <code>findModel($id)</code></td></tr>
+<tr><td>actionCreate</td><td>75-87</td><td>Create: novo modelo; se for POST e <code>load()+save()</code> ok, vai para a view</td></tr>
+<tr><td>actionUpdate</td><td>96-103</td><td>Update: carrega o existente, grava</td></tr>
+<tr><td>actionDelete</td><td>124-129</td><td>Delete: apaga e volta ao index</td></tr>
+<tr><td>findModel</td><td>138-145</td><td>Procura pelo id; se não existir lança 404</td></tr>
+</table>
+<pre>public function actionCreate()
+{
+    $model = new viatura();
+
+    if ($this->request->isPost) {
+        if ($model->load($this->request->post()) && $model->save()) {
+            return $this->redirect(['view', 'id' => $model->id]);
+        }
+    } else {
+        $model->loadDefaultValues();
+    }
+
+    return $this->render('create', ['model' => $model]);
+}</pre>
+<div class="expl"><b>Explicação:</b> se não for POST, mostra o formulário vazio (com valores por defeito). Se for POST, <code>load()</code> copia os dados do formulário para o modelo, <code>save()</code> valida e grava; se correr bem redireciona para a view; se falhar volta a mostrar o formulário com os erros.</div>
+
+<h3>2.4 Controlo de acesso (RBAC) e verbos</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\controllers\ViaturaController.php (linhas 22-44)</div>
+<div class="onde"><b>Onde:</b> em <code>behaviors()</code>, no topo do controlador.</div>
+<pre>'access' => [
+    'class' => AccessControl::className(),
+    'rules' => [
+        [
+            'allow' => true,
+            'actions' => ['index', 'view', 'create', 'update', 'delete'],
+            'roles' => ['gerirViaturas'],
+        ],
+    ],
+],
+'verbs' => [
+    'class' => VerbFilter::className(),
+    'actions' => ['delete' => ['POST']],
+],</pre>
+<div class="expl"><b>Explicação:</b> só quem tem a permissão <code>gerirViaturas</code> entra em qualquer action. As permissões e roles são criados uma vez com <code>php yii rbac/init</code> (ficheiro <code>console\controllers\RbacController.php</code>).</div>
+
+<h3>2.5 Views</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\views\viatura\</div>
+<table>
+<tr><th>Ficheiro</th><th>Para quê</th></tr>
+<tr><td>index.php</td><td>Tabela <code>GridView</code> com filtros e botões ver/editar/apagar (<code>ActionColumn</code>)</td></tr>
+<tr><td>view.php</td><td>Detalhe de um registo (<code>DetailView</code>)</td></tr>
+<tr><td>create.php / update.php</td><td>Só o título; chamam o <code>_form.php</code></td></tr>
+<tr><td>_form.php</td><td>O formulário (<code>ActiveForm</code>), partilhado entre criar e editar</td></tr>
+<tr><td>_search.php</td><td>Formulário de pesquisa avançada (está comentado no index)</td></tr>
+</table>
+
+<h3>2.6 O caso especial dos Utilizadores</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\models\UserForm.php</div>
+<div class="expl"><b>Explicação:</b> o CRUD de utilizadores não grava diretamente o modelo <code>User</code>. Usa um modelo de formulário (<code>UserForm</code>) porque ao gravar um utilizador é preciso mexer em 3 sítios ao mesmo tempo: tabela <code>user</code>, tabela <code>perfil</code> (role) e <code>auth_assignment</code> (RBAC). O método <code>save()</code> (linha 85) faz isso numa <b>transação</b>: se alguma parte falhar, nada fica gravado. A password só é alterada se for escrita uma nova (linha 95).</div>
+
+<!-- ========================================================= -->
+<h2>3. Login</h2>
+<p>Existem <b>dois logins</b>: um no backend (back-office, só para quem tem permissão) e outro no frontend (site público). Ambos usam o mesmo modelo.</p>
+
+<h3>3.1 Modelo do login (partilhado)</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\common\models\LoginForm.php</div>
+<pre>public function rules()
+{
+    return [
+        [['username', 'password'], 'required'],
+        ['rememberMe', 'boolean'],
+        ['password', 'validatePassword'],
+    ];
+}
+
+public function validatePassword($attribute, $params)
+{
+    if (!$this->hasErrors()) {
+        $user = $this->getUser();
+        if (!$user || !$user->validatePassword($this->password)) {
+            $this->addError($attribute, 'Incorrect username or password.');
+        }
+    }
+}
+
+public function login()
+{
+    if ($this->validate()) {
+        return Yii::$app->user->login($this->getUser(), $this->rememberMe ? 3600 * 24 * 30 : 0);
+    }
+    return false;
+}</pre>
+<div class="expl"><b>Explicação:</b> <code>validatePassword</code> procura o utilizador (<code>User::findByUsername</code>, só ativos) e compara a password com o hash. <code>login()</code> valida e chama <code>Yii::$app->user->login()</code>, que abre a sessão (30 dias se "Lembrar-me").</div>
+
+<h3>3.2 Login do backend</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\controllers\SiteController.php (linhas 83-107)</div>
+<pre>public function actionLogin()
+{
+    if (!Yii::$app->user->isGuest) {
+        return $this->goHome();
+    }
+
+    $this->layout = 'blank';
+
+    $model = new LoginForm();
+    if ($model->load(Yii::$app->request->post()) && $model->login()) {
+        //back-office protegido: quem so tem acesso ao front-office nao fica com a sessao aberta
+        if (!Yii::$app->user->can('acederBackoffice')) {
+            Yii::$app->user->logout();
+            $model->addError('username', 'Não tem permissões para aceder ao back-office.');
+        } else {
+            return $this->goBack();
+        }
+    }
+
+    $model->password = '';
+    return $this->render('login', ['model' => $model]);
+}</pre>
+<div class="expl"><b>Explicação:</b>
+1) Se já tem sessão, vai para a página inicial.
+2) <code>$this->layout = 'blank'</code>: usa o layout sem menu (só a caixa de login).
+3) Faz o login; <b>depois</b> verifica a permissão <code>acederBackoffice</code>. Se não tiver (ex.: um colaborador), faz logout imediato e mostra o erro.
+4) <code>$model->password = ''</code> para não devolver a password ao formulário.</div>
+
+<h3>3.3 Quem pode ver o quê (backend)</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\controllers\SiteController.php (linhas 26-50)</div>
+<pre>'rules' => [
+    ['actions' => ['login', 'error'], 'allow' => true],
+    ['actions' => ['logout'], 'allow' => true, 'roles' => ['@']],
+    ['actions' => ['index'], 'allow' => true, 'roles' => ['acederBackoffice']],
+],</pre>
+<div class="expl"><b>Explicação:</b> login e erro são públicos; logout só para quem tem sessão (<code>@</code>); o dashboard só para a permissão <code>acederBackoffice</code>. O logout é por POST (linhas 51-57).</div>
+
+<h3>3.4 View do login do backend</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\views\site\login.php</div>
+<div class="expl"><b>Explicação:</b> usa <code>yii\bootstrap4\ActiveForm</code> com campos <code>username</code>, <code>password</code> e <code>rememberMe</code> com ícones do AdminLTE. Como a action define <code>layout = 'blank'</code>, é renderizada dentro de <code>backend\views\layouts\blank.php</code>.</div>
+
+<h3>3.5 Login do frontend</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\frontend\controllers\SiteController.php (linhas 101-118) · frontend\views\site\login.php</div>
+<pre>public function actionLogin()
+{
+    if (!Yii::$app->user->isGuest) {
+        return $this->goHome();
+    }
+
+    $model = new LoginForm();
+
+    if ($model->load(Yii::$app->request->post()) && $model->login()) {
+        return $this->goBack();
+    }
+
+    $model->password = '';
+    return $this->render('login', ['model' => $model]);
+}</pre>
+<div class="expl"><b>Explicação:</b> igual ao do backend, mas sem a verificação do back-office e com o layout normal do site.</div>
+
+<h3>3.6 Configuração do utilizador</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\config\main.php (linhas 23-27) · frontend\config\main.php</div>
+<pre>'user' => [
+    'identityClass' => \common\models\User::class,
+    'enableAutoLogin' => true,
+    'identityCookie' => ['name' => '_identity-backend', 'httpOnly' => true],
+],</pre>
+<div class="expl"><b>Explicação:</b> diz ao Yii qual é a classe que representa o utilizador com sessão (<code>User</code>) e usa cookies diferentes em cada aplicação, para as sessões de backend e frontend não se misturarem.</div>
+
+<!-- ========================================================= -->
+<h2>4. Registo</h2>
+<p>O registo só existe no <b>frontend</b> (site público). Os utilizadores criados no backend usam o CRUD de Utilizadores (ponto 2.6).</p>
+
+<h3>4.1 O modelo do registo</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\frontend\models\SignupForm.php</div>
+<div class="onde"><b>Onde:</b> <code>rules()</code> nas linhas 24-41; <code>signup()</code> nas linhas 52-80.</div>
+<pre>public function rules()
+{
+    return [
+        ['username', 'trim'],
+        ['username', 'required'],
+        ['username', 'unique', 'targetClass' => User::class, ...],
+        ['username', 'string', 'min' => 2, 'max' => 255],
+
+        ['email', 'trim'],
+        ['email', 'required'],
+        ['email', 'email'],
+        ['email', 'unique', 'targetClass' => User::class, ...],
+
+        ['password', 'required'],
+        ['password', 'string', 'min' => Yii::$app->params['user.passwordMinLength']],
+    ];
+}</pre>
+<div class="expl"><b>Explicação:</b> username e email obrigatórios e <b>únicos</b> na tabela <code>user</code>; a password tem um mínimo definido em <code>common\config\params.php</code> (<code>user.passwordMinLength</code>).</div>
+
+<h3>4.2 O método que cria a conta</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\frontend\models\SignupForm.php (linhas 58-79)</div>
+<pre>$user = new User();
+$user->username = $this->username;
+$user->email = $this->email;
+
+$user->setPassword($this->password);
+$user->generateAuthKey();
+$user->generateEmailVerificationToken();
+
+if (!$user->save()) {
+    return false;
+}
+
+//perfil com o role colaborador e o mesmo role no RBAC
+$perfil = new perfil(['user_id' => $user->id, 'nome' => $this->username]);
+$perfil->role = 'colaborador';
+$perfil->save();
+
+$auth = Yii::$app->authManager;
+$auth->assign($auth->getRole('colaborador'), $user->id);
+
+return $this->sendEmail($mailer, $user, $supportEmail, $appName);</pre>
+<div class="expl"><b>Explicação:</b>
+1) <code>setPassword</code> guarda o <b>hash</b> da password, nunca a password em texto.
+2) <code>generateAuthKey</code> cria a chave do "lembrar-me"; <code>generateEmailVerificationToken</code> cria o token do email de confirmação.
+3) Ao criar, o <code>status</code> fica por defeito em <b>INATIVO (9)</b> (<code>User.php</code>, regra da linha 57) – por isso a conta só entra depois de confirmar o email.
+4) Cria o <code>perfil</code> com o role <code>colaborador</code> e atribui o mesmo role no RBAC (<code>auth_assignment</code>). Todo o registo público é sempre colaborador.
+5) Envia o email de confirmação.</div>
+
+<h3>4.3 Confirmar o email (ativa a conta)</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\frontend\controllers\SiteController.php (actionVerifyEmail, linhas 261-276) · frontend\models\VerifyEmailForm.php · common\models\User.php (findByVerificationToken, linha 113)</div>
+<div class="expl"><b>Explicação:</b> o link do email chama <code>site/verify-email</code> com o token. Se encontrar um utilizador INATIVO com esse token, passa o <code>status</code> para ATIVO (10) e só então o login funciona.</div>
+
+<h3>4.4 A action e a view</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\frontend\controllers\SiteController.php (linhas 178-196) · frontend\views\site\signup.php</div>
+<pre>public function actionSignup()
+{
+    $model = new SignupForm();
+
+    $signed = $model->load(Yii::$app->request->post()) && $model->signup(
+        $this->mailer,
+        Yii::$app->params['supportEmail'],
+        Yii::$app->name,
+    );
+
+    if ($signed) {
+        Yii::$app->session->setFlash('success', 'Thank you for registration. Please check your inbox for verification email.');
+        return $this->goHome();
+    }
+
+    return $this->render('signup', ['model' => $model]);
+}</pre>
+<div class="expl"><b>Explicação:</b> só convidados (<code>?</code>) podem aceder (regra em <code>behaviors()</code>, linhas 49-53). Se o registo correr bem, mostra a mensagem flash e vai para a página inicial. A view <code>signup.php</code> tem o formulário Bootstrap 5 com username, email e password. O botão "Registar" está no menu em <code>frontend\views\layouts\_header.php</code> (linha 122).</div>
+
+<h3>4.5 Outras funções relacionadas (já existem)</h3>
+<table>
+<tr><th>Função</th><th>Action no frontend SiteController</th><th>Modelo</th></tr>
+<tr><td>Recuperar password</td><td>actionRequestPasswordReset / actionResetPassword</td><td>PasswordResetRequestForm / ResetPasswordForm</td></tr>
+<tr><td>Reenviar email de verificação</td><td>actionResendVerificationEmail</td><td>ResendVerificationEmailForm</td></tr>
+</table>
+
+<!-- ========================================================= -->
+<h2>5. Layout</h2>
+<p>Cada aplicação tem o seu layout, com um template diferente. Todos os layouts ficam em <code>views\layouts\</code> e o conteúdo de cada página é inserido onde está <code>&lt;?= $content ?&gt;</code>.</p>
+
+<h3>5.1 Backend – AdminLTE 3 (Bootstrap 4)</h3>
+<table>
+<tr><th>Ficheiro (em backend\views\layouts\)</th><th>Para quê</th></tr>
+<tr><td>main.php</td><td>Layout principal: junta navbar + sidebar + content + footer</td></tr>
+<tr><td>navbar.php</td><td>Barra de cima: botão do menu, nome do utilizador, "Terminar sessão"</td></tr>
+<tr><td>sidebar.php</td><td>Menu lateral (os links do back-office)</td></tr>
+<tr><td>content.php</td><td>Título da página, breadcrumbs, mensagens flash e o <code>$content</code></td></tr>
+<tr><td>footer.php</td><td>Rodapé</td></tr>
+<tr><td>blank.php</td><td>Layout sem menu, usado só pelo login</td></tr>
+</table>
+
+<h3>5.2 Layout principal do backend</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\views\layouts\main.php (linhas 26-37)</div>
+<pre>&lt;body class="hold-transition sidebar-mini"&gt;
+&lt;?php $this-&gt;beginBody() ?&gt;
+
+&lt;div class="wrapper"&gt;
+    &lt;?= $this-&gt;render('navbar') ?&gt;
+    &lt;?= $this-&gt;render('sidebar') ?&gt;
+    &lt;?= $this-&gt;render('content', ['content' => $content]) ?&gt;
+    &lt;?= $this-&gt;render('footer') ?&gt;
+&lt;/div&gt;</pre>
+<div class="expl"><b>Explicação:</b> o layout está dividido em partes pequenas; cada <code>render()</code> inclui um dos ficheiros. Para mudar a barra de cima mexe-se só no <code>navbar.php</code>, etc. As folhas de estilo e scripts entram por <code>AppAsset::register($this)</code> (linha 11).</div>
+
+<h3>5.3 O menu lateral do backend</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\views\layouts\sidebar.php (linhas 68-78)</div>
+<div class="onde"><b>Onde:</b> dentro do array <code>'items'</code> do <code>Menu::widget</code>. Para <b>adicionar um link novo</b>, acrescenta-se uma linha neste array.</div>
+<pre>['label' => 'Viaturas', 'icon' => 'car', 'url' => ['/viatura/index'], 'visible' => Yii::$app->user->can('gerirViaturas')],
+['label' => 'Utilizadores', 'icon' => 'users', 'url' => ['/user/index'], 'visible' => Yii::$app->user->can('gerirUtilizadores')],</pre>
+<div class="expl"><b>Explicação:</b> <code>icon</code> é um ícone Font Awesome; <code>url</code> é a rota; <code>visible</code> só mostra o link a quem tem a permissão do RBAC.</div>
+
+<h3>5.4 Assets do backend</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\assets\AppAsset.php · backend\web\css\site.css</div>
+<pre>public $css = ['css/site.css'];
+public $depends = [YiiAsset::class, AdminLteAsset::class, FontAwesomeAsset::class];</pre>
+<div class="expl"><b>Explicação:</b> o AppAsset diz que CSS/JS carregar: o AdminLTE e o Font Awesome (do pacote <code>hail812/yii2-adminlte3</code>) mais o teu <code>site.css</code>. Para estilos próprios do backend, edita <code>backend\web\css\site.css</code>.</div>
+
+<h3>5.5 Frontend – template Cental (Bootstrap 5)</h3>
+<table>
+<tr><th>Ficheiro (em frontend\views\layouts\)</th><th>Para quê</th></tr>
+<tr><td>main.php</td><td>Layout principal: spinner, header, banner com título/breadcrumbs, conteúdo, footer</td></tr>
+<tr><td>_head.php</td><td>Regista o AppAsset, meta tags e favicon</td></tr>
+<tr><td>_header.php</td><td>A barra de navegação (menu + botões Registar/Entrar/Sair)</td></tr>
+<tr><td>_footer.php</td><td>Rodapé</td></tr>
+</table>
+
+<h3>5.6 O menu do frontend</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\frontend\views\layouts\_header.php (linhas 89-96)</div>
+<div class="onde"><b>Onde:</b> no array <code>$items</code> no topo do ficheiro. Para adicionar um link, acrescenta-se um item.</div>
+<pre>$items = [
+    ['label' => 'Início',   'url' => ['/site/index']],
+    ['label' => 'Sobre',    'url' => ['/site/about']],
+    ['label' => 'Contacto', 'url' => ['/site/contact']],
+];</pre>
+<div class="expl"><b>Explicação:</b> o <code>Nav::widget</code> (linha 117) transforma cada item num link e marca o da página atual como ativo. Os botões da direita (linhas 121-131) mudam consoante o utilizador tem sessão ou não (<code>Yii::$app->user->isGuest</code>); o "Sair" é um formulário POST porque o logout só aceita POST.</div>
+
+<h3>5.7 Banner e páginas interiores</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\frontend\views\layouts\main.php (linhas 35-69)</div>
+<pre>&lt;?php if (empty($this-&gt;params['semBanner'])): ?&gt;
+    ... banner escuro com &lt;?= Html::encode($this-&gt;title) ?&gt; e Breadcrumbs ...
+&lt;?php endif ?&gt;</pre>
+<div class="expl"><b>Explicação:</b> por defeito, todas as páginas têm o banner com o título (<code>$this->title</code> da view). A página inicial desliga-o com <code>$this->params['semBanner'] = true;</code> na sua view para ocupar a largura toda. As mensagens flash aparecem via <code>Alert::widget()</code>.</div>
+
+<h3>5.8 Assets e estilos do frontend</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\frontend\assets\AppAsset.php · frontend\web\css\style.css · frontend\web\css\site.css · frontend\web\js\main.js</div>
+<div class="expl"><b>Explicação:</b> o AppAsset (linhas 52-82) lista, por ordem, fontes, ícones, animações, o <code>style.css</code> do template Cental e, em último, o <code>site.css</code> (os teus estilos, que podem sobrepor os do template). O <code>js/main.js</code> liga o spinner, as animações e o carrossel. Imagens em <code>frontend\web\img</code> e <code>frontend\web\images</code>; bibliotecas do template em <code>frontend\web\lib</code>.</div>
+
+<h3>5.9 Como o Yii escolhe o layout</h3>
+<div class="expl">Por defeito usa <code>views\layouts\main.php</code> da aplicação onde está o controlador. Para mudar numa action específica escreve-se <code>$this->layout = 'blank';</code> dentro da action (foi o que o login do backend fez, linha 93 do SiteController do backend).</div>
+
+<!-- ========================================================= -->
+<h2>6. Roles e permissões (RBAC)</h2>
+<p><b>RBAC</b> = controlo de acesso por roles. Uma <b>permissão</b> é uma coisa que se pode fazer (ex.: <code>gerirViaturas</code>); um <b>role</b> é um grupo de permissões (ex.: <code>coordenador</code>); a cada utilizador atribui-se um role.</p>
+
+<h3>6.1 Ligar o RBAC à base de dados</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\common\config\main.php (linhas 18-20)</div>
+<div class="onde"><b>Onde:</b> dentro de <code>'components'</code>.</div>
+<pre>'authManager' => [
+    'class' => \yii\rbac\DbManager::class,
+],</pre>
+<div class="expl"><b>Explicação:</b> diz ao Yii para guardar roles e permissões na BD (tabelas <code>auth_item</code>, <code>auth_item_child</code>, <code>auth_assignment</code>, <code>auth_rule</code>). Estas tabelas criam-se com <code>php yii migrate --migrationPath=@yii/rbac/migrations</code>. Está em <b>common</b> para valer no backend, frontend e consola.</div>
+
+<h3>6.2 Onde se criam as permissões e os roles</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\console\controllers\RbacController.php (corre-se com: php yii rbac/init)</div>
+<div class="onde"><b>Onde:</b> tudo dentro de <code>actionInit()</code>. Ordem: regra (linha 19) → permissões (linhas 22-188) → roles (linhas 191-250).</div>
+<pre>//ponto de acesso ao RBAC
+$auth = Yii::$app->authManager;
+
+//1) criar uma permissao
+$gerirViaturas = $auth->createPermission('gerirViaturas');
+$gerirViaturas->description = 'CRUD de viaturas e codigo QR';
+$auth->add($gerirViaturas);
+
+//2) criar um role
+$coordenador = $auth->createRole('coordenador');
+$auth->add($coordenador);
+
+//3) dar a permissao ao role
+$auth->addChild($coordenador, $gerirViaturas);</pre>
+<div class="expl"><b>Explicação:</b> <code>createPermission</code>/<code>createRole</code> criam o objeto, <code>add</code> grava-o na BD e <code>addChild(role, permissão)</code> liga-os. Os <b>4 roles</b> do projeto:
+<table>
+<tr><th>Role</th><th>Linhas</th><th>Acede a</th><th>Principais permissões</th></tr>
+<tr><td>colaborador</td><td>~193-204</td><td>front-office + app</td><td>criarRequisicao, verPropriaRequisicao, cancelarRequisicao, registarChecklist, anexarFatura, enviarLocalizacao</td></tr>
+<tr><td>coordenador</td><td>~206-227</td><td>back-office + app</td><td>verRequisicao, aprovarRequisicao, recusarRequisicao, atribuirViatura, gerirViaturas, gerirCondutores, gerirOrcamentos, verDashboard, verMapa...</td></tr>
+<tr><td>tecnico</td><td>~229-237</td><td>back-office</td><td>registarNecessidade, registarManutencao, editarManutencao, concluirManutencao, verHistoricoManutencoes</td></tr>
+<tr><td>administrador</td><td>~239-250</td><td>back-office + app</td><td>gerirUtilizadores, redefinirPassword, gerirPermissoes, configurarParametros, gerirServicosExternos, verLogs, verEstadoSistema</td></tr>
+</table>
+Procura no ficheiro por <code>createRole('...')</code> para chegares ao role. O administrador <b>não herda</b> os outros roles (só tem as permissões que lhe são dadas diretamente).</div>
+<div class="aviso">O <code>rbac/init</code> corre-se <b>uma só vez</b>: se o correres outra vez dá erro (já existem). Para alterar permissões depois, ou se apagam as tabelas <code>auth_*</code> e se corre de novo, ou se acrescenta código novo à parte.</div>
+
+<h3>6.3 Permissões com regra (só o dono)</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\common\rbac\IsRequisicaoOwnerRule.php</div>
+<pre>class IsRequisicaoOwnerRule extends Rule
+{
+    public $name = 'isRequisicaoOwner';
+
+    public function execute($user, $item, $params)
+    {
+        return isset($params['requisicao']) ? $params['requisicao']->utilizador_id == $user : false;
+    }
+}</pre>
+<div class="expl"><b>Explicação:</b> a regra devolve true só se a requisição pertencer ao utilizador. Liga-se a uma permissão no RbacController com <code>$verPropriaRequisicao->ruleName = $rule->name;</code>. Usa-se assim: <code>Yii::$app->user->can('verPropriaRequisicao', ['requisicao' => $model])</code>.</div>
+
+<h3>6.4 Onde se atribui o role a um utilizador</h3>
+<table>
+<tr><th>Situação</th><th>Ficheiro</th><th>Código</th></tr>
+<tr><td>Registo no site</td><td>frontend\models\SignupForm.php (linhas 76-77)</td><td><code>$auth->assign($auth->getRole('colaborador'), $user->id);</code></td></tr>
+<tr><td>Criar/editar no backend</td><td>backend\models\UserForm.php (linhas 117-120)</td><td><code>$auth->revokeAll($user->id); $auth->assign($auth->getRole($this->role), $user->id);</code></td></tr>
+<tr><td>Utilizadores de teste</td><td>console\controllers\SeedController.php (php yii seed/init)</td><td>Admin, coordenador, tecnico, colaborador (password 12345678)</td></tr>
+</table>
+<div class="expl"><b>Explicação:</b> <code>assign</code> grava na tabela <code>auth_assignment</code>. Ao editar, primeiro tira-se o role anterior (<code>revokeAll</code>) e depois atribui-se o novo, para o utilizador ficar só com um role. O dropdown de roles do formulário vem de <code>UserForm::roleList()</code> (linha 41), que lê os roles existentes no RBAC.</div>
+
+<h3>6.5 A coluna role no perfil (cópia)</h3>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\console\migrations\m261029_190000_add_role_to_perfil_table.php</div>
+<div class="expl"><b>Explicação:</b> a tabela <code>perfil</code> tem uma coluna <code>role</code> só para <b>consulta</b> (aparece na listagem de utilizadores). Quem decide o acesso é sempre a tabela <code>auth_assignment</code>. Por isso o <code>UserForm</code> grava o role nos dois sítios.</div>
+
+<h3>6.6 Onde se usam as permissões (verificar acesso)</h3>
+<table>
+<tr><th>Onde</th><th>Ficheiro</th><th>Código</th></tr>
+<tr><td>Proteger uma action</td><td>backend\controllers\ViaturaController.php (linhas 22-34)</td><td><code>'roles' => ['gerirViaturas']</code> em <code>AccessControl</code></td></tr>
+<tr><td>Esconder links do menu</td><td>backend\views\layouts\sidebar.php (linhas 70-77)</td><td><code>'visible' => Yii::$app->user->can('gerirViaturas')</code></td></tr>
+<tr><td>Bloquear o back-office</td><td>backend\controllers\SiteController.php (linha 96)</td><td><code>Yii::$app->user->can('acederBackoffice')</code></td></tr>
+</table>
+<div class="expl"><b>Explicação:</b> nos controladores e nas views usam-se sempre <b>permissões</b> (<code>can('gerirViaturas')</code>), não nomes de roles. Assim, para mudar quem pode fazer o quê, basta mexer no <code>rbac/init</code> sem tocar no resto do código.</div>
+
+<h3>6.7 Receita: adicionar uma permissão nova</h3>
+<div class="expl">
+1) <b>RbacController.php</b>: criar com <code>createPermission</code> + <code>add</code>, e dar ao(s) role(s) com <code>addChild</code>.<br>
+2) <b>Controlador</b>: pôr o nome em <code>'roles' => ['nomeDaPermissao']</code> no <code>AccessControl</code>.<br>
+3) <b>sidebar.php</b>: pôr o nome em <code>'visible' => Yii::$app->user->can('nomeDaPermissao')</code>.
+</div>
+
+<h3>6.8 A função que cria a conta e atribui o role (passo a passo)</h3>
+<p>Há <b>duas funções</b>, conforme a conta é criada no site ou no back-office. Ambas fazem 3 coisas: (1) gravam o utilizador na tabela <code>user</code>, (2) criam o <code>perfil</code> com o role, (3) fazem <code>assign</code> do role no RBAC (<code>auth_assignment</code>).</p>
+
+<h4>A) Registo no site (frontend) → função <code>signup()</code></h4>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\frontend\models\SignupForm.php → método signup() (linhas 52-80)</div>
+<div class="onde"><b>Quem a chama:</b> <code>actionSignup()</code> em <code>frontend\controllers\SiteController.php</code> (linhas 178-196), com <code>$model->signup(...)</code>.<br>
+<b>Onde está o role:</b> linhas 71-77, logo a seguir ao <code>$user->save()</code>.</div>
+<pre>$user = new User();
+$user->username = $this->username;
+$user->email = $this->email;
+$user->setPassword($this->password);
+$user->generateAuthKey();
+$user->generateEmailVerificationToken();
+
+if (!$user->save()) {
+    return false;
+}
+
+//perfil com o role colaborador e o mesmo role no RBAC
+$perfil = new perfil(['user_id' => $user->id, 'nome' => $this->username]);
+$perfil->role = 'colaborador';          // 1) role guardado no perfil (cópia)
+$perfil->save();
+
+$auth = Yii::$app->authManager;
+$auth->assign($auth->getRole('colaborador'), $user->id);   // 2) role no RBAC (é este que dá o acesso)</pre>
+<div class="expl"><b>Explicação:</b> o role está <b>escrito à mão</b> como <code>'colaborador'</code> (duas vezes: no perfil e no <code>assign</code>). Por isso todo o registo público é colaborador. Para mudar o role por defeito de quem se regista, é aqui (linhas 73 e 77) que se altera. O <code>$user->id</code> só existe depois do <code>save()</code>, por isso o role é atribuído a seguir.</div>
+
+<h4>B) Criar/editar no back-office → função <code>save()</code> do UserForm</h4>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\models\UserForm.php → método save() (linhas 85-131)</div>
+<div class="onde"><b>Quem a chama:</b> <code>actionCreate()</code> (linhas 63-73) e <code>actionUpdate()</code> (linhas 75-86) em <code>backend\controllers\UserController.php</code>: <code>$model->load(...) &amp;&amp; ($user = $model->save())</code>.<br>
+<b>Onde está o role:</b> linhas 108-120, dentro da transação.</div>
+<pre>//utilizador, perfil e role gravam juntos; se um falhar, nenhum fica gravado
+$transacao = Yii::$app->db->beginTransaction();
+try {
+    $user->save(false);                       // grava o utilizador
+
+    $perfil = perfil::findOne(['user_id' => $user->id]);
+    if (!$perfil) {
+        $perfil = new perfil(['user_id' => $user->id, 'nome' => $user->username]);
+    }
+    $perfil->role = $this->role;              // 1) role guardado no perfil (cópia)
+    if (!$perfil->save()) {
+        throw new \Exception('Perfil invalido');
+    }
+
+    $auth = Yii::$app->authManager;
+    $auth->revokeAll($user->id);              // tira o role anterior
+    $auth->assign($auth->getRole($this->role), $user->id);   // 2) atribui o novo role no RBAC
+
+    $transacao->commit();
+} catch (\Throwable $e) {
+    $transacao->rollBack();
+    ...
+}</pre>
+<div class="expl"><b>Explicação:</b> aqui o role <b>vem do formulário</b> (<code>$this->role</code>, escolhido pelo admin num dropdown). O dropdown é alimentado por <code>UserForm::roleList()</code> (linha 41) e o campo é validado em <code>rules()</code> (linha 70: <code>['role', 'in', 'range' => ...]</code>, só aceita roles que existam no RBAC). <code>revokeAll</code> + <code>assign</code> garantem que ao editar o utilizador fica só com um role. A <b>transação</b> garante que utilizador, perfil e role ficam gravados juntos ou nenhum.</div>
+
+<h4>C) Utilizadores de teste → <code>actionInit()</code> do SeedController</h4>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\console\controllers\SeedController.php → actionInit() (php yii seed/init)</div>
+<div class="expl"><b>Explicação:</b> cria os 4 utilizadores de teste (Admin, coordenador, tecnico, colaborador) e atribui o role a cada um com o mesmo padrão (perfil + <code>assign</code>). Só para desenvolvimento.</div>
+
+<h4>Resumo</h4>
+<table>
+<tr><th>Como se cria a conta</th><th>Função</th><th>Ficheiro</th><th>Role dado</th></tr>
+<tr><td>Registo no site</td><td><code>SignupForm::signup()</code></td><td>frontend\models\SignupForm.php (linhas 71-77)</td><td>sempre <code>colaborador</code> (fixo)</td></tr>
+<tr><td>Admin cria/edita no back-office</td><td><code>UserForm::save()</code></td><td>backend\models\UserForm.php (linhas 108-120)</td><td>o escolhido no formulário</td></tr>
+<tr><td>Seed de teste</td><td><code>SeedController::actionInit()</code></td><td>console\controllers\SeedController.php</td><td>o definido na lista de teste</td></tr>
+</table>
+<div class="expl">Em todas, o comando que realmente dá o acesso é <code>$auth->assign($role, $user->id)</code> (grava em <code>auth_assignment</code>). O <code>$perfil->role</code> é só uma cópia para mostrar na listagem.</div>
+
+<h3>6.9 Quando alguém se regista, recebe o role certo? E depois pode mudar-se?</h3>
+<p><b>Resposta curta:</b> sim, o registo dá sempre o role <code>colaborador</code> (o correto para o front-office), e depois um administrador pode mudá-lo para outro. Mas a conta só funciona depois de confirmar o email.</p>
+
+<h4>Passo 1 – O registo dá o role colaborador</h4>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\frontend\models\SignupForm.php → signup() (linhas 71-77)</div>
+<pre>$perfil = new perfil(['user_id' => $user->id, 'nome' => $this->username]);
+$perfil->role = 'colaborador';
+$perfil->save();
+
+$auth = Yii::$app->authManager;
+$auth->assign($auth->getRole('colaborador'), $user->id);</pre>
+<div class="expl"><b>Explicação:</b> ninguém escolhe o role no registo: é sempre <code>colaborador</code>, que só tem permissões do front-office (criar e ver os seus pedidos, checklist, faturas, etc. – ver ponto 6.2). Um visitante nunca consegue registar-se como administrador. O role tem de existir no RBAC (criado antes com <code>php yii rbac/init</code>), senão o <code>assign</code> dá erro.</div>
+
+<h4>Passo 2 – A conta nasce inativa e só entra depois de confirmar o email</h4>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\common\models\User.php (regra, linha 57) · frontend\models\VerifyEmailForm.php → verifyEmail() (linhas 41-48)</div>
+<pre>//User.php: o status por defeito de uma conta nova
+['status', 'default', 'value' => self::STATUS_INACTIVE],
+
+//VerifyEmailForm.php: ao abrir o link do email
+$user->status = User::STATUS_ACTIVE;
+return $user->save(false) ? $user : null;</pre>
+<div class="expl"><b>Explicação:</b> o registo cria a conta com <code>status = 9</code> (inativa) e envia um email com um link (<code>actionVerifyEmail</code> em <code>frontend\controllers\SiteController.php</code>, linhas 261-276). Só quando o utilizador abre o link é que o <code>status</code> passa a 10 (ativo) e o login passa a funcionar (<code>findByUsername</code> só encontra ativos).</div>
+<div class="aviso"><b>Atenção:</b> se o envio do email falhar (ex.: o mailer não está configurado em <code>frontend\config\main-local.php</code>), o utilizador e o role <b>já ficaram gravados</b> mas a conta fica inativa e o utilizador não consegue entrar. Neste caso o administrador pode ativar a conta manualmente (ver Passo 3).</div>
+
+<h4>Passo 3 – Depois, um administrador pode mudar o role (e ativar a conta)</h4>
+<div class="file">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGest\backend\controllers\UserController.php → actionUpdate() (linhas 75-86) · backend\models\UserForm.php → save() (linhas 85-131) · backend\views\user\_form.php (linha 23)</div>
+<pre>//UserController.php
+public function actionUpdate($id)
+{
+    $model = new UserForm($this->findModel($id));
+    if ($model->load($this->request->post()) && ($user = $model->save())) {
+        return $this->redirect(['view', 'id' => $user->id]);
+    }
+    return $this->render('update', ['model' => $model, 'id' => $id]);
+}
+
+//UserForm.php (dentro de save())
+$perfil->role = $this->role;
+...
+$auth->revokeAll($user->id);
+$auth->assign($auth->getRole($this->role), $user->id);
+
+//views/user/_form.php (o campo do formulário)
+$form->field($model, 'role')->dropDownList(UserForm::roleList(), ['prompt' => 'Escolher role...'])</pre>
+<div class="expl"><b>Explicação:</b> no back-office, <b>Utilizadores → editar</b> (ícone do lápis) abre o formulário com o dropdown de roles e o campo Estado. Ao gravar, o <code>UserForm::save()</code> troca o role em duas tabelas: <code>perfil.role</code> (cópia) e <code>auth_assignment</code> (a que dá o acesso), usando <code>revokeAll</code> + <code>assign</code>. O mesmo formulário permite pôr o Estado em <b>Ativo</b>, o que resolve o caso do email que nunca chegou. Só quem tem a permissão <code>gerirUtilizadores</code> (role <code>administrador</code>) pode fazer isto (<code>AccessControl</code> do UserController, linhas 25-34).</div>
+
+<h4>Resumo do ciclo de vida</h4>
+<table>
+<tr><th>Fase</th><th>Função</th><th>Ficheiro</th><th>Resultado</th></tr>
+<tr><td>1. Registo</td><td><code>SignupForm::signup()</code></td><td>frontend\models\SignupForm.php</td><td>conta inativa (9) + role <code>colaborador</code></td></tr>
+<tr><td>2. Confirmar email</td><td><code>VerifyEmailForm::verifyEmail()</code></td><td>frontend\models\VerifyEmailForm.php</td><td>conta ativa (10), já faz login</td></tr>
+<tr><td>3. Mudar role / ativar à mão</td><td><code>UserController::actionUpdate()</code> → <code>UserForm::save()</code></td><td>backend\controllers\UserController.php · backend\models\UserForm.php</td><td>novo role em <code>perfil</code> e <code>auth_assignment</code></td></tr>
+</table>
+<div class="expl"><b>Importante:</b> depois de mudar o role para <code>coordenador</code>, <code>tecnico</code> ou <code>administrador</code>, o utilizador passa a conseguir entrar no back-office (esses roles têm a permissão <code>acederBackoffice</code>; o <code>colaborador</code> não tem e é recusado no login do backend – ver 3.2).</div>
+
+<h2>Como testar</h2>
+<table>
+<tr><th>Aplicação</th><th>Onde</th></tr>
+<tr><td>Instalar</td><td>Ver <code>LEIAME.txt</code> na raiz: <code>composer install</code>, <code>php yii migrate --migrationPath=@yii/rbac/migrations</code>, <code>php yii migrate</code>, <code>php yii rbac/init</code>, <code>php yii seed/init</code></td></tr>
+<tr><td>Utilizadores de teste</td><td>Password de todos: <code>12345678</code> (Admin, coordenador, ...; lista no LEIAME.txt)</td></tr>
+</table>
+
+</body>
+</html>

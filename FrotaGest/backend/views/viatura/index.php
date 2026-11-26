@@ -18,7 +18,9 @@ $this->params['breadcrumbs'][] = $this->title;
     <h1><?= Html::encode($this->title) ?></h1>
 
     <p>
-        <?= Html::a('Criar viatura', ['create'], ['class' => 'btn btn-success']) ?>
+        <?php if (Yii::$app->user->can('criarViatura')): ?>
+            <?= Html::a('Criar viatura', ['create'], ['class' => 'btn btn-success']) ?>
+        <?php endif; ?>
     </p>
 
     <?php // echo $this->render('_search', ['model' => $searchModel]); ?>
@@ -38,13 +40,42 @@ $this->params['breadcrumbs'][] = $this->title;
             //'caracteristicas:ntext',
             //'foto',
             //'qr_code',
-            //'estado',
+            [
+                'attribute' => 'estado',
+                'value' => function ($model) {
+                    return viatura::estadoLabels()[$model->estado] ?? $model->estado;
+                },
+                'filter' => viatura::estadoLabels(),
+            ],
             //'km_atual',
             [
                 'class' => ActionColumn::className(),
+                'template' => '{view} {update} {delete}',
                 'urlCreator' => function ($action, viatura $model, $key, $index, $column) {
                     return Url::toRoute([$action, 'id' => $model->id]);
-                 }
+                },
+                'buttons' => [
+                    //icone do lixo - so aparece se a viatura ainda nao estiver removida
+                    'delete' => function ($url, $model) {
+                        return Html::a('<i class="fas fa-trash"></i>', $url, [
+                            'title' => 'Remover (soft delete)',
+                            'data-method' => 'post',
+                            'data-confirm' => 'Remover esta viatura? Fica com o estado Removida (para a reativar, edita o Estado).',
+                        ]);
+                    },
+                ],
+                //cada icone so aparece se o user tiver essa permissao
+                'visibleButtons' => [
+                    'view' => function () {
+                        return Yii::$app->user->can('verViatura');
+                    },
+                    'update' => function () {
+                        return Yii::$app->user->can('editarViatura');
+                    },
+                    'delete' => function ($model) {
+                        return Yii::$app->user->can('eliminarViatura') && $model->estado != viatura::ESTADO_APAGADA;
+                    },
+                ],
             ],
         ],
     ]); ?>

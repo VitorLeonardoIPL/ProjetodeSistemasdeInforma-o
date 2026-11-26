@@ -12,18 +12,18 @@ class m261020_194711_create_ausencia_condutor_table extends Migration
      */
     public function safeUp()
     {
-        //criar a tabela ausencia_condutor
+        //cria a tabela ausencia_condutor na BD
         $this->createTable('{{%ausencia_condutor}}', [
             'id' => $this->primaryKey(),
-            //FK: condutor ausente
+            //chave estrangeira - condutor ausente
             'condutor_id' => $this->integer()->notNull(),
             'data_inicio' => $this->date()->notNull(),
             'data_fim' => $this->date()->notNull(),
-            //ferias, baixa...
+            //motivo, ferias, baixa, etc
             'motivo' => $this->string(),
         ], 'ENGINE=InnoDB');
 
-        //indice e chave estrangeira: ausencia_condutor.condutor_id -> condutor.id
+        //liga o campo condutor_id a tabela condutor (primeiro o indice e depois a chave estrangeira)
         $this->createIndex('idx-ausencia_condutor-condutor_id', '{{%ausencia_condutor}}', 'condutor_id');
         $this->addForeignKey(
             'fk-ausencia_condutor-condutor_id',
@@ -37,7 +37,7 @@ class m261020_194711_create_ausencia_condutor_table extends Migration
 
     public function safeDown()
     {
-        //desfazer pela ordem inversa do safeUp
+        //para desfazer apaga primeiro as chaves estrangeiras e os indices e so no fim a tabela
         $this->dropForeignKey('fk-ausencia_condutor-condutor_id', '{{%ausencia_condutor}}');
         $this->dropIndex('idx-ausencia_condutor-condutor_id', '{{%ausencia_condutor}}');
         $this->dropTable('{{%ausencia_condutor}}');

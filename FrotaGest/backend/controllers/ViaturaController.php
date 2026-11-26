@@ -4,6 +4,8 @@ namespace backend\controllers;
 
 use common\models\viatura;
 use backend\models\ViaturaSearch;
+use Yii;
+use yii\web\ForbiddenHttpException;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\AccessControl;
@@ -22,17 +24,33 @@ class ViaturaController extends Controller
         return array_merge(
             parent::behaviors(),
             [
-                //controlo de acesso: cada action pede a permissao do RBAC
+                //aqui ve se o user tem permissao no RBAC antes de entrar em cada action
                 'access' => [
                     'class' => AccessControl::className(),
                     'rules' => [
                         [
                             'allow' => true,
-                            'actions' => ['index', 'view', 'create', 'update', 'delete'],
-                            'roles' => ['gerirViaturas'],
+                            'actions' => ['index', 'view'],
+                            'roles' => ['verViatura'],
+                        ],
+                        [
+                            'allow' => true,
+                            'actions' => ['create'],
+                            'roles' => ['criarViatura'],
+                        ],
+                        [
+                            'allow' => true,
+                            'actions' => ['update'],
+                            'roles' => ['editarViatura'],
+                        ],
+                        [
+                            'allow' => true,
+                            'actions' => ['delete'],
+                            'roles' => ['eliminarViatura'],
                         ],
                     ],
                 ],
+                //o delete so pode ser feito por POST
                 'verbs' => [
                     'class' => VerbFilter::className(),
                     'actions' => [
@@ -50,6 +68,7 @@ class ViaturaController extends Controller
      */
     public function actionIndex()
     {
+        //o searchModel trata dos filtros e devolve os dados para a tabela
         $searchModel = new ViaturaSearch();
         $dataProvider = $searchModel->search($this->request->queryParams);
 
@@ -67,6 +86,7 @@ class ViaturaController extends Controller
      */
     public function actionView($id)
     {
+        //mostra o detalhe do registo com este id
         return $this->render('view', [
             'model' => $this->findModel($id),
         ]);
@@ -81,6 +101,7 @@ class ViaturaController extends Controller
     {
         $model = new viatura();
 
+        //se veio do form carrega os dados e grava
         if ($this->request->isPost) {
             if ($model->load($this->request->post()) && $model->save()) {
                 return $this->redirect(['view', 'id' => $model->id]);
@@ -104,9 +125,18 @@ class ViaturaController extends Controller
     public function actionUpdate($id)
     {
         $model = $this->findModel($id);
+        $estadoAnterior = $model->estado;
 
-        if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
-            return $this->redirect(['view', 'id' => $model->id]);
+        if ($this->request->isPost && $model->load($this->request->post())) {
+            //por ou tirar o estado Removida e igual a eliminar, por isso pede essa permissao
+            $mexeNoRemovida = $model->estado != $estadoAnterior
+                && in_array(viatura::ESTADO_APAGADA, [$model->estado, $estadoAnterior]);
+            if ($mexeNoRemovida && !Yii::$app->user->can('eliminarViatura')) {
+                throw new ForbiddenHttpException('Nao tem permissao para eliminar ou repor viaturas.');
+            }
+            if ($model->save()) {
+                return $this->redirect(['view', 'id' => $model->id]);
+            }
         }
 
         return $this->render('update', [
@@ -114,16 +144,12 @@ class ViaturaController extends Controller
         ]);
     }
 
-    /**
-     * Deletes an existing viatura model.
-     * If deletion is successful, the browser will be redirected to the 'index' page.
-     * @param int $id ID
-     * @return \yii\web\Response
-     * @throws NotFoundHttpException if the model cannot be found
-     */
+    //soft delete - a viatura nao e apagada, so muda o estado
     public function actionDelete($id)
     {
-        $this->findModel($id)->delete();
+        $model = $this->findModel($id);
+        $model->estado = viatura::ESTADO_APAGADA;
+        $model->save(false, ['estado']);
 
         return $this->redirect(['index']);
     }
@@ -137,6 +163,7 @@ class ViaturaController extends Controller
      */
     protected function findModel($id)
     {
+        //procura pelo id, se nao existir da erro 404
         if (($model = viatura::findOne(['id' => $id])) !== null) {
             return $model;
         }

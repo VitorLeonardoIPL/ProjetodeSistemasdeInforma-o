@@ -12,17 +12,17 @@ class m261020_195057_create_localizacao_table extends Migration
      */
     public function safeUp()
     {
-        //criar a tabela localizacao
+        //cria a tabela localizacao na BD
         $this->createTable('{{%localizacao}}', [
             'id' => $this->primaryKey(),
-            //FK: utilizacao da viatura
+            //chave estrangeira - utilizacao da viatura
             'atribuicao_id' => $this->integer()->notNull(),
             'latitude' => $this->float()->notNull(),
             'longitude' => $this->float()->notNull(),
             'data_hora' => $this->dateTime()->notNull(),
         ], 'ENGINE=InnoDB');
 
-        //indice e chave estrangeira: localizacao.atribuicao_id -> atribuicao.id
+        //liga o campo atribuicao_id a tabela atribuicao (primeiro o indice e depois a chave estrangeira)
         $this->createIndex('idx-localizacao-atribuicao_id', '{{%localizacao}}', 'atribuicao_id');
         $this->addForeignKey(
             'fk-localizacao-atribuicao_id',
@@ -35,7 +35,7 @@ class m261020_195057_create_localizacao_table extends Migration
 
     public function safeDown()
     {
-        //desfazer pela ordem inversa do safeUp
+        //para desfazer apaga primeiro as chaves estrangeiras e os indices e so no fim a tabela
         $this->dropForeignKey('fk-localizacao-atribuicao_id', '{{%localizacao}}');
         $this->dropIndex('idx-localizacao-atribuicao_id', '{{%localizacao}}');
         $this->dropTable('{{%localizacao}}');

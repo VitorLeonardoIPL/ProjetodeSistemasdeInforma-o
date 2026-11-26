@@ -16,12 +16,14 @@ $this->params['breadcrumbs'][] = $this->title;
     <h1><?= Html::encode($this->title) ?></h1>
 
     <p>
-        <?= Html::a('Editar', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
-        <?php if ($model->status != User::STATUS_DELETED): ?>
-            <?= Html::a('Apagar', ['delete', 'id' => $model->id], [
+        <?php if (Yii::$app->user->can('editarUtilizador')): ?>
+            <?= Html::a('Editar', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
+        <?php endif; ?>
+        <?php if (Yii::$app->user->can('eliminarUtilizador') && $model->status != User::STATUS_DELETED): ?>
+            <?= Html::a('Remover', ['delete', 'id' => $model->id], [
                 'class' => 'btn btn-danger',
                 'data' => [
-                    'confirm' => 'Apagar este utilizador? A conta fica com o estado Apagado (para a reativar, edita o Estado).',
+                    'confirm' => 'Remover este utilizador? A conta fica com o estado Removido (para a reativar, edita o Estado).',
                     'method' => 'post',
                 ],
             ]) ?>
@@ -36,7 +38,7 @@ $this->params['breadcrumbs'][] = $this->title;
             'email',
             [
                 'label' => 'Role',
-                'value' => $model->perfil ? $model->perfil->role : null,
+                'value' => $model->getRole(),
             ],
             [
                 'attribute' => 'status',

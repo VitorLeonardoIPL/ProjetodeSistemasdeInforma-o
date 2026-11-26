@@ -8,17 +8,17 @@ use Yii;
 use yii\console\Controller;
 
 /**
- * Utilizadores de teste ligados ao RBAC. So para desenvolvimento: apagar mais tarde.
+ * Cria os users de teste e da o role a cada um (so para desenvolvimento)
  */
 class SeedController extends Controller
 {
-    // php yii seed/init (depois de php yii migrate e php yii rbac/init)
+    // php yii seed/init (correr depois do migrate e do rbac/init)
     public function actionInit()
     {
-        //ponto de acesso ao RBAC: o componente authManager (common/config/main.php)
+        //authManager para atribuir os roles
         $auth = Yii::$app->authManager;
 
-        //utilizadores de teste: username => [email, role]
+        //users de teste: username => [email, role]
         $utilizadores = [
             'Admin' => ['admin@ulo.pt', 'administrador'],
             'coordenador' => ['coordenador@ulo.pt', 'coordenador'],
@@ -26,7 +26,7 @@ class SeedController extends Controller
             'colaborador' => ['colaborador@ulo.pt', 'colaborador'],
         ];
 
-        //os roles tem de existir: foram criados pelo rbac/init
+        //antes ve se os roles ja existem na BD
         foreach ($utilizadores as $dados) {
             if (!$auth->getRole($dados[1])) {
                 echo "O role {$dados[1]} nao existe. Corre primeiro: php yii rbac/init\n";
@@ -35,10 +35,10 @@ class SeedController extends Controller
         }
 
         foreach ($utilizadores as $username => $dados) {
-            //utilizador, perfil e role gravam juntos; se um falhar, nenhum fica gravado
+            //transacao: se der erro neste user nao fica nada a meio
             $transacao = Yii::$app->db->beginTransaction();
             try {
-                //se o utilizador ja existe nao o duplica nem muda a password
+                //se o user ja existe nao cria outro nem muda a password
                 $user = User::findOne(['username' => $username]);
                 $estado = 'ja existia';
                 if (!$user) {
@@ -52,15 +52,14 @@ class SeedController extends Controller
                     $estado = 'criado';
                 }
 
-                //o perfil guarda o role (copia para consulta); o nome fica igual ao username
+                //cria o perfil se ainda nao tiver, o nome fica igual ao username
                 $perfil = perfil::findOne(['user_id' => $user->id]);
                 if (!$perfil) {
                     $perfil = new perfil(['user_id' => $user->id, 'nome' => $username]);
+                    $perfil->save();
                 }
-                $perfil->role = $dados[1];
-                $perfil->save();
 
-                //o acesso decide-se pela auth_assignment: um so role por utilizador
+                //cada user fica so com um role
                 $auth->revokeAll($user->id);
                 $auth->assign($auth->getRole($dados[1]), $user->id);
 

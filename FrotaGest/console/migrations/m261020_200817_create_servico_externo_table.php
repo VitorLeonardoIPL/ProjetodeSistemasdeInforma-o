@@ -12,19 +12,19 @@ class m261020_200817_create_servico_externo_table extends Migration
      */
     public function safeUp()
     {
-        //criar a tabela servico_externo
+        //cria a tabela servico_externo na BD
         $this->createTable('{{%servico_externo}}', [
             'id' => $this->primaryKey(),
-            //FK: quem alterou por ultimo (tabela user); vazio nos valores iniciais
+            //chave estrangeira - quem alterou por ultimo (tabela user), vazio nos valores iniciais
             'atualizado_por' => $this->integer(),
-            //Google Calendar ou Firebase Cloud Messaging
+            //qual e o servico (Google Calendar ou Firebase)
             'nome' => $this->string()->notNull(),
             'credenciais' => $this->string(),
             'ativo' => $this->boolean()->notNull()->defaultValue(0),
             'atualizado_em' => $this->dateTime()->notNull(),
         ], 'ENGINE=InnoDB');
 
-        //indice e chave estrangeira: servico_externo.atualizado_por -> user.id
+        //liga o campo atualizado_por a tabela user (primeiro o indice e depois a chave estrangeira)
         $this->createIndex('idx-servico_externo-atualizado_por', '{{%servico_externo}}', 'atualizado_por');
         $this->addForeignKey(
             'fk-servico_externo-atualizado_por',
@@ -37,7 +37,7 @@ class m261020_200817_create_servico_externo_table extends Migration
 
     public function safeDown()
     {
-        //desfazer pela ordem inversa do safeUp
+        //para desfazer apaga primeiro as chaves estrangeiras e os indices e so no fim a tabela
         $this->dropForeignKey('fk-servico_externo-atualizado_por', '{{%servico_externo}}');
         $this->dropIndex('idx-servico_externo-atualizado_por', '{{%servico_externo}}');
         $this->dropTable('{{%servico_externo}}');

@@ -12,21 +12,21 @@ class m261020_195041_create_fatura_combustivel_table extends Migration
      */
     public function safeUp()
     {
-        //criar a tabela fatura_combustivel
+        //cria a tabela fatura_combustivel na BD
         $this->createTable('{{%fatura_combustivel}}', [
             'id' => $this->primaryKey(),
-            //FK: utilizacao da viatura
+            //chave estrangeira - utilizacao da viatura
             'atribuicao_id' => $this->integer()->notNull(),
-            //ficheiro da fatura (PDF, JPG ou PNG)
+            //ficheiro da fatura (pdf ou imagem)
             'fotografia' => $this->string()->notNull(),
-            //pode ser corrigido a mao
+            //da para corrigir manualmente
             'litros' => $this->float(),
-            //pode ser corrigido a mao
+            //da para corrigir manualmente
             'valor' => $this->float(),
             'data_registo' => $this->dateTime()->notNull(),
         ], 'ENGINE=InnoDB');
 
-        //indice e chave estrangeira: fatura_combustivel.atribuicao_id -> atribuicao.id
+        //liga o campo atribuicao_id a tabela atribuicao (primeiro o indice e depois a chave estrangeira)
         $this->createIndex('idx-fatura_combustivel-atribuicao_id', '{{%fatura_combustivel}}', 'atribuicao_id');
         $this->addForeignKey(
             'fk-fatura_combustivel-atribuicao_id',
@@ -39,7 +39,7 @@ class m261020_195041_create_fatura_combustivel_table extends Migration
 
     public function safeDown()
     {
-        //desfazer pela ordem inversa do safeUp
+        //para desfazer apaga primeiro as chaves estrangeiras e os indices e so no fim a tabela
         $this->dropForeignKey('fk-fatura_combustivel-atribuicao_id', '{{%fatura_combustivel}}');
         $this->dropIndex('idx-fatura_combustivel-atribuicao_id', '{{%fatura_combustivel}}');
         $this->dropTable('{{%fatura_combustivel}}');

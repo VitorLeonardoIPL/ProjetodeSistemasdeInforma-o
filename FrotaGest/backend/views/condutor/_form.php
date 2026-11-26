@@ -20,7 +20,7 @@ use yii\widgets\ActiveForm;
 
     <?= $form->field($model, 'telefone')->textInput(['maxlength' => true]) ?>
 
-    <?= $form->field($model, 'ativo')->textInput() ?>
+    <?= $form->field($model, 'ativo')->dropDownList(\common\models\condutor::ativoLabels()) ?>
 
     <div class="form-group">
         <?= Html::submitButton('Guardar', ['class' => 'btn btn-success']) ?>

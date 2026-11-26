@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FrotaGest - Plano dos reparos da Fase 1</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --text:#1d2330; --muted:#5d6678; --line:#dfe3ea;
+    --accent:#1f6feb; --ok:#1a7f4b; --okbg:#e6f5ec; --bad:#b42318; --badbg:#fdecea;
+    --warnbg:#fff4d6; --code:#eef1f6;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#12151b; --card:#1a1f28; --text:#e6e9ef; --muted:#9aa4b5; --line:#2b3240;
+      --accent:#5b9bff; --ok:#4cc38a; --okbg:#14291f; --bad:#ff8a80; --badbg:#2e1816;
+      --warnbg:#2b2410; --code:#222a36;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,Segoe UI,Roboto,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:24px 16px 80px}
+  h1{font-size:1.9rem;margin:0 0 6px}
+  h2{font-size:1.4rem;margin:44px 0 10px;padding-top:12px;border-top:1px solid var(--line)}
+  h3{font-size:1.1rem;margin:22px 0 6px}
+  p{margin:8px 0}
+  .sub{color:var(--muted);margin-bottom:18px}
+  .tag{display:inline-block;font-size:.78rem;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--okbg);color:var(--ok)}
+  .before{border-left:4px solid var(--bad);background:var(--badbg)}
+  .after{border-left:4px solid var(--ok);background:var(--okbg)}
+  .before,.after{border-radius:10px;padding:12px 16px;margin:10px 0}
+  .before b,.after b{display:block}
+  code{font-family:Consolas,Menlo,monospace;font-size:.86rem;background:var(--code);border-radius:6px;padding:1px 6px}
+  .scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:.92rem}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:var(--code)}
+  td.y{color:var(--ok);font-weight:700;text-align:center}
+  td.n{color:var(--muted);text-align:center}
+  ul,ol{margin:6px 0 6px 20px;padding:0}
+  li{margin:4px 0}
+  .note{background:var(--warnbg);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:12px 0}
+  nav{margin:14px 0;line-height:2}
+  nav a{margin-right:12px;color:var(--accent);text-decoration:none;font-weight:600;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Plano dos reparos da Fase 1 (versao 2)</h1>
+<p class="sub">FrotaGest &middot; com as vossas respostas, os slides 11 e 14 da "Aula 07 - Widgets GridView", o PDF das permissoes e o guia de autorizacao do Yii. <b>Ainda nao ha codigo alterado para estes reparos.</b></p>
+
+<nav>
+  <a href="#decidido">Decidido</a>
+  <a href="#p34">Role pelo RBAC</a>
+  <a href="#p12">Permissoes</a>
+  <a href="#p56">Utilizadores</a>
+  <a href="#ordem">Ordem e riscos</a>
+  <a href="#falta">Falta decidir</a>
+</nav>
+
+<h2 id="decidido">O que ficou decidido</h2>
+<div class="scroll"><table>
+  <tr><th></th><th>Decisao</th></tr>
+  <tr><td><b>A</b></td><td>A tabela <code>perfil</code> <b>fica</b>. So sai a coluna <code>role</code>. O role e as permissoes vem sempre do RBAC.</td></tr>
+  <tr><td><b>B</b></td><td>Ficam os 4 roles: administrador, coordenador, tecnico, colaborador.</td></tr>
+  <tr><td><b>C</b></td><td>Ver / criar / editar / eliminar separados no RBAC, atribuidos no <code>rbac/init</code>, sem ecra de gestao. Botoes escondidos como no <b>slide 14</b>.</td></tr>
+  <tr><td><b>D</b></td><td>A lista mostra ativos, inativos e removidos, por esta ordem, com filtro em lista como no <b>slide 11</b>.</td></tr>
+</table></div>
+
+<h2 id="p34">A e ponto 4: o role vem so do RBAC</h2>
+<div class="before"><b>Agora</b>O role esta na <code>auth_assignment</code> (que manda no acesso) e numa copia em <code>perfil.role</code>, escrita a mao.</div>
+<div class="after"><b>Depois</b>So existe na <code>auth_assignment</code>. Le-se com <code>getRolesByUser()</code> do <code>authManager</code>.</div>
+<div class="scroll"><table>
+  <tr><th>Ficheiro</th><th>Alteracao</th></tr>
+  <tr><td>Migration nova</td><td>Retira a coluna <code>role</code> da tabela <code>perfil</code>. Os outros dados ficam</td></tr>
+  <tr><td><code>common/models/perfil.php</code></td><td>Sai o <code>role</code> das regras e do comentario</td></tr>
+  <tr><td><code>common/models/User.php</code></td><td>Metodo novo <code>getRole()</code> que pergunta ao RBAC. <code>getPerfil()</code> fica</td></tr>
+  <tr><td><code>SignupForm.php</code></td><td>Sai <code>$perfil-&gt;role = 'colaborador'</code>. O perfil continua a ser criado</td></tr>
+  <tr><td><code>UserForm.php</code>, <code>SeedController.php</code></td><td>Sai a escrita do <code>perfil-&gt;role</code></td></tr>
+  <tr><td><code>user/index.php</code>, <code>user/view.php</code></td><td>Mostram o role pelo <code>getRole()</code></td></tr>
+  <tr><td><code>UserSearch.php</code></td><td>O filtro por role passa a procurar na <code>auth_assignment</code></td></tr>
+</table></div>
+<div class="note"><b>Atencao ao registo:</b> o nome <code>'colaborador'</code> continua no <code>SignupForm</code>, na linha <code>$auth-&gt;assign($auth-&gt;getRole('colaborador'), $user-&gt;id)</code>. E assim que o guia do Yii atribui o role no registo. O que desaparece e a atribuicao fixa no perfil.</div>
+
+<h2 id="p12">Pontos 1, 2 e C: permissoes por acao</h2>
+
+<h3>Verificacao do que existe hoje</h3>
+<p>Comparei o <code>RbacController</code> com o PDF "Permissoes por role": as 39 permissoes e a distribuicao pelos roles <b>batem certo</b>.</p>
+<div class="scroll"><table>
+  <tr><th>Role</th><th>O que pode (resumo do PDF)</th><th>Ecras hoje</th></tr>
+  <tr><td>Colaborador</td><td>Front-office e app: catalogo, os seus pedidos, check-in/out, faturas, localizacao</td><td>Registo e login no front-office</td></tr>
+  <tr><td>Coordenador</td><td>Requisicoes, viaturas, condutores, documentos, alertas, orcamentos, dashboard, mapa</td><td>Viaturas, condutores, requisicoes</td></tr>
+  <tr><td>Tecnico</td><td>Necessidades e manutencoes</td><td>Nenhum menu (fase futura)</td></tr>
+  <tr><td>Administrador</td><td>Utilizadores, permissoes, parametros, logs, estado do sistema</td><td>Utilizadores</td></tr>
+</table></div>
+
+<h3>O que muda</h3>
+<p>So se dividem as 3 permissoes que ja tem ecras. Ficam <b>48 permissoes</b> (39 &minus; 3 + 12).</p>
+<div class="scroll"><table>
+  <tr><th>Hoje</th><th>index, view</th><th>create</th><th>update</th><th>delete</th></tr>
+  <tr><td><code>gerirViaturas</code></td><td><code>verViatura</code></td><td><code>criarViatura</code></td><td><code>editarViatura</code></td><td><code>eliminarViatura</code></td></tr>
+  <tr><td><code>gerirCondutores</code></td><td><code>verCondutor</code></td><td><code>criarCondutor</code></td><td><code>editarCondutor</code></td><td><code>eliminarCondutor</code></td></tr>
+  <tr><td><code>gerirUtilizadores</code></td><td><code>verUtilizador</code></td><td><code>criarUtilizador</code></td><td><code>editarUtilizador</code></td><td><code>eliminarUtilizador</code></td></tr>
+</table></div>
+<p>As outras permissoes "gerir" (indisponibilidades, documentos, orcamentos...) dividem-se quando os ecras existirem.</p>
+
+<h3>Quem fica com o que (proposta)</h3>
+<div class="scroll"><table>
+  <tr><th>Permissao</th><th>Administrador</th><th>Coordenador</th><th>Tecnico</th><th>Colaborador</th></tr>
+  <tr><td>Viaturas: ver</td><td class="n">&ndash;</td><td class="y">sim</td><td class="y">sim (novo)</td><td class="n">&ndash;</td></tr>
+  <tr><td>Viaturas: criar</td><td class="n">&ndash;</td><td class="y">sim</td><td class="n">&ndash;</td><td class="n">&ndash;</td></tr>
+  <tr><td>Viaturas: editar</td><td class="n">&ndash;</td><td class="y">sim</td><td class="y">sim (novo)</td><td class="n">&ndash;</td></tr>
+  <tr><td>Viaturas: eliminar</td><td class="n">&ndash;</td><td class="y">sim</td><td class="n">nao</td><td class="n">&ndash;</td></tr>
+  <tr><td>Condutores: ver, criar, editar, eliminar</td><td class="n">&ndash;</td><td class="y">sim</td><td class="n">&ndash;</td><td class="n">&ndash;</td></tr>
+  <tr><td>Utilizadores: ver, criar, editar, eliminar</td><td class="y">sim</td><td class="n">&ndash;</td><td class="n">&ndash;</td><td class="n">&ndash;</td></tr>
+</table></div>
+<p>Assim mostra-se o exemplo do professor: o <b>tecnico edita um veiculo mas nao o elimina</b>. O resto fica igual ao PDF. Isto acrescenta duas permissoes ao tecnico, por isso tem de ser confirmado por voces e o PDF atualizado.</p>
+
+<h3>Ficheiros</h3>
+<div class="scroll"><table>
+  <tr><th>Ficheiro</th><th>Alteracao</th></tr>
+  <tr><td><code>RbacController.php</code></td><td><code>removeAll()</code> no inicio (como no guia do Yii), 12 permissoes novas no lugar das 3, distribuicao pelos roles</td></tr>
+  <tr><td><code>ViaturaController</code>, <code>CondutorController</code>, <code>UserController</code></td><td>Uma regra do <code>AccessControl</code> por tipo de acao</td></tr>
+  <tr><td><code>index.php</code> de viatura, condutor e user</td><td>Slide 14: <code>visibleButtons</code> com <code>Yii::$app-&gt;user-&gt;can(...)</code> para ver, editar e apagar. Nas viaturas e users, apagar exige a permissao <b>e</b> nao estar ja removido</td></tr>
+  <tr><td><code>view.php</code> e botao "Criar"</td><td>Mesma verificacao com <code>can()</code></td></tr>
+  <tr><td><code>sidebar.php</code>, <code>site/index.php</code></td><td>Menu e cartoes pedem a permissao de "ver"</td></tr>
+</table></div>
+<div class="note"><b>Esconder o botao nao chega.</b> Quem protege e o <code>AccessControl</code> no controller; o <code>visibleButtons</code> so evita mostrar botoes que dariam erro 403. Fazem-se os dois.</div>
+
+<h2 id="p56">D e pontos 5 e 6: lista de utilizadores</h2>
+<p>Mantem-se os 3 estados. O filtro em lista do slide 11 <b>ja existe</b> na coluna Estado.</p>
+<div class="scroll"><table>
+  <tr><th></th><th>Hoje</th><th>Depois</th></tr>
+  <tr><td>Nomes</td><td>Ativo, Inativo, Apagado</td><td>Ativo, Inativo, <b>Removido</b></td></tr>
+  <tr><td>Ordem</td><td>Sem ordem definida</td><td>Ativos, inativos, removidos (ordenar o <code>status</code> de forma decrescente: 10, 9, 0)</td></tr>
+  <tr><td>Filtro</td><td>Lista com os 3 estados</td><td>Igual; a opcao vazia mostra todos</td></tr>
+</table></div>
+<p>Ficheiros: <code>User.php</code> (nome do estado), <code>UserSearch.php</code> (ordem por defeito), mensagens de confirmacao em <code>user/index.php</code> e <code>view.php</code>. Nas viaturas, proponho mudar "Apagada" para "Removida" para ficar coerente.</p>
+
+<h2 id="ordem">Ordem e riscos</h2>
+<ol>
+  <li>Role pelo RBAC</li>
+  <li>Permissoes por acao</li>
+  <li>Lista de utilizadores</li>
+  <li>Testar com os 4 utilizadores de teste</li>
+  <li>Atualizar o PDF das permissoes e o LEIAME</li>
+</ol>
+<div class="note"><b><code>removeAll()</code> apaga tambem as atribuicoes.</b> Depois do <code>rbac/init</code> ninguem tem role. O <code>seed/init</code> so repoe os 4 de teste; quem se registou no site fica sem role. A versao anterior deste documento dizia o contrario: estava errada.</div>
+<ul>
+  <li>Comandos: <code>php yii migrate</code>, <code>php yii rbac/init</code>, <code>php yii seed/init</code>. No servidor tambem.</li>
+  <li>Fazer copia da base de dados antes.</li>
+  <li>Fora destes reparos: o <b>condutor</b> ainda apaga de verdade (sem soft delete).</li>
+</ul>
+
+<h2 id="falta">Falta decidir</h2>
+<ol>
+  <li><b>Tecnico:</b> pode ver e editar viaturas, sem eliminar? <span class="tag">recomendo sim</span></li>
+  <li><b>Utilizadores ja registados:</b> o <code>rbac/init</code> deve guardar as atribuicoes antes do <code>removeAll()</code> e repo-las no fim? <span class="tag">recomendo sim</span> Sao poucas linhas e evita que alguem perca o acesso. A alternativa e reatribuir a mao no back-office.</li>
+</ol>
+
+</div>
+</body>
+</html>

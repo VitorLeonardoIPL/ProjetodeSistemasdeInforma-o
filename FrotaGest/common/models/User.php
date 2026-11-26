@@ -208,8 +208,16 @@ class User extends ActiveRecord implements IdentityInterface
         $this->verification_token = Yii::$app->security->generateRandomString() . '_' . time();
     }
 
+    //vai ao RBAC buscar o role deste user (cada um so tem um)
+    public function getRole()
+    {
+        $roles = Yii::$app->authManager->getRolesByUser($this->id);
+
+        return $roles ? array_keys($roles)[0] : null;
+    }
+
     /**
-     * Perfil do utilizador (1 para 1); tem o role copiado para consulta
+     * Perfil do user (1 para 1) com os dados pessoais
      */
     public function getPerfil(): \yii\db\ActiveQuery
     {
@@ -217,14 +225,14 @@ class User extends ActiveRecord implements IdentityInterface
     }
 
     /**
-     * Texto do estado da conta
+     * Nomes dos estados da conta
      */
     public static function statusLabels(): array
     {
         return [
             self::STATUS_ACTIVE => 'Ativo',
             self::STATUS_INACTIVE => 'Inativo',
-            self::STATUS_DELETED => 'Apagado',
+            self::STATUS_DELETED => 'Removido',
         ];
     }
 

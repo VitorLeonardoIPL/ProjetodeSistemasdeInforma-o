@@ -36,7 +36,7 @@ class SiteController extends Controller
                         'roles' => ['@'],
                     ],
                     [
-                        //o dashboard e do backoffice
+                        //para ver o dashboard tem de poder entrar no backoffice
                         'actions' => ['index'],
                         'allow' => true,
                         'roles' => ['acederBackoffice'],
@@ -89,7 +89,7 @@ class SiteController extends Controller
 
         $model = new LoginForm();
         if ($model->load(Yii::$app->request->post()) && $model->login()) {
-            //back-office protegido: quem so tem acesso ao front-office nao fica com a sessao aberta
+            //se o user nao pode entrar no backoffice faz logout logo e mostra o erro no form
             if (!Yii::$app->user->can('acederBackoffice')) {
                 Yii::$app->user->logout();
                 $model->addError('username', 'Não tem permissões para aceder ao back-office.');

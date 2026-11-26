@@ -8,7 +8,7 @@ use Yii;
 use yii\base\Model;
 
 /**
- * Formulario de criar/editar utilizador no backend
+ * Form para criar e editar utilizadores no backoffice
  */
 class UserForm extends Model
 {
@@ -20,7 +20,7 @@ class UserForm extends Model
 
     private $_user;
 
-    //sem $user = utilizador novo; com $user = a editar
+    //se vier um $user e para editar, se nao vier e um novo
     public function __construct($user = null, $config = [])
     {
         $this->_user = $user ?: new User();
@@ -28,16 +28,15 @@ class UserForm extends Model
             $this->username = $this->_user->username;
             $this->email = $this->_user->email;
             $this->status = $this->_user->status;
-            //o role atual vem do authManager (tabela auth_assignment)
-            $roles = Yii::$app->authManager->getRolesByUser($this->_user->id);
-            $this->role = $roles ? array_keys($roles)[0] : null;
+            //vai buscar o role do user ao RBAC
+            $this->role = $this->_user->getRole();
         } else {
             $this->status = User::STATUS_ACTIVE;
         }
         parent::__construct($config);
     }
 
-    //os roles que existem no RBAC (criados pelo RbacController)
+    //lista dos roles que estao no RBAC, serve para o dropdown do form
     public static function roleList()
     {
         $lista = [];
@@ -55,13 +54,13 @@ class UserForm extends Model
             [['username', 'email', 'status', 'role'], 'required'],
             [['username', 'email'], 'string', 'max' => 255],
             ['email', 'email'],
-            //unico, ignorando o proprio utilizador quando se edita
+            //username e email nao se repetem (quando edito ignora o proprio user)
             [['username', 'email'], 'unique', 'targetClass' => User::class, 'filter' => function ($query) {
                 if (!$this->_user->isNewRecord) {
                     $query->andWhere(['not', ['id' => $this->_user->id]]);
                 }
             }],
-            //a password so e obrigatoria ao criar
+            //a password so e obrigatoria num user novo
             ['password', 'required', 'when' => function () {
                 return $this->_user->isNewRecord;
             }],
@@ -91,7 +90,7 @@ class UserForm extends Model
         $user->username = $this->username;
         $user->email = $this->email;
         $user->status = $this->status;
-        //so muda a password se foi escrita uma nova
+        //se o campo ficar vazio a password fica igual
         if ($this->password) {
             $user->setPassword($this->password);
         }
@@ -99,22 +98,21 @@ class UserForm extends Model
             $user->generateAuthKey();
         }
 
-        //utilizador, perfil e role gravam juntos; se um falhar, nenhum fica gravado
+        //transacao: se alguma coisa falhar nao grava nada
         $transacao = Yii::$app->db->beginTransaction();
         try {
             $user->save(false);
 
-            //o perfil e obrigatorio ter nome: ao criar, usa o username
+            //se ainda nao tem perfil cria um, com o nome igual ao username
             $perfil = perfil::findOne(['user_id' => $user->id]);
             if (!$perfil) {
                 $perfil = new perfil(['user_id' => $user->id, 'nome' => $user->username]);
-            }
-            $perfil->role = $this->role;
-            if (!$perfil->save()) {
-                throw new \Exception('Perfil invalido');
+                if (!$perfil->save()) {
+                    throw new \Exception('Perfil invalido');
+                }
             }
 
-            //o acesso decide-se pela auth_assignment: tira o role anterior e atribui o novo
+            //tira o role antigo e da o novo
             $auth = Yii::$app->authManager;
             $auth->revokeAll($user->id);
             $auth->assign($auth->getRole($this->role), $user->id);

@@ -9,7 +9,7 @@ class m261020_200907_seed_parametro extends Migration
      */
     public function safeUp()
     {
-        //valores por omissao dos parametros; o administrador altera-os depois no back-office
+        //valores iniciais dos parametros, o admin pode mudar depois
         $this->batchInsert('{{%parametro}}', ['chave', 'valor', 'atualizado_em'], [
             ['alerta_dias_seguro', '30', date('Y-m-d H:i:s')],
             ['alerta_dias_inspecao', '30', date('Y-m-d H:i:s')],

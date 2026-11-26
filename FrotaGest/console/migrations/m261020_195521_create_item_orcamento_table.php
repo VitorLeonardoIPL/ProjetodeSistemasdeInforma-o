@@ -12,19 +12,19 @@ class m261020_195521_create_item_orcamento_table extends Migration
      */
     public function safeUp()
     {
-        //criar a tabela item_orcamento
+        //cria a tabela item_orcamento na BD
         $this->createTable('{{%item_orcamento}}', [
             'id' => $this->primaryKey(),
-            //FK: orcamento a que o item pertence
+            //chave estrangeira - orcamento a que o item pertence
             'orcamento_id' => $this->integer()->notNull(),
-            //peca, servico ou seguro
+            //tipo do item
             'tipo' => $this->string()->notNull(),
             'descricao' => $this->string()->notNull(),
             'quantidade' => $this->integer()->notNull()->defaultValue(1),
             'preco_unitario' => $this->float()->notNull(),
         ], 'ENGINE=InnoDB');
 
-        //indice e chave estrangeira: item_orcamento.orcamento_id -> orcamento_compra.id
+        //liga o campo orcamento_id a tabela orcamento_compra (primeiro o indice e depois a chave estrangeira)
         $this->createIndex('idx-item_orcamento-orcamento_id', '{{%item_orcamento}}', 'orcamento_id');
         $this->addForeignKey(
             'fk-item_orcamento-orcamento_id',
@@ -38,7 +38,7 @@ class m261020_195521_create_item_orcamento_table extends Migration
 
     public function safeDown()
     {
-        //desfazer pela ordem inversa do safeUp
+        //para desfazer apaga primeiro as chaves estrangeiras e os indices e so no fim a tabela
         $this->dropForeignKey('fk-item_orcamento-orcamento_id', '{{%item_orcamento}}');
         $this->dropIndex('idx-item_orcamento-orcamento_id', '{{%item_orcamento}}');
         $this->dropTable('{{%item_orcamento}}');

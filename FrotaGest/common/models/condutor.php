@@ -19,7 +19,17 @@ use Yii;
  */
 class condutor extends \yii\db\ActiveRecord
 {
+    public const ATIVO = 1;
+    public const REMOVIDO = 0;
 
+    //nomes para mostrar em vez do 1 e do 0
+    public static function ativoLabels()
+    {
+        return [
+            self::ATIVO => 'Ativo',
+            self::REMOVIDO => 'Removido',
+        ];
+    }
 
     /**
      * {@inheritdoc}
@@ -40,6 +50,7 @@ class condutor extends \yii\db\ActiveRecord
             [['nome', 'n_carta', 'validade_carta'], 'required'],
             [['validade_carta'], 'safe'],
             [['ativo'], 'integer'],
+            [['ativo'], 'in', 'range' => array_keys(self::ativoLabels())],
             [['nome', 'n_carta', 'telefone'], 'string', 'max' => 255],
         ];
     }
@@ -55,7 +66,7 @@ class condutor extends \yii\db\ActiveRecord
             'n_carta' => 'N.º da carta',
             'validade_carta' => 'Validade da carta',
             'telefone' => 'Telefone',
-            'ativo' => 'Ativo',
+            'ativo' => 'Estado',
         ];
     }
 

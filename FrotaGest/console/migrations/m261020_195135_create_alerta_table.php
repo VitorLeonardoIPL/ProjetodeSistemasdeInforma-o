@@ -12,23 +12,23 @@ class m261020_195135_create_alerta_table extends Migration
      */
     public function safeUp()
     {
-        //criar a tabela alerta
+        //cria a tabela alerta na BD
         $this->createTable('{{%alerta}}', [
             'id' => $this->primaryKey(),
-            //FK: viatura a que o alerta se refere
+            //chave estrangeira - viatura a que o alerta se refere
             'viatura_id' => $this->integer()->notNull(),
-            //seguro, inspecao, iuc ou revisao
+            //tipo de alerta
             'tipo' => $this->string()->notNull(),
             'descricao' => $this->string(),
-            //data em que o documento expira
+            //quando e que expira
             'data_limite' => $this->date(),
-            //quando o sistema gerou o alerta
+            //quando o alerta foi criado
             'data_geracao' => $this->dateTime()->notNull(),
-            //ex.: ativo, resolvido
+            //ativo ou resolvido
             'estado' => $this->string()->notNull(),
         ], 'ENGINE=InnoDB');
 
-        //indice e chave estrangeira: alerta.viatura_id -> viatura.id
+        //liga o campo viatura_id a tabela viatura (primeiro o indice e depois a chave estrangeira)
         $this->createIndex('idx-alerta-viatura_id', '{{%alerta}}', 'viatura_id');
         $this->addForeignKey(
             'fk-alerta-viatura_id',
@@ -41,7 +41,7 @@ class m261020_195135_create_alerta_table extends Migration
 
     public function safeDown()
     {
-        //desfazer pela ordem inversa do safeUp
+        //para desfazer apaga primeiro as chaves estrangeiras e os indices e so no fim a tabela
         $this->dropForeignKey('fk-alerta-viatura_id', '{{%alerta}}');
         $this->dropIndex('idx-alerta-viatura_id', '{{%alerta}}');
         $this->dropTable('{{%alerta}}');

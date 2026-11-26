@@ -14,7 +14,7 @@ $this->title = 'Dashboard';
 $this->params['breadcrumbs'] = [['label' => $this->title]];
 ?>
 <div class="row">
-<?php if (Yii::$app->user->can('gerirViaturas')): ?>
+<?php if (Yii::$app->user->can('verViatura')): ?>
     <div class="col-lg-3 col-6">
         <?= SmallBox::widget([
             'title' => (string) viatura::find()->count(),
@@ -23,7 +23,7 @@ $this->params['breadcrumbs'] = [['label' => $this->title]];
         ]) ?>
     </div>
 <?php endif; ?>
-<?php if (Yii::$app->user->can('gerirViaturas')): ?>
+<?php if (Yii::$app->user->can('verViatura')): ?>
     <div class="col-lg-3 col-6">
         <?= SmallBox::widget([
             'title' => (string) viatura::find()->where(['estado' => 'disponivel'])->count(),
@@ -43,7 +43,7 @@ $this->params['breadcrumbs'] = [['label' => $this->title]];
         ]) ?>
     </div>
 <?php endif; ?>
-<?php if (Yii::$app->user->can('gerirCondutores')): ?>
+<?php if (Yii::$app->user->can('verCondutor')): ?>
     <div class="col-lg-3 col-6">
         <?= SmallBox::widget([
             'title' => (string) condutor::find()->count(),

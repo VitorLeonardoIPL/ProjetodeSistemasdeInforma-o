@@ -12,24 +12,24 @@ class m261020_195003_create_checklist_table extends Migration
      */
     public function safeUp()
     {
-        //criar a tabela checklist
+        //cria a tabela checklist na BD
         $this->createTable('{{%checklist}}', [
             'id' => $this->primaryKey(),
-            //FK: atribuicao a que pertence
+            //chave estrangeira - atribuicao a que pertence
             'atribuicao_id' => $this->integer()->notNull(),
-            //rececao (check-in) ou entrega (check-out)
+            //check-in ou check-out
             'tipo' => $this->string()->notNull(),
-            //quilometros lidos
+            //km na altura
             'km' => $this->integer()->notNull(),
             'data_hora' => $this->dateTime()->notNull(),
-            //estado da viatura
+            //como estava a viatura
             'estado_geral' => $this->string()->notNull(),
-            //documentos a bordo confirmados
+            //se os documentos estavam no carro
             'docs_a_bordo' => $this->boolean()->notNull()->defaultValue(0),
             'observacoes' => $this->string(),
         ], 'ENGINE=InnoDB');
 
-        //indice e chave estrangeira: checklist.atribuicao_id -> atribuicao.id
+        //liga o campo atribuicao_id a tabela atribuicao (primeiro o indice e depois a chave estrangeira)
         $this->createIndex('idx-checklist-atribuicao_id', '{{%checklist}}', 'atribuicao_id');
         $this->addForeignKey(
             'fk-checklist-atribuicao_id',
@@ -42,7 +42,7 @@ class m261020_195003_create_checklist_table extends Migration
 
     public function safeDown()
     {
-        //desfazer pela ordem inversa do safeUp
+        //para desfazer apaga primeiro as chaves estrangeiras e os indices e so no fim a tabela
         $this->dropForeignKey('fk-checklist-atribuicao_id', '{{%checklist}}');
         $this->dropIndex('idx-checklist-atribuicao_id', '{{%checklist}}');
         $this->dropTable('{{%checklist}}');

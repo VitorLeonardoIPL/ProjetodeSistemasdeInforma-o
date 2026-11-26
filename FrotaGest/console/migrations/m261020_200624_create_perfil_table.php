@@ -12,23 +12,23 @@ class m261020_200624_create_perfil_table extends Migration
      */
     public function safeUp()
     {
-        //criar a tabela perfil
+        //cria a tabela perfil na BD
         $this->createTable('{{%perfil}}', [
             'id' => $this->primaryKey(),
-            //FK: utilizador a que o perfil pertence (1 para 1)
+            //chave estrangeira - utilizador a que o perfil pertence (1 para 1)
             'user_id' => $this->integer()->notNull()->unique(),
             'nome' => $this->string()->notNull(),
             'telemovel' => $this->string(),
-            //usado na taxa de ocupacao por departamento
+            //serve para as contas da ocupacao por departamento
             'departamento' => $this->string(),
-            //numero da carta de conducao
+            //n da carta
             'n_carta' => $this->string(),
             'validade_carta' => $this->date(),
-            //token das notificacoes da app
+            //token para mandar notificacoes para o telemovel
             'token_push' => $this->string(),
         ], 'ENGINE=InnoDB');
 
-        //indice e chave estrangeira: perfil.user_id -> user.id
+        //liga o campo user_id a tabela user (primeiro o indice e depois a chave estrangeira)
         $this->createIndex('idx-perfil-user_id', '{{%perfil}}', 'user_id');
         $this->addForeignKey(
             'fk-perfil-user_id',
@@ -42,7 +42,7 @@ class m261020_200624_create_perfil_table extends Migration
 
     public function safeDown()
     {
-        //desfazer pela ordem inversa do safeUp
+        //para desfazer apaga primeiro as chaves estrangeiras e os indices e so no fim a tabela
         $this->dropForeignKey('fk-perfil-user_id', '{{%perfil}}');
         $this->dropIndex('idx-perfil-user_id', '{{%perfil}}');
         $this->dropTable('{{%perfil}}');

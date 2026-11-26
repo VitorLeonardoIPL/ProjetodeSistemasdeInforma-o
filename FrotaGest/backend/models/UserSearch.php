@@ -2,19 +2,19 @@
 
 namespace backend\models;
 
-use common\models\perfil;
 use common\models\User;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
 
 /**
- * Pesquisa de utilizadores para a listagem
+ * Pesquisa e filtros da lista de utilizadores
  */
 class UserSearch extends User
 {
-    //o role esta no perfil, nao na tabela user
+    //o role nao esta na tabela user, por isso crio aqui o atributo para o filtro
     public $role;
 
+    //que campos da para pesquisar
     public function rules(): array
     {
         return [
@@ -30,25 +30,32 @@ class UserSearch extends User
 
     public function search($params)
     {
-        $query = User::find()->with('perfil');
+        $query = User::find();
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
+            //ordem da lista: ativos (10), inativos (9) e removidos (0)
+            'sort' => [
+                'defaultOrder' => ['status' => SORT_DESC, 'id' => SORT_ASC],
+            ],
         ]);
 
+        //carrega o que escrevi nos filtros
         $this->load($params);
         if (!$this->validate()) {
             return $dataProvider;
         }
 
-        $query->andFilterWhere(['id' => $this->id, 'status' => $this->status]);
-        $query->andFilterWhere(['like', 'username', $this->username])
+        //andFilterWhere ignora os filtros que estao vazios
+        $query->andFilterWhere(['id' => $this->id]);
+        //o false e para o LIKE nao por os %, senao o 0 tambem apanhava o 10
+        $query->andFilterWhere(['like', 'status', $this->status, false])
+            ->andFilterWhere(['like', 'username', $this->username])
             ->andFilterWhere(['like', 'email', $this->email]);
 
-        //filtrar pelo role: so os utilizadores cujo perfil tem esse role
-        if ($this->role) {
-            $query->andWhere(['id' => perfil::find()->select('user_id')->where(['role' => $this->role])]);
-        }
+        //junta a tabela auth_assignment (RBAC) para poder filtrar pelo role
+        $query->leftJoin('auth_assignment', 'auth_assignment.user_id = {{%user}}.id');
+        $query->andFilterWhere(['like', 'auth_assignment.item_name', $this->role]);
 
         return $dataProvider;
     }

@@ -29,7 +29,21 @@ use Yii;
  */
 class viatura extends \yii\db\ActiveRecord
 {
+    public const ESTADO_DISPONIVEL = 'disponivel';
+    public const ESTADO_MANUTENCAO = 'em manutencao';
+    public const ESTADO_INDISPONIVEL = 'indisponivel';
+    public const ESTADO_APAGADA = 'apagada';
 
+    //nomes dos estados para mostrar no ecra
+    public static function estadoLabels(): array
+    {
+        return [
+            self::ESTADO_DISPONIVEL => 'Disponível',
+            self::ESTADO_MANUTENCAO => 'Em manutenção',
+            self::ESTADO_INDISPONIVEL => 'Indisponível',
+            self::ESTADO_APAGADA => 'Removida',
+        ];
+    }
 
     /**
      * {@inheritdoc}
@@ -52,6 +66,7 @@ class viatura extends \yii\db\ActiveRecord
             [['categoria_id', 'km_atual'], 'integer'],
             [['caracteristicas'], 'string'],
             [['matricula', 'marca', 'modelo', 'combustivel', 'foto', 'qr_code', 'estado'], 'string', 'max' => 255],
+            [['estado'], 'in', 'range' => array_keys(self::estadoLabels())],
             [['matricula'], 'unique'],
             [['categoria_id'], 'exist', 'skipOnError' => true, 'targetClass' => categoria::class, 'targetAttribute' => ['categoria_id' => 'id']],
         ];

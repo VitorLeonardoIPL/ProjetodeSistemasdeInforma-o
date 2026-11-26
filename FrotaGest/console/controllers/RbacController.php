@@ -12,14 +12,24 @@ class RbacController extends Controller
     // php yii rbac/init
     public function actionInit()
     {
-        //ponto de acesso ao RBAC: o componente authManager (common/config/main.php)
+        //authManager e o componente do Yii que trata do RBAC
         $auth = Yii::$app->authManager;
 
-        //regra do dono: so a requisicao do proprio utilizador
+        //guarda os roles de cada user antes de limpar, senao perdiam-se
+        $atribuicoes = [];
+        foreach ($auth->getRoles() as $role) {
+            foreach ($auth->getUserIdsByRole($role->name) as $userId) {
+                $atribuicoes[$userId] = $role->name;
+            }
+        }
+        //apaga tudo do RBAC para poder correr o comando outra vez
+        $auth->removeAll();
+
+        //regra para o user so mexer nas requisicoes dele
         $rule = new IsRequisicaoOwnerRule();
         $auth->add($rule);
 
-        //permissoes: acesso aos canais
+        //permissoes para entrar em cada parte (front, back e app)
         $acederFrontoffice = $auth->createPermission('acederFrontoffice');
         $acederFrontoffice->description = 'Aceder ao front-office';
         $auth->add($acederFrontoffice);
@@ -32,7 +42,7 @@ class RbacController extends Controller
         $acederApp->description = 'Login na app (API)';
         $auth->add($acederApp);
 
-        //permissoes: colaborador
+        //o que o colaborador pode fazer
         $verCatalogo = $auth->createPermission('verCatalogo');
         $verCatalogo->description = 'Catalogo e calendario de disponibilidade';
         $auth->add($verCatalogo);
@@ -41,7 +51,7 @@ class RbacController extends Controller
         $criarRequisicao->description = 'Submeter pedido (inclui sugestao de periodo)';
         $auth->add($criarRequisicao);
 
-        //as permissoes [dono] usam a regra isRequisicaoOwner
+        //estas usam a regra do dono
         $verPropriaRequisicao = $auth->createPermission('verPropriaRequisicao');
         $verPropriaRequisicao->description = 'Ver os proprios pedidos e o detalhe';
         $verPropriaRequisicao->ruleName = $rule->name;
@@ -67,7 +77,7 @@ class RbacController extends Controller
         $enviarLocalizacao->ruleName = $rule->name;
         $auth->add($enviarLocalizacao);
 
-        //permissoes: coordenador de frota
+        //o que o coordenador de frota pode fazer
         $verRequisicao = $auth->createPermission('verRequisicao');
         $verRequisicao->description = 'Lista e detalhe de todas as requisicoes';
         $auth->add($verRequisicao);
@@ -88,13 +98,38 @@ class RbacController extends Controller
         $assinalarRisco->description = 'Marcar risco nas fotos';
         $auth->add($assinalarRisco);
 
-        $gerirViaturas = $auth->createPermission('gerirViaturas');
-        $gerirViaturas->description = 'CRUD de viaturas e codigo QR';
-        $auth->add($gerirViaturas);
+        //viaturas e condutores - separei em ver, criar, editar e eliminar
+        $verViatura = $auth->createPermission('verViatura');
+        $verViatura->description = 'Lista e detalhe de viaturas';
+        $auth->add($verViatura);
 
-        $gerirCondutores = $auth->createPermission('gerirCondutores');
-        $gerirCondutores->description = 'CRUD de condutores';
-        $auth->add($gerirCondutores);
+        $criarViatura = $auth->createPermission('criarViatura');
+        $criarViatura->description = 'Criar viaturas';
+        $auth->add($criarViatura);
+
+        $editarViatura = $auth->createPermission('editarViatura');
+        $editarViatura->description = 'Editar viaturas e codigo QR';
+        $auth->add($editarViatura);
+
+        $eliminarViatura = $auth->createPermission('eliminarViatura');
+        $eliminarViatura->description = 'Eliminar viaturas';
+        $auth->add($eliminarViatura);
+
+        $verCondutor = $auth->createPermission('verCondutor');
+        $verCondutor->description = 'Lista e detalhe de condutores';
+        $auth->add($verCondutor);
+
+        $criarCondutor = $auth->createPermission('criarCondutor');
+        $criarCondutor->description = 'Criar condutores';
+        $auth->add($criarCondutor);
+
+        $editarCondutor = $auth->createPermission('editarCondutor');
+        $editarCondutor->description = 'Editar condutores';
+        $auth->add($editarCondutor);
+
+        $eliminarCondutor = $auth->createPermission('eliminarCondutor');
+        $eliminarCondutor->description = 'Eliminar condutores';
+        $auth->add($eliminarCondutor);
 
         $gerirIndisponibilidades = $auth->createPermission('gerirIndisponibilidades');
         $gerirIndisponibilidades->description = 'Ferias e baixas dos condutores';
@@ -132,12 +167,12 @@ class RbacController extends Controller
         $verMapa->description = 'Mapa e rotas';
         $auth->add($verMapa);
 
-        //permissoes: coordenador + tecnico
+        //esta e dos dois, coordenador e tecnico
         $registarNecessidade = $auth->createPermission('registarNecessidade');
         $registarNecessidade->description = 'Necessidades de manutencao';
         $auth->add($registarNecessidade);
 
-        //permissoes: tecnico de manutencao
+        //o que o tecnico de manutencao pode fazer
         $registarManutencao = $auth->createPermission('registarManutencao');
         $registarManutencao->description = 'Registar intervencao, pecas e custos';
         $auth->add($registarManutencao);
@@ -154,10 +189,22 @@ class RbacController extends Controller
         $verHistoricoManutencoes->description = 'Historico por viatura';
         $auth->add($verHistoricoManutencoes);
 
-        //permissoes: administrador de sistemas
-        $gerirUtilizadores = $auth->createPermission('gerirUtilizadores');
-        $gerirUtilizadores->description = 'Criar, editar, desativar/reativar contas e atribuir role';
-        $auth->add($gerirUtilizadores);
+        //o que o administrador pode fazer
+        $verUtilizador = $auth->createPermission('verUtilizador');
+        $verUtilizador->description = 'Lista e detalhe de contas';
+        $auth->add($verUtilizador);
+
+        $criarUtilizador = $auth->createPermission('criarUtilizador');
+        $criarUtilizador->description = 'Criar contas e atribuir role';
+        $auth->add($criarUtilizador);
+
+        $editarUtilizador = $auth->createPermission('editarUtilizador');
+        $editarUtilizador->description = 'Editar, reativar contas e mudar role';
+        $auth->add($editarUtilizador);
+
+        $eliminarUtilizador = $auth->createPermission('eliminarUtilizador');
+        $eliminarUtilizador->description = 'Remover contas';
+        $auth->add($eliminarUtilizador);
 
         $redefinirPassword = $auth->createPermission('redefinirPassword');
         $redefinirPassword->description = 'Enviar reset de palavra-passe';
@@ -183,13 +230,13 @@ class RbacController extends Controller
         $verEstadoSistema->description = 'Estado dos servicos';
         $auth->add($verEstadoSistema);
 
-        //permissoes: comum
+        //esta todos tem
         $verNotificacoes = $auth->createPermission('verNotificacoes');
         $verNotificacoes->description = 'Proprias notificacoes';
         $auth->add($verNotificacoes);
 
-        //roles e as permissoes de cada um (a tabela do PDF)
-        //o administrador nao herda os outros roles
+        //agora crio os roles e dou as permissoes (como esta na tabela do PDF)
+        //o admin nao fica com as permissoes dos outros
         $colaborador = $auth->createRole('colaborador');
         $auth->add($colaborador);
         $auth->addChild($colaborador, $acederFrontoffice);
@@ -212,8 +259,14 @@ class RbacController extends Controller
         $auth->addChild($coordenador, $recusarRequisicao);
         $auth->addChild($coordenador, $atribuirViatura);
         $auth->addChild($coordenador, $assinalarRisco);
-        $auth->addChild($coordenador, $gerirViaturas);
-        $auth->addChild($coordenador, $gerirCondutores);
+        $auth->addChild($coordenador, $verViatura);
+        $auth->addChild($coordenador, $criarViatura);
+        $auth->addChild($coordenador, $editarViatura);
+        $auth->addChild($coordenador, $eliminarViatura);
+        $auth->addChild($coordenador, $verCondutor);
+        $auth->addChild($coordenador, $criarCondutor);
+        $auth->addChild($coordenador, $editarCondutor);
+        $auth->addChild($coordenador, $eliminarCondutor);
         $auth->addChild($coordenador, $gerirIndisponibilidades);
         $auth->addChild($coordenador, $verCondutoresDisponiveis);
         $auth->addChild($coordenador, $gerirDocumentos);
@@ -229,6 +282,9 @@ class RbacController extends Controller
         $tecnico = $auth->createRole('tecnico');
         $auth->add($tecnico);
         $auth->addChild($tecnico, $acederBackoffice);
+        //o tecnico pode ver e editar viaturas mas nao criar nem eliminar
+        $auth->addChild($tecnico, $verViatura);
+        $auth->addChild($tecnico, $editarViatura);
         $auth->addChild($tecnico, $registarNecessidade);
         $auth->addChild($tecnico, $registarManutencao);
         $auth->addChild($tecnico, $editarManutencao);
@@ -240,7 +296,10 @@ class RbacController extends Controller
         $auth->add($administrador);
         $auth->addChild($administrador, $acederBackoffice);
         $auth->addChild($administrador, $acederApp);
-        $auth->addChild($administrador, $gerirUtilizadores);
+        $auth->addChild($administrador, $verUtilizador);
+        $auth->addChild($administrador, $criarUtilizador);
+        $auth->addChild($administrador, $editarUtilizador);
+        $auth->addChild($administrador, $eliminarUtilizador);
         $auth->addChild($administrador, $redefinirPassword);
         $auth->addChild($administrador, $gerirPermissoes);
         $auth->addChild($administrador, $configurarParametros);
@@ -249,6 +308,14 @@ class RbacController extends Controller
         $auth->addChild($administrador, $verEstadoSistema);
         $auth->addChild($administrador, $verNotificacoes);
 
-        echo "RBAC criado: 4 roles e 39 permissoes.\n";
+        //volta a dar a cada user o role que ja tinha
+        foreach ($atribuicoes as $userId => $nomeRole) {
+            if ($role = $auth->getRole($nomeRole)) {
+                $auth->assign($role, $userId);
+            }
+        }
+
+        echo "RBAC criado: 4 roles e 48 permissoes.\n";
+        echo "Atribuicoes repostas: " . count($atribuicoes) . ".\n";
     }
 }

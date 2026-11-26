@@ -13,7 +13,7 @@ use yii\widgets\ActiveForm;
 
     <?php $form = ActiveForm::begin(); ?>
 
-    <?php //autocomplete: impede o browser de preencher o username e a password com o login guardado ?>
+    <?php //autocomplete off para o browser nao meter o meu login nestes campos ?>
     <?= $form->field($model, 'username')->textInput(['maxlength' => true, 'autocomplete' => 'off']) ?>
 
     <?= $form->field($model, 'email')->textInput(['maxlength' => true]) ?>

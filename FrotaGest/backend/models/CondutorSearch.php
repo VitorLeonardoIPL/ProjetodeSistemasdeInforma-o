@@ -14,6 +14,7 @@ class CondutorSearch extends condutor
     /**
      * {@inheritdoc}
      */
+    //que campos da para pesquisar
     public function rules()
     {
         return [
@@ -47,8 +48,13 @@ class CondutorSearch extends condutor
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
+            //mostra primeiro os ativos e no fim os removidos
+            'sort' => [
+                'defaultOrder' => ['ativo' => SORT_DESC, 'id' => SORT_ASC],
+            ],
         ]);
 
+        //carrega o que escrevi nos filtros
         $this->load($params, $formName);
 
         if (!$this->validate()) {
@@ -61,10 +67,11 @@ class CondutorSearch extends condutor
         $query->andFilterWhere([
             'id' => $this->id,
             'validade_carta' => $this->validade_carta,
-            'ativo' => $this->ativo,
         ]);
 
-        $query->andFilterWhere(['like', 'nome', $this->nome])
+        //andFilterWhere ignora os filtros que estao vazios
+        $query->andFilterWhere(['like', 'ativo', $this->ativo, false])
+            ->andFilterWhere(['like', 'nome', $this->nome])
             ->andFilterWhere(['like', 'n_carta', $this->n_carta])
             ->andFilterWhere(['like', 'telefone', $this->telefone]);
 

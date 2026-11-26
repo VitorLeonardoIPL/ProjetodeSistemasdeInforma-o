@@ -28,7 +28,14 @@ use yii\widgets\ActiveForm;
 
     <?= $form->field($model, 'qr_code')->textInput(['maxlength' => true]) ?>
 
-    <?= $form->field($model, 'estado')->textInput(['maxlength' => true]) ?>
+    <?php
+    $estados = \common\models\viatura::estadoLabels();
+    //quem nao tem permissao para eliminar nao ve a opcao Removida
+    if (!Yii::$app->user->can('eliminarViatura') && $model->estado != \common\models\viatura::ESTADO_APAGADA) {
+        unset($estados[\common\models\viatura::ESTADO_APAGADA]);
+    }
+    ?>
+    <?= $form->field($model, 'estado')->dropDownList($estados) ?>
 
     <?= $form->field($model, 'km_atual')->textInput() ?>
 

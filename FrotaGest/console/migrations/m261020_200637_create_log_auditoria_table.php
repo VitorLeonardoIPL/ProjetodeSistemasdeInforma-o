@@ -12,14 +12,14 @@ class m261020_200637_create_log_auditoria_table extends Migration
      */
     public function safeUp()
     {
-        //criar a tabela log_auditoria
+        //cria a tabela log_auditoria na BD
         $this->createTable('{{%log_auditoria}}', [
             'id' => $this->primaryKey(),
-            //FK: quem fez a acao (vazio se nao havia login)
+            //chave estrangeira - quem fez a acao (vazio se nao havia login)
             'utilizador_id' => $this->integer(),
-            //frontoffice, backoffice ou app
+            //de onde veio: front, back ou app
             'canal' => $this->string()->notNull(),
-            //auditoria ou erro
+            //se e auditoria ou erro
             'nivel' => $this->string()->notNull(),
             'acao' => $this->string()->notNull(),
             'tabela_afetada' => $this->string(),
@@ -28,7 +28,7 @@ class m261020_200637_create_log_auditoria_table extends Migration
             'data_hora' => $this->dateTime()->notNull(),
         ], 'ENGINE=InnoDB');
 
-        //indice e chave estrangeira: log_auditoria.utilizador_id -> user.id
+        //liga o campo utilizador_id a tabela user (primeiro o indice e depois a chave estrangeira)
         $this->createIndex('idx-log_auditoria-utilizador_id', '{{%log_auditoria}}', 'utilizador_id');
         $this->addForeignKey(
             'fk-log_auditoria-utilizador_id',
@@ -41,7 +41,7 @@ class m261020_200637_create_log_auditoria_table extends Migration
 
     public function safeDown()
     {
-        //desfazer pela ordem inversa do safeUp
+        //para desfazer apaga primeiro as chaves estrangeiras e os indices e so no fim a tabela
         $this->dropForeignKey('fk-log_auditoria-utilizador_id', '{{%log_auditoria}}');
         $this->dropIndex('idx-log_auditoria-utilizador_id', '{{%log_auditoria}}');
         $this->dropTable('{{%log_auditoria}}');

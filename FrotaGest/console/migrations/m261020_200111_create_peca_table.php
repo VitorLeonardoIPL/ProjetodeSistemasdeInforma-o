@@ -12,10 +12,10 @@ class m261020_200111_create_peca_table extends Migration
      */
     public function safeUp()
     {
-        //criar a tabela peca
+        //cria a tabela peca na BD
         $this->createTable('{{%peca}}', [
             'id' => $this->primaryKey(),
-            //FK: manutencao em que foi usada
+            //chave estrangeira - manutencao em que foi usada
             'manutencao_id' => $this->integer()->notNull(),
             'descricao' => $this->string()->notNull(),
             'quantidade' => $this->integer()->notNull()->defaultValue(1),
@@ -23,7 +23,7 @@ class m261020_200111_create_peca_table extends Migration
             'fotografia' => $this->string(),
         ], 'ENGINE=InnoDB');
 
-        //indice e chave estrangeira: peca.manutencao_id -> manutencao.id
+        //liga o campo manutencao_id a tabela manutencao (primeiro o indice e depois a chave estrangeira)
         $this->createIndex('idx-peca-manutencao_id', '{{%peca}}', 'manutencao_id');
         $this->addForeignKey(
             'fk-peca-manutencao_id',
@@ -37,7 +37,7 @@ class m261020_200111_create_peca_table extends Migration
 
     public function safeDown()
     {
-        //desfazer pela ordem inversa do safeUp
+        //para desfazer apaga primeiro as chaves estrangeiras e os indices e so no fim a tabela
         $this->dropForeignKey('fk-peca-manutencao_id', '{{%peca}}');
         $this->dropIndex('idx-peca-manutencao_id', '{{%peca}}');
         $this->dropTable('{{%peca}}');

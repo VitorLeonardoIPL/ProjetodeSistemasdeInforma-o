@@ -14,6 +14,7 @@ class ViaturaSearch extends viatura
     /**
      * {@inheritdoc}
      */
+    //que campos da para pesquisar
     public function rules()
     {
         return [
@@ -49,6 +50,7 @@ class ViaturaSearch extends viatura
             'query' => $query,
         ]);
 
+        //carrega o que escrevi nos filtros
         $this->load($params, $formName);
 
         if (!$this->validate()) {
@@ -64,6 +66,7 @@ class ViaturaSearch extends viatura
             'km_atual' => $this->km_atual,
         ]);
 
+        //andFilterWhere ignora os filtros que estao vazios
         $query->andFilterWhere(['like', 'matricula', $this->matricula])
             ->andFilterWhere(['like', 'marca', $this->marca])
             ->andFilterWhere(['like', 'modelo', $this->modelo])
@@ -71,7 +74,8 @@ class ViaturaSearch extends viatura
             ->andFilterWhere(['like', 'caracteristicas', $this->caracteristicas])
             ->andFilterWhere(['like', 'foto', $this->foto])
             ->andFilterWhere(['like', 'qr_code', $this->qr_code])
-            ->andFilterWhere(['like', 'estado', $this->estado]);
+            //sem os % senao ao procurar disponivel vinha tambem o indisponivel
+            ->andFilterWhere(['like', 'estado', $this->estado, false]);
 
         return $dataProvider;
     }

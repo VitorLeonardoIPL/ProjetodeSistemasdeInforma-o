@@ -12,26 +12,26 @@ class m261020_200055_create_manutencao_table extends Migration
      */
     public function safeUp()
     {
-        //criar a tabela manutencao
+        //cria a tabela manutencao na BD
         $this->createTable('{{%manutencao}}', [
             'id' => $this->primaryKey(),
-            //FK: viatura intervencionada
+            //chave estrangeira - viatura intervencionada
             'viatura_id' => $this->integer()->notNull(),
-            //FK: tecnico responsavel (tabela user); vazio ate um tecnico assumir uma manutencao gerada por um orcamento
+            //chave estrangeira - tecnico responsavel (tabela user), vazio ate um tecnico assumir uma manutencao gerada por um orcamento
             'tecnico_id' => $this->integer(),
-            //FK: so preenchido se nasceu de um orcamento aceite
+            //chave estrangeira - so preenchido se nasceu de um orcamento aceite
             'orcamento_id' => $this->integer(),
             'data' => $this->date()->notNull(),
             'tipo' => $this->string()->notNull(),
-            //quilometros na intervencao
+            //km quando foi a oficina
             'km' => $this->integer(),
             'horas_trabalho' => $this->float(),
             'descricao' => $this->string(),
-            //ao concluir, a viatura volta a ficar disponivel
+            //quando conclui a viatura fica disponivel outra vez
             'estado' => $this->string()->notNull(),
         ], 'ENGINE=InnoDB');
 
-        //indice e chave estrangeira: manutencao.viatura_id -> viatura.id
+        //liga o campo viatura_id a tabela viatura (primeiro o indice e depois a chave estrangeira)
         $this->createIndex('idx-manutencao-viatura_id', '{{%manutencao}}', 'viatura_id');
         $this->addForeignKey(
             'fk-manutencao-viatura_id',
@@ -41,7 +41,7 @@ class m261020_200055_create_manutencao_table extends Migration
             'id'
         );
 
-        //indice e chave estrangeira: manutencao.tecnico_id -> user.id
+        //liga o campo tecnico_id a tabela user (primeiro o indice e depois a chave estrangeira)
         $this->createIndex('idx-manutencao-tecnico_id', '{{%manutencao}}', 'tecnico_id');
         $this->addForeignKey(
             'fk-manutencao-tecnico_id',
@@ -51,7 +51,7 @@ class m261020_200055_create_manutencao_table extends Migration
             'id'
         );
 
-        //indice e chave estrangeira: manutencao.orcamento_id -> orcamento_compra.id
+        //liga o campo orcamento_id a tabela orcamento_compra (primeiro o indice e depois a chave estrangeira)
         $this->createIndex('idx-manutencao-orcamento_id', '{{%manutencao}}', 'orcamento_id');
         $this->addForeignKey(
             'fk-manutencao-orcamento_id',
@@ -64,7 +64,7 @@ class m261020_200055_create_manutencao_table extends Migration
 
     public function safeDown()
     {
-        //desfazer pela ordem inversa do safeUp
+        //para desfazer apaga primeiro as chaves estrangeiras e os indices e so no fim a tabela
         $this->dropForeignKey('fk-manutencao-orcamento_id', '{{%manutencao}}');
         $this->dropIndex('idx-manutencao-orcamento_id', '{{%manutencao}}');
         $this->dropForeignKey('fk-manutencao-tecnico_id', '{{%manutencao}}');

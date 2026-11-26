@@ -12,8 +12,8 @@ class m261029_190000_add_role_to_perfil_table extends Migration
      */
     public function safeUp()
     {
-        //role do utilizador (colaborador, coordenador, tecnico, administrador)
-        //e so uma copia para consultar; quem manda no acesso e a tabela auth_assignment
+        //coluna para o role do user
+        //(foi retirada depois, o role vem do RBAC)
         $this->addColumn('{{%perfil}}', 'role', $this->string(64)->null());
     }
 
