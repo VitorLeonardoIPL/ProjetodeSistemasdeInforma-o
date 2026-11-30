@@ -14,7 +14,6 @@ use Yii;
  * @property string|null $departamento
  * @property string|null $n_carta
  * @property string|null $validade_carta
- * @property string|null $token_push
  *
  * @property User $user
  */
@@ -36,11 +35,11 @@ class perfil extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['telemovel', 'departamento', 'n_carta', 'validade_carta', 'token_push'], 'default', 'value' => null],
+            [['telemovel', 'departamento', 'n_carta', 'validade_carta'], 'default', 'value' => null],
             [['user_id', 'nome'], 'required'],
             [['user_id'], 'integer'],
             [['validade_carta'], 'safe'],
-            [['nome', 'telemovel', 'departamento', 'n_carta', 'token_push'], 'string', 'max' => 255],
+            [['nome', 'telemovel', 'departamento', 'n_carta'], 'string', 'max' => 255],
             [['user_id'], 'unique'],
             [['user_id'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['user_id' => 'id']],
         ];
@@ -59,7 +58,6 @@ class perfil extends \yii\db\ActiveRecord
             'departamento' => 'Departamento',
             'n_carta' => 'N Carta',
             'validade_carta' => 'Validade Carta',
-            'token_push' => 'Token Push',
         ];
     }
 

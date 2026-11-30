@@ -24,6 +24,14 @@ Como instalar e testar
 
    php yii seed/init
 
+6. Entrar no back-office com o coordenador e criar as categorias
+   (menu Categorias) antes de criar viaturas.
+
+Se a base de dados ja existia, correr outra vez:
+
+   php yii migrate
+   php yii rbac/init
+
 Utilizadores de teste (password de todos: 12345678)
 
    Admin        - role administrador

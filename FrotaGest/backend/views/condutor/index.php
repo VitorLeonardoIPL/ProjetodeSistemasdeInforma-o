@@ -33,6 +33,13 @@ $this->params['breadcrumbs'][] = $this->title;
 
             'id',
             'nome',
+            //mostrar o username da conta, os antigos podem ainda nao ter
+            [
+                'attribute' => 'utilizador_id',
+                'value' => function ($model) {
+                    return $model->utilizador ? $model->utilizador->username : null;
+                },
+            ],
             'n_carta',
             'validade_carta',
             'telefone',

@@ -13,6 +13,7 @@ use Yii;
  * @property string $data_inicio
  * @property string $data_fim
  * @property string|null $destino
+ * @property string|null $link_trajeto
  * @property string $motivo
  * @property string $estado
  * @property string|null $motivo_recusa
@@ -41,8 +42,10 @@ class requisicao extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['destino', 'motivo_recusa'], 'default', 'value' => null],
+            [['destino', 'link_trajeto', 'motivo_recusa'], 'default', 'value' => null],
             [['estado'], 'default', 'value' => 'pendente'],
+            //link do google maps
+            [['link_trajeto'], 'string'],
             [['utilizador_id', 'categoria_id', 'data_inicio', 'data_fim', 'motivo', 'data_pedido'], 'required'],
             [['utilizador_id', 'categoria_id'], 'integer'],
             [['data_inicio', 'data_fim', 'data_pedido'], 'safe'],
@@ -64,6 +67,7 @@ class requisicao extends \yii\db\ActiveRecord
             'data_inicio' => 'Data de início',
             'data_fim' => 'Data de fim',
             'destino' => 'Destino',
+            'link_trajeto' => 'Trajeto (Google Maps)',
             'motivo' => 'Motivo',
             'estado' => 'Estado',
             'motivo_recusa' => 'Motivo da recusa',

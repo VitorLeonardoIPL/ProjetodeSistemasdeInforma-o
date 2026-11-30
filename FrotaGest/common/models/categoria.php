@@ -35,6 +35,8 @@ class categoria extends \yii\db\ActiveRecord
             [['descricao'], 'default', 'value' => null],
             [['nome'], 'required'],
             [['nome', 'descricao'], 'string', 'max' => 255],
+            //nao deixar criar duas categorias com o mesmo nome
+            [['nome'], 'unique'],
         ];
     }
 
@@ -46,7 +48,7 @@ class categoria extends \yii\db\ActiveRecord
         return [
             'id' => 'ID',
             'nome' => 'Nome',
-            'descricao' => 'Descricao',
+            'descricao' => 'Descrição',
         ];
     }
 

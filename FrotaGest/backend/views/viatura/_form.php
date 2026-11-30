@@ -1,5 +1,7 @@
 <?php
 
+use common\models\categoria;
+use yii\helpers\ArrayHelper;
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
 
@@ -12,7 +14,11 @@ use yii\widgets\ActiveForm;
 
     <?php $form = ActiveForm::begin(); ?>
 
-    <?= $form->field($model, 'categoria_id')->textInput() ?>
+    <?php //lista com as categorias da BD, mostra o nome e grava o id ?>
+    <?= $form->field($model, 'categoria_id')->dropDownList(
+        ArrayHelper::map(categoria::find()->orderBy('nome')->all(), 'id', 'nome'),
+        ['prompt' => 'Escolher categoria...']
+    ) ?>
 
     <?= $form->field($model, 'matricula')->textInput(['maxlength' => true]) ?>
 

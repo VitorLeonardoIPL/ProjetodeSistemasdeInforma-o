@@ -42,7 +42,8 @@ class CondutorSearch extends condutor
      */
     public function search($params, $formName = null)
     {
-        $query = condutor::find();
+        //trazer logo as contas para nao fazer uma consulta por cada linha
+        $query = condutor::find()->with('utilizador');
 
         // add conditions that should always apply here
 

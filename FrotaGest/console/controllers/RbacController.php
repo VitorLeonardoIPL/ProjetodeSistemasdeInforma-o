@@ -72,11 +72,6 @@ class RbacController extends Controller
         $anexarFatura->ruleName = $rule->name;
         $auth->add($anexarFatura);
 
-        $enviarLocalizacao = $auth->createPermission('enviarLocalizacao');
-        $enviarLocalizacao->description = 'Enviar localizacao em viagem';
-        $enviarLocalizacao->ruleName = $rule->name;
-        $auth->add($enviarLocalizacao);
-
         //o que o coordenador de frota pode fazer
         $verRequisicao = $auth->createPermission('verRequisicao');
         $verRequisicao->description = 'Lista e detalhe de todas as requisicoes';
@@ -94,11 +89,23 @@ class RbacController extends Controller
         $atribuirViatura->description = 'Atribuir viatura e condutor';
         $auth->add($atribuirViatura);
 
-        $assinalarRisco = $auth->createPermission('assinalarRisco');
-        $assinalarRisco->description = 'Marcar risco nas fotos';
-        $auth->add($assinalarRisco);
+        //categorias, viaturas e condutores, separei em ver, criar, editar e eliminar
+        $verCategoria = $auth->createPermission('verCategoria');
+        $verCategoria->description = 'Lista e detalhe de categorias';
+        $auth->add($verCategoria);
 
-        //viaturas e condutores - separei em ver, criar, editar e eliminar
+        $criarCategoria = $auth->createPermission('criarCategoria');
+        $criarCategoria->description = 'Criar categorias';
+        $auth->add($criarCategoria);
+
+        $editarCategoria = $auth->createPermission('editarCategoria');
+        $editarCategoria->description = 'Editar categorias';
+        $auth->add($editarCategoria);
+
+        $eliminarCategoria = $auth->createPermission('eliminarCategoria');
+        $eliminarCategoria->description = 'Eliminar categorias';
+        $auth->add($eliminarCategoria);
+
         $verViatura = $auth->createPermission('verViatura');
         $verViatura->description = 'Lista e detalhe de viaturas';
         $auth->add($verViatura);
@@ -131,14 +138,6 @@ class RbacController extends Controller
         $eliminarCondutor->description = 'Eliminar condutores';
         $auth->add($eliminarCondutor);
 
-        $gerirIndisponibilidades = $auth->createPermission('gerirIndisponibilidades');
-        $gerirIndisponibilidades->description = 'Ferias e baixas dos condutores';
-        $auth->add($gerirIndisponibilidades);
-
-        $verCondutoresDisponiveis = $auth->createPermission('verCondutoresDisponiveis');
-        $verCondutoresDisponiveis->description = 'Condutores livres num periodo';
-        $auth->add($verCondutoresDisponiveis);
-
         $gerirDocumentos = $auth->createPermission('gerirDocumentos');
         $gerirDocumentos->description = 'Seguro, inspecao, IUC e documentos a expirar';
         $auth->add($gerirDocumentos);
@@ -146,10 +145,6 @@ class RbacController extends Controller
         $configurarAlertas = $auth->createPermission('configurarAlertas');
         $configurarAlertas->description = 'Antecedencia dos alertas';
         $auth->add($configurarAlertas);
-
-        $gerirOrcamentos = $auth->createPermission('gerirOrcamentos');
-        $gerirOrcamentos->description = 'Criar, submeter e mudar estado de orcamentos';
-        $auth->add($gerirOrcamentos);
 
         $verFaturas = $auth->createPermission('verFaturas');
         $verFaturas->description = 'Faturas de combustivel';
@@ -166,11 +161,6 @@ class RbacController extends Controller
         $verMapa = $auth->createPermission('verMapa');
         $verMapa->description = 'Mapa e rotas';
         $auth->add($verMapa);
-
-        //esta e dos dois, coordenador e tecnico
-        $registarNecessidade = $auth->createPermission('registarNecessidade');
-        $registarNecessidade->description = 'Necessidades de manutencao';
-        $auth->add($registarNecessidade);
 
         //o que o tecnico de manutencao pode fazer
         $registarManutencao = $auth->createPermission('registarManutencao');
@@ -247,7 +237,6 @@ class RbacController extends Controller
         $auth->addChild($colaborador, $cancelarRequisicao);
         $auth->addChild($colaborador, $registarChecklist);
         $auth->addChild($colaborador, $anexarFatura);
-        $auth->addChild($colaborador, $enviarLocalizacao);
         $auth->addChild($colaborador, $verNotificacoes);
 
         $coordenador = $auth->createRole('coordenador');
@@ -258,7 +247,10 @@ class RbacController extends Controller
         $auth->addChild($coordenador, $aprovarRequisicao);
         $auth->addChild($coordenador, $recusarRequisicao);
         $auth->addChild($coordenador, $atribuirViatura);
-        $auth->addChild($coordenador, $assinalarRisco);
+        $auth->addChild($coordenador, $verCategoria);
+        $auth->addChild($coordenador, $criarCategoria);
+        $auth->addChild($coordenador, $editarCategoria);
+        $auth->addChild($coordenador, $eliminarCategoria);
         $auth->addChild($coordenador, $verViatura);
         $auth->addChild($coordenador, $criarViatura);
         $auth->addChild($coordenador, $editarViatura);
@@ -267,16 +259,12 @@ class RbacController extends Controller
         $auth->addChild($coordenador, $criarCondutor);
         $auth->addChild($coordenador, $editarCondutor);
         $auth->addChild($coordenador, $eliminarCondutor);
-        $auth->addChild($coordenador, $gerirIndisponibilidades);
-        $auth->addChild($coordenador, $verCondutoresDisponiveis);
         $auth->addChild($coordenador, $gerirDocumentos);
         $auth->addChild($coordenador, $configurarAlertas);
-        $auth->addChild($coordenador, $gerirOrcamentos);
         $auth->addChild($coordenador, $verFaturas);
         $auth->addChild($coordenador, $verDashboard);
         $auth->addChild($coordenador, $verTrilhaAprovacoes);
         $auth->addChild($coordenador, $verMapa);
-        $auth->addChild($coordenador, $registarNecessidade);
         $auth->addChild($coordenador, $verNotificacoes);
 
         $tecnico = $auth->createRole('tecnico');
@@ -285,7 +273,6 @@ class RbacController extends Controller
         //o tecnico pode ver e editar viaturas mas nao criar nem eliminar
         $auth->addChild($tecnico, $verViatura);
         $auth->addChild($tecnico, $editarViatura);
-        $auth->addChild($tecnico, $registarNecessidade);
         $auth->addChild($tecnico, $registarManutencao);
         $auth->addChild($tecnico, $editarManutencao);
         $auth->addChild($tecnico, $concluirManutencao);
@@ -315,7 +302,7 @@ class RbacController extends Controller
             }
         }
 
-        echo "RBAC criado: 4 roles e 48 permissoes.\n";
+        echo "RBAC criado: 4 roles e 46 permissoes.\n";
         echo "Atribuicoes repostas: " . count($atribuicoes) . ".\n";
     }
 }

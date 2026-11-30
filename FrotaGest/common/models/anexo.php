@@ -14,7 +14,6 @@ use Yii;
  * @property string $tipo
  * @property string $ficheiro
  * @property string|null $data_validade
- * @property int $risco
  * @property string $data_registo
  *
  * @property checklist $checklist
@@ -39,9 +38,8 @@ class anexo extends \yii\db\ActiveRecord
     {
         return [
             [['checklist_id', 'data_validade'], 'default', 'value' => null],
-            [['risco'], 'default', 'value' => 0],
             [['viatura_id', 'categoria', 'tipo', 'ficheiro', 'data_registo'], 'required'],
-            [['viatura_id', 'checklist_id', 'risco'], 'integer'],
+            [['viatura_id', 'checklist_id'], 'integer'],
             [['data_validade', 'data_registo'], 'safe'],
             [['categoria', 'tipo', 'ficheiro'], 'string', 'max' => 255],
             [['checklist_id'], 'exist', 'skipOnError' => true, 'targetClass' => checklist::class, 'targetAttribute' => ['checklist_id' => 'id']],
@@ -62,7 +60,6 @@ class anexo extends \yii\db\ActiveRecord
             'tipo' => 'Tipo',
             'ficheiro' => 'Ficheiro',
             'data_validade' => 'Data Validade',
-            'risco' => 'Risco',
             'data_registo' => 'Data Registo',
         ];
     }

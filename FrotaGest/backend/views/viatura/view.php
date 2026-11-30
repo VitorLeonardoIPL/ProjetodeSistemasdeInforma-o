@@ -34,7 +34,10 @@ $this->params['breadcrumbs'][] = $this->title;
         'model' => $model,
         'attributes' => [
             'id',
-            'categoria_id',
+            [
+                'attribute' => 'categoria_id',
+                'value' => $model->categoria->nome,
+            ],
             'matricula',
             'marca',
             'modelo',

@@ -42,7 +42,8 @@ class ViaturaSearch extends viatura
      */
     public function search($params, $formName = null)
     {
-        $query = viatura::find();
+        //trazer logo as categorias para nao fazer uma consulta por cada linha
+        $query = viatura::find()->with('categoria');
 
         // add conditions that should always apply here
 

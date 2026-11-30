@@ -24,8 +24,6 @@ use Yii;
  * @property atribuicao[] $atribuicaos
  * @property categoria $categoria
  * @property manutencao[] $manutencaos
- * @property necessidade_manutencao[] $necessidadeManutencaos
- * @property orcamento_compra[] $orcamentoCompras
  */
 class viatura extends \yii\db\ActiveRecord
 {
@@ -142,24 +140,5 @@ class viatura extends \yii\db\ActiveRecord
         return $this->hasMany(manutencao::class, ['viatura_id' => 'id']);
     }
 
-    /**
-     * Gets query for [[NecessidadeManutencaos]].
-     *
-     * @return \yii\db\ActiveQuery
-     */
-    public function getNecessidadeManutencaos()
-    {
-        return $this->hasMany(necessidade_manutencao::class, ['viatura_id' => 'id']);
-    }
-
-    /**
-     * Gets query for [[OrcamentoCompras]].
-     *
-     * @return \yii\db\ActiveQuery
-     */
-    public function getOrcamentoCompras()
-    {
-        return $this->hasMany(orcamento_compra::class, ['viatura_id' => 'id']);
-    }
 
 }

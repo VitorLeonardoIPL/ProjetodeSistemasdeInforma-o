@@ -1,6 +1,8 @@
 <?php
 
+use common\models\categoria;
 use common\models\viatura;
+use yii\helpers\ArrayHelper;
 use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\grid\ActionColumn;
@@ -32,7 +34,14 @@ $this->params['breadcrumbs'][] = $this->title;
             ['class' => 'yii\grid\SerialColumn'],
 
             'id',
-            'categoria_id',
+            //mostrar o nome da categoria em vez do id
+            [
+                'attribute' => 'categoria_id',
+                'value' => function ($model) {
+                    return $model->categoria->nome;
+                },
+                'filter' => ArrayHelper::map(categoria::find()->orderBy('nome')->all(), 'id', 'nome'),
+            ],
             'matricula',
             'marca',
             'modelo',

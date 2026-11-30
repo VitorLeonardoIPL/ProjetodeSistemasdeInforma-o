@@ -10,7 +10,6 @@ use Yii;
  * @property int $id
  * @property int $viatura_id
  * @property int|null $tecnico_id
- * @property int|null $orcamento_id
  * @property string $data
  * @property string $tipo
  * @property int|null $km
@@ -18,7 +17,6 @@ use Yii;
  * @property string|null $descricao
  * @property string $estado
  *
- * @property orcamento_compra $orcamento
  * @property peca[] $pecas
  * @property User $tecnico
  * @property viatura $viatura
@@ -41,13 +39,12 @@ class manutencao extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['tecnico_id', 'orcamento_id', 'km', 'horas_trabalho', 'descricao'], 'default', 'value' => null],
+            [['tecnico_id', 'km', 'horas_trabalho', 'descricao'], 'default', 'value' => null],
             [['viatura_id', 'data', 'tipo', 'estado'], 'required'],
-            [['viatura_id', 'tecnico_id', 'orcamento_id', 'km'], 'integer'],
+            [['viatura_id', 'tecnico_id', 'km'], 'integer'],
             [['data'], 'safe'],
             [['horas_trabalho'], 'number'],
             [['tipo', 'descricao', 'estado'], 'string', 'max' => 255],
-            [['orcamento_id'], 'exist', 'skipOnError' => true, 'targetClass' => orcamento_compra::class, 'targetAttribute' => ['orcamento_id' => 'id']],
             [['tecnico_id'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['tecnico_id' => 'id']],
             [['viatura_id'], 'exist', 'skipOnError' => true, 'targetClass' => viatura::class, 'targetAttribute' => ['viatura_id' => 'id']],
         ];
@@ -62,7 +59,6 @@ class manutencao extends \yii\db\ActiveRecord
             'id' => 'ID',
             'viatura_id' => 'Viatura ID',
             'tecnico_id' => 'Tecnico ID',
-            'orcamento_id' => 'Orcamento ID',
             'data' => 'Data',
             'tipo' => 'Tipo',
             'km' => 'Km',
@@ -70,16 +66,6 @@ class manutencao extends \yii\db\ActiveRecord
             'descricao' => 'Descricao',
             'estado' => 'Estado',
         ];
-    }
-
-    /**
-     * Gets query for [[Orcamento]].
-     *
-     * @return \yii\db\ActiveQuery
-     */
-    public function getOrcamento()
-    {
-        return $this->hasOne(orcamento_compra::class, ['id' => 'orcamento_id']);
     }
 
     /**

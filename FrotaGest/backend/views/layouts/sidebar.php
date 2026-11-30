@@ -26,6 +26,7 @@ use yii\helpers\Url;
             <?= Menu::widget([
                 'items' => [
                     ['label' => 'Dashboard', 'icon' => 'tachometer-alt', 'url' => ['/site/index'], 'visible' => Yii::$app->user->can('acederBackoffice')],
+                    ['label' => 'Categorias', 'icon' => 'tags', 'url' => ['/categoria/index'], 'visible' => Yii::$app->user->can('verCategoria')],
                     ['label' => 'Viaturas', 'icon' => 'car', 'url' => ['/viatura/index'], 'visible' => Yii::$app->user->can('verViatura')],
                     //e a lista das viaturas mas ja com o filtro disponivel
                     ['label' => 'Viaturas disponíveis', 'icon' => 'check', 'url' => ['/viatura/index', 'ViaturaSearch[estado]' => 'disponivel'], 'visible' => Yii::$app->user->can('verViatura')],

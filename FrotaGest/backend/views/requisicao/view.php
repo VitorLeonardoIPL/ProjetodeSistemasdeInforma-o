@@ -24,6 +24,7 @@ $this->params['breadcrumbs'][] = $this->title;
             'data_inicio',
             'data_fim',
             'destino',
+            'link_trajeto:ntext',
             'motivo',
             'estado',
             'motivo_recusa',
