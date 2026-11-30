@@ -26,7 +26,48 @@ use Yii;
  */
 class requisicao extends \yii\db\ActiveRecord
 {
+    //estados do pedido
+    public const ESTADO_PENDENTE = 'pendente';
+    public const ESTADO_APROVADA = 'aprovada';
+    public const ESTADO_RECUSADA = 'recusada';
+    public const ESTADO_EM_CURSO = 'em curso';
+    public const ESTADO_CONCLUIDA = 'concluida';
+    public const ESTADO_CANCELADA = 'cancelada';
 
+    //nomes dos estados para mostrar no ecra
+    public static function estadoLabels()
+    {
+        return [
+            self::ESTADO_PENDENTE => 'Pendente',
+            self::ESTADO_APROVADA => 'Aprovada',
+            self::ESTADO_RECUSADA => 'Recusada',
+            self::ESTADO_EM_CURSO => 'Em curso',
+            self::ESTADO_CONCLUIDA => 'Concluída',
+            self::ESTADO_CANCELADA => 'Cancelada',
+        ];
+    }
+
+    //viaturas da categoria pedida que estao livres nestas datas, para a lista do formulario
+    public function listaViaturasLivres()
+    {
+        $viaturas = viatura::find()->where(['categoria_id' => $this->categoria_id])->all();
+        $lista = [];
+
+        foreach ($viaturas as $viatura) {
+            if ($viatura->estaLivre($this->data_inicio, $this->data_fim)) {
+                //chave = id, valor = o que aparece na lista
+                $lista[$viatura->id] = "$viatura->matricula - $viatura->marca $viatura->modelo";
+            }
+        }
+
+        return $lista;
+    }
+
+    //contar as viaturas livres
+    public function getViaturasLivres()
+    {
+        return count($this->listaViaturasLivres());
+    }
 
     /**
      * {@inheritdoc}
@@ -43,7 +84,9 @@ class requisicao extends \yii\db\ActiveRecord
     {
         return [
             [['destino', 'link_trajeto', 'motivo_recusa'], 'default', 'value' => null],
-            [['estado'], 'default', 'value' => 'pendente'],
+            [['estado'], 'default', 'value' => self::ESTADO_PENDENTE],
+            //so aceitar os estados da lista
+            [['estado'], 'in', 'range' => array_keys(self::estadoLabels())],
             //link do google maps
             [['link_trajeto'], 'string'],
             [['utilizador_id', 'categoria_id', 'data_inicio', 'data_fim', 'motivo', 'data_pedido'], 'required'],

@@ -42,7 +42,8 @@ class RequisicaoSearch extends requisicao
      */
     public function search($params, $formName = null)
     {
-        $query = requisicao::find();
+        //trazer logo os users e as categorias para nao fazer uma consulta por cada linha
+        $query = requisicao::find()->with(['utilizador', 'categoria']);
 
         // add conditions that should always apply here
 

@@ -19,9 +19,7 @@ use yii\widgets\ActiveForm;
 
     <?= $form->field($model, 'nome') ?>
 
-    <?= $form->field($model, 'n_carta') ?>
 
-    <?= $form->field($model, 'validade_carta') ?>
 
     <?= $form->field($model, 'telefone') ?>
 

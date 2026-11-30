@@ -43,6 +43,27 @@ class viatura extends \yii\db\ActiveRecord
         ];
     }
 
+    //ver se a viatura esta livre entre as duas datas
+    public function estaLivre($inicio, $fim)
+    {
+        //se nao estiver disponivel (manutencao, indisponivel ou removida) nao serve
+        if ($this->estado != self::ESTADO_DISPONIVEL) {
+            return false;
+        }
+
+        //contar os pedidos aprovados ou em curso desta viatura que apanham estas datas
+        $ocupada = atribuicao::find()
+            ->joinWith('requisicao')
+            ->where(['atribuicao.viatura_id' => $this->id])
+            ->andWhere(['requisicao.estado' => [requisicao::ESTADO_APROVADA, requisicao::ESTADO_EM_CURSO]])
+            //o outro pedido comeca antes de este acabar e acaba depois de este comecar
+            ->andWhere(['<=', 'requisicao.data_inicio', $fim])
+            ->andWhere(['>=', 'requisicao.data_fim', $inicio])
+            ->count();
+
+        return $ocupada == 0;
+    }
+
     /**
      * {@inheritdoc}
      */

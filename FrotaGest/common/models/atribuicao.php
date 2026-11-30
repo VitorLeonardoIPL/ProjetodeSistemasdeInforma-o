@@ -40,10 +40,30 @@ class atribuicao extends \yii\db\ActiveRecord
             [['requisicao_id', 'viatura_id', 'aprovada_por', 'data_atribuicao'], 'required'],
             [['requisicao_id', 'viatura_id', 'aprovada_por'], 'integer'],
             [['data_atribuicao'], 'safe'],
+            //ver outra vez a viatura antes de gravar
+            [['viatura_id'], 'validarViatura'],
             [['aprovada_por'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['aprovada_por' => 'id']],
             [['requisicao_id'], 'exist', 'skipOnError' => true, 'targetClass' => requisicao::class, 'targetAttribute' => ['requisicao_id' => 'id']],
             [['viatura_id'], 'exist', 'skipOnError' => true, 'targetClass' => viatura::class, 'targetAttribute' => ['viatura_id' => 'id']],
         ];
+    }
+
+    //a viatura tem de ser da categoria pedida e estar livre nas datas do pedido
+    public function validarViatura($attribute, $params)
+    {
+        $viatura = viatura::findOne($this->viatura_id);
+        $requisicao = requisicao::findOne($this->requisicao_id);
+
+        //se nao existirem, as regras exist ja dao o erro
+        if (!$viatura || !$requisicao) {
+            return;
+        }
+
+        if ($viatura->categoria_id != $requisicao->categoria_id) {
+            $this->addError($attribute, 'A viatura não é da categoria pedida.');
+        } elseif (!$viatura->estaLivre($requisicao->data_inicio, $requisicao->data_fim)) {
+            $this->addError($attribute, 'A viatura não está livre nestas datas.');
+        }
     }
 
     /**
@@ -54,7 +74,7 @@ class atribuicao extends \yii\db\ActiveRecord
         return [
             'id' => 'ID',
             'requisicao_id' => 'Requisicao ID',
-            'viatura_id' => 'Viatura ID',
+            'viatura_id' => 'Viatura',
             'aprovada_por' => 'Aprovada Por',
             'data_atribuicao' => 'Data Atribuicao',
         ];

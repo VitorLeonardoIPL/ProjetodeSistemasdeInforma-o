@@ -20,10 +20,6 @@ use yii\widgets\ActiveForm;
 
     <?= $form->field($model, 'nome')->textInput(['maxlength' => true]) ?>
 
-    <?= $form->field($model, 'n_carta')->textInput(['maxlength' => true]) ?>
-
-    <?= $form->field($model, 'validade_carta')->textInput() ?>
-
     <?= $form->field($model, 'telefone')->textInput(['maxlength' => true]) ?>
 
     <?= $form->field($model, 'ativo')->dropDownList(\common\models\condutor::ativoLabels()) ?>

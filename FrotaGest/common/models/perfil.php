@@ -12,8 +12,6 @@ use Yii;
  * @property string $nome
  * @property string|null $telemovel
  * @property string|null $departamento
- * @property string|null $n_carta
- * @property string|null $validade_carta
  *
  * @property User $user
  */
@@ -35,11 +33,10 @@ class perfil extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['telemovel', 'departamento', 'n_carta', 'validade_carta'], 'default', 'value' => null],
+            [['telemovel', 'departamento'], 'default', 'value' => null],
             [['user_id', 'nome'], 'required'],
             [['user_id'], 'integer'],
-            [['validade_carta'], 'safe'],
-            [['nome', 'telemovel', 'departamento', 'n_carta'], 'string', 'max' => 255],
+            [['nome', 'telemovel', 'departamento'], 'string', 'max' => 255],
             [['user_id'], 'unique'],
             [['user_id'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['user_id' => 'id']],
         ];
@@ -56,8 +53,6 @@ class perfil extends \yii\db\ActiveRecord
             'nome' => 'Nome',
             'telemovel' => 'Telemovel',
             'departamento' => 'Departamento',
-            'n_carta' => 'N Carta',
-            'validade_carta' => 'Validade Carta',
         ];
     }
 

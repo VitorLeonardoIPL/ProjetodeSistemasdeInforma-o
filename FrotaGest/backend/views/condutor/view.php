@@ -39,8 +39,6 @@ $this->params['breadcrumbs'][] = $this->title;
                 'attribute' => 'utilizador_id',
                 'value' => $model->utilizador ? $model->utilizador->username : null,
             ],
-            'n_carta',
-            'validade_carta',
             'telefone',
             [
                 'attribute' => 'ativo',

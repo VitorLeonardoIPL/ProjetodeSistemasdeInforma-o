@@ -19,7 +19,7 @@ class CondutorSearch extends condutor
     {
         return [
             [['id', 'ativo'], 'integer'],
-            [['nome', 'n_carta', 'validade_carta', 'telefone'], 'safe'],
+            [['nome', 'telefone'], 'safe'],
         ];
     }
 
@@ -67,13 +67,11 @@ class CondutorSearch extends condutor
         // grid filtering conditions
         $query->andFilterWhere([
             'id' => $this->id,
-            'validade_carta' => $this->validade_carta,
         ]);
 
         //andFilterWhere ignora os filtros que estao vazios
         $query->andFilterWhere(['like', 'ativo', $this->ativo, false])
             ->andFilterWhere(['like', 'nome', $this->nome])
-            ->andFilterWhere(['like', 'n_carta', $this->n_carta])
             ->andFilterWhere(['like', 'telefone', $this->telefone]);
 
         return $dataProvider;

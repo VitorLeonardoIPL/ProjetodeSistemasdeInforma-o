@@ -2,7 +2,9 @@
 
 namespace console\controllers;
 
+use common\models\categoria;
 use common\models\perfil;
+use common\models\requisicao;
 use common\models\User;
 use Yii;
 use yii\console\Controller;
@@ -72,5 +74,53 @@ class SeedController extends Controller
         }
 
         echo "Utilizadores de teste prontos. Password de todos: 12345678\n";
+    }
+
+    // php yii seed/requisicoes (criar primeiro as categorias no back-office)
+    public function actionRequisicoes()
+    {
+        //os pedidos ficam na conta do colaborador de teste
+        $user = User::findOne(['username' => 'colaborador']);
+        if (!$user) {
+            echo "Falta o user colaborador. Corre primeiro: php yii seed/init\n";
+            return;
+        }
+
+        //as categorias sao criadas a mao, aqui so se usa a primeira
+        $categoria = categoria::find()->orderBy('id')->one();
+        if (!$categoria) {
+            echo "Nao ha categorias. Cria uma no back-office primeiro.\n";
+            return;
+        }
+
+        //se ja tem pedidos nao criar outra vez
+        if (requisicao::find()->where(['utilizador_id' => $user->id])->count() > 0) {
+            echo "O colaborador ja tem pedidos, nao foi criado nenhum.\n";
+            return;
+        }
+
+        //destino => [dias ate comecar, dias ate acabar, motivo]
+        $pedidos = [
+            'Porto' => [7, 8, 'Visita a um cliente'],
+            'Coimbra' => [14, 16, 'Formacao'],
+        ];
+
+        foreach ($pedidos as $destino => $dados) {
+            $pedido = new requisicao();
+            $pedido->utilizador_id = $user->id;
+            $pedido->categoria_id = $categoria->id;
+            $pedido->data_inicio = date('Y-m-d', strtotime("+{$dados[0]} days"));
+            $pedido->data_fim = date('Y-m-d', strtotime("+{$dados[1]} days"));
+            $pedido->destino = $destino;
+            $pedido->motivo = $dados[2];
+            $pedido->estado = requisicao::ESTADO_PENDENTE;
+            $pedido->data_pedido = date('Y-m-d H:i:s');
+
+            if ($pedido->save()) {
+                echo "Pedido para $destino criado na categoria {$categoria->nome}\n";
+            } else {
+                echo "Erro no pedido para $destino\n";
+            }
+        }
     }
 }

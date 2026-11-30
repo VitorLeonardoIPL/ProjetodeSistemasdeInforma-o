@@ -2,14 +2,16 @@
 
 namespace backend\controllers;
 
+use common\models\atribuicao;
 use common\models\requisicao;
 use backend\models\RequisicaoSearch;
+use Yii;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\AccessControl;
 
 /**
- * No backoffice as requisicoes so dao para ver (lista e detalhe)
+ * No backoffice as requisicoes nao se criam nem editam, so se veem e aprovam
  */
 class RequisicaoController extends Controller
 {
@@ -21,7 +23,7 @@ class RequisicaoController extends Controller
         return array_merge(
             parent::behaviors(),
             [
-                //so quem tem a permissao verRequisicao e que consegue ver
+                //ver se o user tem permissao antes de entrar em cada action
                 'access' => [
                     'class' => AccessControl::className(),
                     'rules' => [
@@ -29,6 +31,11 @@ class RequisicaoController extends Controller
                             'allow' => true,
                             'actions' => ['index', 'view'],
                             'roles' => ['verRequisicao'],
+                        ],
+                        [
+                            'allow' => true,
+                            'actions' => ['aprovar'],
+                            'roles' => ['aprovarRequisicao'],
                         ],
                     ],
                 ],
@@ -64,6 +71,56 @@ class RequisicaoController extends Controller
         //mostra o detalhe do registo com este id
         return $this->render('view', [
             'model' => $this->findModel($id),
+        ]);
+    }
+
+    //aprovar um pedido pendente e atribuir-lhe uma viatura
+    public function actionAprovar($id)
+    {
+        //ir buscar o pedido
+        $requisicao = $this->findModel($id);
+
+        //so se podem aprovar os pendentes
+        if ($requisicao->estado != requisicao::ESTADO_PENDENTE) {
+            Yii::$app->session->setFlash('error', 'Só se podem aprovar pedidos pendentes.');
+
+            return $this->redirect(['index']);
+        }
+
+        $model = new atribuicao();
+
+        //se veio do form, carregar os dados no modelo
+        if ($this->request->isPost && $model->load($this->request->post())) {
+            //o pedido, quem aprovou e quando nao vem do form
+            $model->requisicao_id = $requisicao->id;
+            $model->aprovada_por = Yii::$app->user->id;
+            $model->data_atribuicao = date('Y-m-d H:i:s');
+
+            //transacao: ou grava a atribuicao e o estado, ou nao grava nada
+            $transacao = Yii::$app->db->beginTransaction();
+            try {
+                //dados validos e gravados na BD, mudar o estado do pedido
+                if ($model->save()) {
+                    $requisicao->estado = requisicao::ESTADO_APROVADA;
+                    $requisicao->save(false, ['estado']);
+                    $transacao->commit();
+
+                    Yii::$app->session->setFlash('success', 'Pedido aprovado e viatura atribuída.');
+
+                    return $this->redirect(['index']);
+                }
+                $transacao->rollBack();
+            } catch (\Throwable $e) {
+                $transacao->rollBack();
+                $model->addError('viatura_id', 'Não foi possível aprovar o pedido.');
+            }
+        }
+
+        //mostrar o form com as viaturas livres
+        return $this->render('aprovar', [
+            'requisicao' => $requisicao,
+            'model' => $model,
+            'viaturas' => $requisicao->listaViaturasLivres(),
         ]);
     }
 
