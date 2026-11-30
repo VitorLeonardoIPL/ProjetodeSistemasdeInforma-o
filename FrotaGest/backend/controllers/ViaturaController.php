@@ -59,7 +59,7 @@ class ViaturaController extends Controller
                 ],
             ]
         );
-    }
+        }
 
     /**
      * Lists all viatura models.
