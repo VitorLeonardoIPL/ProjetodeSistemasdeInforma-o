@@ -23,6 +23,9 @@ return [
     'components' => [
         'request' => [
             'csrfParam' => '_csrf-backend',
+            'parsers' => [
+                'application/json' => 'yii\web\JsonParser',
+            ],
         ],
         'user' => [
             'identityClass' => \common\models\User::class,
@@ -45,14 +48,15 @@ return [
         'errorHandler' => [
             'errorAction' => 'site/error',
         ],
-        /*
+
         'urlManager' => [
             'enablePrettyUrl' => true,
-            'showScriptName' => false,
+            'showScriptName' => true,
             'rules' => [
+                ['class' => 'yii\rest\UrlRule', 'controller' => 'api/viatura'],
             ],
         ],
-        */
+
     ],
     'params' => $params,
 ];
