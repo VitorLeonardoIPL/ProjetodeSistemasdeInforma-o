@@ -16,4 +16,41 @@
     <string name="nav_pendentes">Pedidos pendentes</string>
     <string name="nav_condutores">Condutores disponíveis</string>
     <string name="nav_logout">Terminar sessão</string>
+    <!-- textos do ecrã das requisições -->
+    <string name="filtro_ativas">Ativas</string>
+    <string name="filtro_pendentes">Pendentes</string>
+    <string name="filtro_historico">Histórico</string>
+    <string name="pesquisar">Pesquisar</string>
+    <!-- textos do novo pedido e do detalhe -->
+    <string name="novo_pedido">Novo pedido</string>
+    <string name="hint_data_inicio">Início (dd/mm)</string>
+    <string name="hint_data_fim">Fim (dd/mm)</string>
+    <string name="hint_hora">Hora (hh:mm)</string>
+    <string name="hint_categoria">Categoria (Ligeiro, Comercial, Elétrico)</string>
+    <string name="hint_destino">Destino (cidade ou morada)</string>
+    <string name="hint_motivo">Motivo profissional da deslocação</string>
+    <string name="submeter_pedido">Submeter pedido</string>
+    <string name="lbl_viatura">Viatura atribuída</string>
+    <string name="lbl_quilometros">Quilómetros da viatura</string>
+    <string name="lbl_checklist">Checklist</string>
+    <string name="rececao_por_preencher">Receção: Por preencher</string>
+    <string name="entrega_por_preencher">Entrega: Por preencher</string>
+    <string name="cancelar_pedido">Cancelar pedido</string>
+    <!-- textos da rececao e entrega -->
+    <string name="rececao">Receção</string>
+    <string name="entrega">Entrega</string>
+    <string name="rececao_e_entrega">Receção e entrega</string>
+    <string name="hint_estado_geral">Estado geral (ex.: Bom)</string>
+    <string name="hint_documentos">Documentos a bordo (Sim ou Não)</string>
+    <string name="lbl_fotografias">Fotografias</string>
+    <string name="foto_frente">Frente</string>
+    <string name="foto_tras">Trás</string>
+    <string name="foto_esquerda">Esquerda</string>
+    <string name="foto_direita">Direita</string>
+    <string name="hint_observacoes">Observações</string>
+    <string name="confirmar">Confirmar</string>
+    <!-- login e perfil -->
+    <string name="subtitulo_login">Aplicação para o Colaborador</string>
+    <string name="perfil_nome">Ana Ribeiro</string>
+    <string name="perfil_funcao">Colaborador</string>
 </resources>

@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ecra da rececao e entrega -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    tools:context=".RececaoEntregaActivity">
+
+    <LinearLayout
+        android:id="@+id/layoutCampos"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <!-- separadores, metade para cada botao -->
+        <LinearLayout
+            android:id="@+id/layoutSeparadores"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnRececao"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="0.5"
+                android:text="@string/rececao" />
+
+            <Button
+                android:id="@+id/btnEntrega"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="0.5"
+                android:layout_marginStart="4dp"
+                android:text="@string/entrega" />
+        </LinearLayout>
+
+        <EditText
+            android:id="@+id/etEstadoGeral"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:autofillHints="none"
+            android:hint="@string/hint_estado_geral"
+            android:inputType="text" />
+
+        <EditText
+            android:id="@+id/etDocumentos"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:autofillHints="none"
+            android:hint="@string/hint_documentos"
+            android:inputType="text" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/lbl_fotografias"
+            android:textStyle="bold" />
+
+        <!-- 4 fotografias lado a lado, 25% cada. imagens fixas porque ainda nao demos a camara -->
+        <LinearLayout
+            android:id="@+id/layoutFotos"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/imgFrente"
+                android:layout_width="0dp"
+                android:layout_height="70dp"
+                android:layout_weight="0.25"
+                android:contentDescription="@string/foto_frente"
+                android:scaleType="fitCenter"
+                app:srcCompat="@drawable/logo_carro" />
+
+            <ImageView
+                android:id="@+id/imgTras"
+                android:layout_width="0dp"
+                android:layout_height="70dp"
+                android:layout_weight="0.25"
+                android:contentDescription="@string/foto_tras"
+                android:scaleType="fitCenter"
+                app:srcCompat="@drawable/logo_carro" />
+
+            <ImageView
+                android:id="@+id/imgEsquerda"
+                android:layout_width="0dp"
+                android:layout_height="70dp"
+                android:layout_weight="0.25"
+                android:contentDescription="@string/foto_esquerda"
+                android:scaleType="fitCenter"
+                app:srcCompat="@drawable/logo_carro" />
+
+            <ImageView
+                android:id="@+id/imgDireita"
+                android:layout_width="0dp"
+                android:layout_height="70dp"
+                android:layout_weight="0.25"
+                android:contentDescription="@string/foto_direita"
+                android:scaleType="fitCenter"
+                app:srcCompat="@drawable/logo_carro" />
+        </LinearLayout>
+
+        <!-- nome de cada fotografia por baixo -->
+        <LinearLayout
+            android:id="@+id/layoutNomesFotos"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="0.25"
+                android:gravity="center"
+                android:text="@string/foto_frente" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="0.25"
+                android:gravity="center"
+                android:text="@string/foto_tras" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="0.25"
+                android:gravity="center"
+                android:text="@string/foto_esquerda" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="0.25"
+                android:gravity="center"
+                android:text="@string/foto_direita" />
+        </LinearLayout>
+
+        <EditText
+            android:id="@+id/etObservacoes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:autofillHints="none"
+            android:hint="@string/hint_observacoes"
+            android:inputType="textMultiLine" />
+
+        <Button
+            android:id="@+id/btnConfirmar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:onClick="onClickConfirmar"
+            android:text="@string/confirmar" />
+
+    </LinearLayout>
+
+</LinearLayout>

@@ -6,6 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
+    android:padding="24dp"
     tools:context=".LoginActivity">
 
     <ImageView
@@ -20,11 +21,26 @@
         android:importantForAccessibility="no"
         app:srcCompat="@drawable/logo_login" />
 
+    <!-- frase por baixo do logo, como no mockup -->
+    <TextView
+        android:id="@+id/tvSubtitulo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/subtitulo_login" />
+
     <Space
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />
 
+
+    <!-- titulo por cima de cada campo -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/email"
+        android:textStyle="bold" />
 
     <EditText
         android:id="@+id/etEmail"
@@ -34,6 +50,13 @@
         android:autofillHints="emailAddress"
         android:inputType="textEmailAddress"
         android:text="user@ulo.pt"/>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/password"
+        android:textStyle="bold" />
 
     <EditText
         android:id="@+id/etPassword"
@@ -58,7 +81,8 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:gravity="center"
-        android:text="@string/esqueci_password" />
+        android:text="@string/esqueci_password"
+        android:textColor="@color/colorPrimary" />
 
     <Space
         android:layout_width="match_parent"

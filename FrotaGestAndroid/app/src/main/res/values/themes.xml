@@ -6,4 +6,9 @@
     </style>
 
     <style name="Theme.FrotaGestAndroid" parent="Base.Theme.FrotaGestAndroid" />
+
+    <!-- tema com ActionBar para os ecrãs que têm a seta de voltar (igual ao Books_Login) -->
+    <style name="Theme.FrotaGestAndroid.WithActionBar" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
+        <item name="colorPrimary">@color/colorPrimary</item>
+    </style>
 </resources>

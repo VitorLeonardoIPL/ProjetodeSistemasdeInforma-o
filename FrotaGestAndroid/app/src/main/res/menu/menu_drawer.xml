@@ -1,10 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- opções da barra lateral -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
 
     tools:showIn="navigation_view">
 
-    <group android:id="@+id/grupoConsultas">
+    <!-- checkableBehavior single: só uma opção fica marcada de cada vez -->
+    <group
+        android:id="@+id/grupoConsultas"
+        android:checkableBehavior="single">
+        <item
+            android:id="@+id/navPedidos"
+            android:title="@string/nav_pedidos"
+            android:icon="@drawable/ic_nav_pedidos"/>
+        <item
+            android:id="@+id/navPerfil"
+            android:title="@string/nav_perfil"
+            android:icon="@drawable/ic_nav_perfil"/>
         <item
             android:id="@+id/navViaturas"
             android:title="@string/nav_viaturas"
@@ -20,18 +32,6 @@
             android:id="@+id/navServidor"
             android:title="@string/nav_servidor"
             android:icon="@drawable/ic_nav_servidor"/>
-    </group>
-
-    <!-- Só visível para o coordenador de frota -->
-    <group android:id="@+id/grupoCoordenador">
-        <item
-            android:id="@+id/navPendentes"
-            android:title="@string/nav_pendentes"
-            android:icon="@drawable/ic_nav_pendentes"/>
-        <item
-            android:id="@+id/navCondutores"
-            android:title="@string/nav_condutores"
-            android:icon="@drawable/ic_nav_condutores"/>
     </group>
 
     <group android:id="@+id/grupoSessao">

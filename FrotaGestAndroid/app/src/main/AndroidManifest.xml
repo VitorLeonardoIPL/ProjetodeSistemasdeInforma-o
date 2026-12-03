@@ -25,6 +25,26 @@
         <activity
             android:name=".MenuMainActivity"
             android:exported="false"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize" />
+        <!-- parentActivityName: a seta de voltar regressa ao menu -->
+        <activity
+            android:name=".NovoPedidoActivity"
+            android:exported="false"
+            android:parentActivityName=".MenuMainActivity"
+            android:theme="@style/Theme.FrotaGestAndroid.WithActionBar"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".DetalheRequisicaoActivity"
+            android:exported="false"
+            android:parentActivityName=".MenuMainActivity"
+            android:theme="@style/Theme.FrotaGestAndroid.WithActionBar"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".RececaoEntregaActivity"
+            android:exported="false"
+            android:parentActivityName=".DetalheRequisicaoActivity"
+            android:theme="@style/Theme.FrotaGestAndroid.WithActionBar"
             android:windowSoftInputMode="adjustResize" />
     </application>
 

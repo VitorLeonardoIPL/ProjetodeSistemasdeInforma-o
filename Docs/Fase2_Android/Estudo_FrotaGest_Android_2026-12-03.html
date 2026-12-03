@@ -1,0 +1,2541 @@
+<!DOCTYPE html><html lang="pt-PT"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estudo FrotaGest Android 03/12/2026</title><style>
+body{font-family:Segoe UI,Arial,sans-serif;max-width:1000px;margin:0 auto;padding:20px;line-height:1.5;color:#1b1f27}
+h1,h2{color:#2457D6}h2{border-bottom:2px solid #2457D6;margin-top:40px}
+pre{background:#f4f6fa;border:1px solid #d8dde8;padding:12px;overflow-x:auto;font-size:13px}
+code{font-family:Consolas,monospace;background:#eef1f7}pre code{background:none}
+.f{word-break:break-all;font-weight:bold}table{border-collapse:collapse}td,th{border:1px solid #ccd;padding:6px 10px;text-align:left;vertical-align:top}
+summary{cursor:pointer;color:#2457D6}</style></head><body>
+<h1>FrotaGest Android: manual de estudo</h1>
+<p>Data: 03/12/2026. Base: Books_Login. Ecrãs: <code>Android.docx</code>.</p>
+<p><b>Atenção:</b> o projeto compila, mas os ecrãs <b>ainda não foram testados</b> no emulador nem no telemóvel.</p>
+<p>Como seguir: criar todos os ficheiros pela ordem dos passos e só compilar no fim, porque uns precisam dos outros. Cada caixa de código abre e fecha.</p>
+<p>Este manual parte do FrotaGestAndroid que já tinhas. Não aparecem os ficheiros que não mudaram, como <code>activity_menu_main.xml</code>, <code>nav_header_main.xml</code>, <code>menu_main.xml</code>, <code>colors.xml</code>, os ícones e as imagens.</p>
+<h2>Índice</h2><ul>
+<li><a href="#p1">1. Preparar o projeto</a></li>
+<li><a href="#p2">2. Modelo (os dados)</a></li>
+<li><a href="#p3">3. Singleton e base de dados</a></li>
+<li><a href="#p4">4. Lista de requisições (RecyclerView)</a></li>
+<li><a href="#p5">5. Menu principal</a></li>
+<li><a href="#p6">6. Novo pedido</a></li>
+<li><a href="#p7">7. Detalhe e cancelar</a></li>
+<li><a href="#p8">8. Receção e entrega</a></li>
+<li><a href="#p9">9. Perfil e Login</a></li>
+<li><a href="#p10">10. Manifesto, tema e textos</a></li>
+<li><a href="#erros">Erros e armadilhas</a></li><li><a href="#fora">O que não vem do Books_Login</a></li><li><a href="#falta">O que falta</a></li><li><a href="#cabula">Cábula</a></li></ul>
+<h2 id="p1">1. Preparar o projeto</h2><p>Antes de escrever código, a biblioteca das listas.</p>
+<h3>1.1 build.gradle.kts</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\build.gradle.kts</span><br><b>Onde:</b> Ficheiro que já existia: substituir o conteúdo todo por este. O que é novo é a linha da recyclerview, dentro de <code>dependencies</code>. Depois carregar em <b>Sync Now</b>.</p>
+<details open><summary>Código</summary><pre><code>plugins {
+    alias(libs.plugins.android.application)
+}
+
+android {
+    namespace = &quot;com.example.frotagestandroid&quot;
+    compileSdk {
+        version = release(36) {
+            minorApiLevel = 1
+        }
+    }
+
+//So fazer uma vez e a seguir sync
+    buildFeatures { viewBinding=true }
+
+    defaultConfig {
+        applicationId = &quot;com.example.frotagestandroid&quot;
+        minSdk = 27
+        targetSdk = 36
+        versionCode = 1
+        versionName = &quot;1.0&quot;
+
+        testInstrumentationRunner = &quot;androidx.test.runner.AndroidJUnitRunner&quot;
+    }
+
+    buildTypes {
+        release {
+            optimization {
+                enable = false
+            }
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+}
+
+dependencies {
+    implementation(libs.activity.ktx)
+    implementation(libs.appcompat)
+    implementation(libs.constraintlayout)
+    implementation(libs.material)
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.espresso.core)
+    androidTestImplementation(libs.ext.junit)
+    //biblioteca da RecyclerView (listas), a mesma do Books_Login
+    implementation (&quot;androidx.recyclerview:recyclerview:1.4.0&quot;)
+}</code></pre></details>
+<p><b>Explicação:</b></p><ul><li><code>viewBinding=true</code> gera uma classe por cada layout: <code>activity_login.xml</code> dá <code>ActivityLoginBinding</code>.</li><li>A <code>recyclerview</code> é a biblioteca das listas, a mesma do Books_Login.</li></ul>
+<h2 id="p2">2. Modelo (os dados)</h2><p>Equivale à classe <code>Livro</code>.</p>
+<h3>2.1 Requisicao.java</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\java\com\example\frotagestandroid\modelo\Requisicao.java</span><br><b>Onde:</b> Ficheiro novo: criar e colar tudo.</p>
+<details open><summary>Código</summary><pre><code>package com.example.frotagestandroid.modelo;
+
+//classe modelo: guarda os dados de UMA requisição (um pedido de viatura)
+public class Requisicao {
+
+    //id= número do pedido; idViatura= viatura atribuída (0 quer dizer que ainda não tem)
+    private int id, idViatura;
+    //as datas e horas ficam em texto, tal como vão aparecer no ecrã
+    private String destino, dataInicio, horaInicio, dataFim, horaFim, categoria, motivo, estado;
+
+    //construtor: é chamado quando faço new Requisicao(...) e preenche os atributos
+    public Requisicao(int id, int idViatura, String destino, String dataInicio, String horaInicio,
+                      String dataFim, String horaFim, String categoria, String motivo, String estado) {
+        //o this.id é o atributo da classe, o id sozinho é o que veio por parâmetro
+        this.id = id;
+        this.idViatura = idViatura;
+        this.destino = destino;
+        this.dataInicio = dataInicio;
+        this.horaInicio = horaInicio;
+        this.dataFim = dataFim;
+        this.horaFim = horaFim;
+        this.categoria = categoria;
+        this.motivo = motivo;
+        this.estado = estado;
+    }
+
+    //os atributos são private, por isso fora da classe só se lê com os get e se altera com os set
+
+    public int getId() {
+        return id;
+    }
+
+    //serve para guardar o id que a base de dados devolver
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public int getIdViatura() {
+        return idViatura;
+    }
+
+    public void setIdViatura(int idViatura) {
+        this.idViatura = idViatura;
+    }
+
+    public String getDestino() {
+        return destino;
+    }
+
+    public void setDestino(String destino) {
+        this.destino = destino;
+    }
+
+    public String getDataInicio() {
+        return dataInicio;
+    }
+
+    public void setDataInicio(String dataInicio) {
+        this.dataInicio = dataInicio;
+    }
+
+    public String getHoraInicio() {
+        return horaInicio;
+    }
+
+    public void setHoraInicio(String horaInicio) {
+        this.horaInicio = horaInicio;
+    }
+
+    public String getDataFim() {
+        return dataFim;
+    }
+
+    public void setDataFim(String dataFim) {
+        this.dataFim = dataFim;
+    }
+
+    public String getHoraFim() {
+        return horaFim;
+    }
+
+    public void setHoraFim(String horaFim) {
+        this.horaFim = horaFim;
+    }
+
+    public String getCategoria() {
+        return categoria;
+    }
+
+    public void setCategoria(String categoria) {
+        this.categoria = categoria;
+    }
+
+    public String getMotivo() {
+        return motivo;
+    }
+
+    public void setMotivo(String motivo) {
+        this.motivo = motivo;
+    }
+
+    public String getEstado() {
+        return estado;
+    }
+
+    public void setEstado(String estado) {
+        this.estado = estado;
+    }
+}</code></pre></details>
+<p><b>Explicação:</b></p><ul><li>Atributos <code>private</code>: de fora só se lê com <code>get</code> e se altera com <code>set</code>.</li><li><code>idViatura = 0</code> quer dizer que o pedido ainda não tem viatura.</li></ul>
+<h3>2.2 Viatura.java</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\java\com\example\frotagestandroid\modelo\Viatura.java</span><br><b>Onde:</b> Ficheiro novo: criar e colar tudo.</p>
+<details open><summary>Código</summary><pre><code>package com.example.frotagestandroid.modelo;
+
+//classe modelo: guarda os dados de UMA viatura da frota
+public class Viatura {
+
+    //foto é um int porque é o id de uma imagem da pasta drawable (R.drawable.nome)
+    private int id, foto, km;
+    private String marca, modelo, matricula, categoria;
+
+    //construtor: preenche os atributos quando faço new Viatura(...)
+    public Viatura(int id, int foto, int km, String marca, String modelo, String matricula, String categoria) {
+        this.id = id;
+        this.foto = foto;
+        this.km = km;
+        this.marca = marca;
+        this.modelo = modelo;
+        this.matricula = matricula;
+        this.categoria = categoria;
+    }
+
+    //só tem get porque na app o colaborador não altera as viaturas
+
+    public int getId() {
+        return id;
+    }
+
+    public int getFoto() {
+        return foto;
+    }
+
+    //quilómetros que a viatura tem
+    public int getKm() {
+        return km;
+    }
+
+    public String getMarca() {
+        return marca;
+    }
+
+    public String getModelo() {
+        return modelo;
+    }
+
+    public String getMatricula() {
+        return matricula;
+    }
+
+    public String getCategoria() {
+        return categoria;
+    }
+}</code></pre></details>
+<p><b>Explicação:</b></p><ul><li><code>foto</code> é <code>int</code> porque guarda o id de um drawable (<code>R.drawable.logo_carro</code>).</li></ul>
+<h3>2.3 Checklist.java</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\java\com\example\frotagestandroid\modelo\Checklist.java</span><br><b>Onde:</b> Ficheiro novo: criar e colar tudo.</p>
+<details open><summary>Código</summary><pre><code>package com.example.frotagestandroid.modelo;
+
+//modelo da checklist, cada pedido pode ter 2: a da rececao e a da entrega
+public class Checklist {
+
+    //idRequisicao diz de que pedido é esta checklist
+    private int idRequisicao;
+    //tipo é &quot;Receção&quot; ou &quot;Entrega&quot;
+    private String tipo, estadoGeral, documentos, observacoes;
+
+    public Checklist(int idRequisicao, String tipo, String estadoGeral, String documentos, String observacoes) {
+        this.idRequisicao = idRequisicao;
+        this.tipo = tipo;
+        this.estadoGeral = estadoGeral;
+        this.documentos = documentos;
+        this.observacoes = observacoes;
+    }
+
+    //os set servem para alterar uma checklist ja guardada
+    public int getIdRequisicao() {
+        return idRequisicao;
+    }
+
+    public String getTipo() {
+        return tipo;
+    }
+
+    public String getEstadoGeral() {
+        return estadoGeral;
+    }
+
+    public void setEstadoGeral(String estadoGeral) {
+        this.estadoGeral = estadoGeral;
+    }
+
+    public String getDocumentos() {
+        return documentos;
+    }
+
+    public void setDocumentos(String documentos) {
+        this.documentos = documentos;
+    }
+
+    public String getObservacoes() {
+        return observacoes;
+    }
+
+    public void setObservacoes(String observacoes) {
+        this.observacoes = observacoes;
+    }
+}</code></pre></details>
+<p><b>Explicação:</b></p><ul><li><code>idRequisicao</code> liga a checklist ao pedido. Cada pedido pode ter duas: Receção e Entrega.</li></ul>
+<h2 id="p3">3. Singleton e base de dados</h2><p>Equivalem a <code>SingletonGestorLivros</code> e <code>LivroBDHelper</code>.</p>
+<h3>3.1 SingletonGestorRequisicoes.java</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\java\com\example\frotagestandroid\modelo\SingletonGestorRequisicoes.java</span><br><b>Onde:</b> Ficheiro novo: criar e colar tudo.</p>
+<details open><summary>Código</summary><pre><code>package com.example.frotagestandroid.modelo;
+
+import com.example.frotagestandroid.R;
+
+import java.util.ArrayList;
+
+//Singleton: é o sítio único onde estão guardados os dados da app
+//todos os ecrãs vêm aqui buscar as requisições, assim vêem todos o mesmo
+public class SingletonGestorRequisicoes {
+
+    private ArrayList&lt;Requisicao&gt; requisicoes;
+    private ArrayList&lt;Viatura&gt; viaturas;
+    private ArrayList&lt;Checklist&gt; checklists;
+    private static SingletonGestorRequisicoes instance;
+
+    //Garante uma unica instancia
+    //synchronized: para ser thread safe (conceito de prg assincrona)
+    public static synchronized SingletonGestorRequisicoes getInstance() {
+        //só faço o new da primeira vez, depois devolvo sempre o mesmo objeto
+        if (instance == null)
+            instance = new SingletonGestorRequisicoes();
+        return instance;
+    }
+
+    //Como o construtor é private, não posso fazer o new fora desta classe
+    private SingletonGestorRequisicoes() {
+        gerarViaturas();
+        gerarRequisicoes();
+        gerarChecklists();
+    }
+
+    //checklists de exemplo, para bater certo com o estado dos pedidos
+    private void gerarChecklists() {
+        checklists = new ArrayList&lt;&gt;();
+        //o 1031 esta em curso, so tem a rececao
+        checklists.add(new Checklist(1031, &quot;Receção&quot;, &quot;Bom&quot;, &quot;Sim&quot;, &quot;&quot;));
+        //o 1005 esta concluido, tem as duas
+        checklists.add(new Checklist(1005, &quot;Receção&quot;, &quot;Bom&quot;, &quot;Sim&quot;, &quot;&quot;));
+        checklists.add(new Checklist(1005, &quot;Entrega&quot;, &quot;Bom&quot;, &quot;Sim&quot;, &quot;&quot;));
+    }
+
+    //procura a checklist de um pedido pelo tipo (null se ainda nao foi feita)
+    public Checklist getChecklist(int idRequisicao, String tipo) {
+        for (Checklist c : checklists) {
+            if (c.getIdRequisicao() == idRequisicao &amp;&amp; c.getTipo().equals(tipo))
+                return c;
+        }
+        return null;
+    }
+
+    public void editarChecklist(Checklist c) {
+        //nao vou precisar agora, os set ja alteram o que esta na lista
+    }
+
+    public void adicionarChecklist(Checklist c) {
+        checklists.add(c);
+    }
+
+    //dados de exemplo (ainda não há API), tirados dos mockups
+    private void gerarViaturas() {
+        viaturas = new ArrayList&lt;&gt;();
+        //ordem: id, foto, km, marca, modelo, matricula, categoria
+        viaturas.add(new Viatura(1, R.drawable.logo_carro, 48210, &quot;Renault&quot;, &quot;Clio&quot;, &quot;AA-12-BC&quot;, &quot;Ligeiro&quot;));
+        viaturas.add(new Viatura(2, R.drawable.logo_carro, 31500, &quot;Toyota&quot;, &quot;Corolla&quot;, &quot;EG-23-KL&quot;, &quot;Ligeiro&quot;));
+    }
+
+    //dados de exemplo das requisições
+    private void gerarRequisicoes() {
+        requisicoes = new ArrayList&lt;&gt;();
+        //ordem: id, idViatura, destino, dataInicio, horaInicio, dataFim, horaFim, categoria, motivo, estado
+        requisicoes.add(new Requisicao(1031, 2, &quot;Coimbra&quot;, &quot;06/10&quot;, &quot;09:00&quot;, &quot;07/10&quot;, &quot;18:00&quot;, &quot;Ligeiro&quot;, &quot;Reunião com cliente&quot;, &quot;Em curso&quot;));
+        requisicoes.add(new Requisicao(1042, 1, &quot;Lisboa&quot;, &quot;20/10&quot;, &quot;09:00&quot;, &quot;22/10&quot;, &quot;18:00&quot;, &quot;Ligeiro&quot;, &quot;Visita a cliente&quot;, &quot;Aprovada&quot;));
+        //idViatura a 0 porque o pedido pendente ainda não tem viatura
+        requisicoes.add(new Requisicao(1048, 0, &quot;Porto&quot;, &quot;03/11&quot;, &quot;09:00&quot;, &quot;04/11&quot;, &quot;18:00&quot;, &quot;Ligeiro&quot;, &quot;Formação&quot;, &quot;Pendente&quot;));
+        requisicoes.add(new Requisicao(1019, 0, &quot;Aveiro&quot;, &quot;22/09&quot;, &quot;09:00&quot;, &quot;22/09&quot;, &quot;18:00&quot;, &quot;Ligeiro&quot;, &quot;Entrega de material&quot;, &quot;Recusada&quot;));
+        requisicoes.add(new Requisicao(1005, 1, &quot;Leiria&quot;, &quot;02/09&quot;, &quot;09:00&quot;, &quot;02/09&quot;, &quot;13:00&quot;, &quot;Ligeiro&quot;, &quot;Visita a fornecedor&quot;, &quot;Concluída&quot;));
+    }
+
+    // Em vez de devolver as requisições, envio uma copia
+    // Assim não posso eliminar nem alterar a lista fora desta classe
+    public ArrayList&lt;Requisicao&gt; getRequisicoes() {
+        return new ArrayList&lt;&gt;(requisicoes);
+    }
+
+    //Devolve a requisição com o id recebido (null se não existir)
+    //atenção: o id não é a posição na lista, por isso tenho de percorrer a lista
+    public Requisicao getRequisicao(int id) {
+        for (Requisicao r : requisicoes) {
+            if (r.getId() == id)
+                return r;
+        }
+        return null;
+    }
+
+    //Devolve a viatura com o id recebido (null se não existir)
+    public Viatura getViatura(int id) {
+        for (Viatura v : viaturas) {
+            if (v.getId() == id)
+                return v;
+        }
+        return null;
+    }
+
+    public void adicionarRequisicao(Requisicao r) {
+        //como ainda não uso a base de dados, o número novo é o maior que existe + 1
+        int maior=0;
+        for (Requisicao aux : requisicoes) {
+            if (aux.getId() &gt; maior)
+                maior = aux.getId();
+        }
+        r.setId(maior+1);
+        requisicoes.add(r);
+    }
+
+    public void editarRequisicao(Requisicao r) {
+        //nao vou precisar agora
+    }
+
+    //primeiro procuro a requisição pelo id e só depois a tiro da lista
+    public void removerRequisicao(int id) {
+        Requisicao requisicao = getRequisicao(id);
+        if (requisicao != null)
+            requisicoes.remove(requisicao);
+    }
+}</code></pre></details>
+<p><b>Explicação:</b></p><ul><li>Há uma única instância: o construtor é <code>private</code> e só o <code>getInstance()</code> faz o <code>new</code>.</li><li><code>getRequisicoes()</code> devolve uma cópia, para ninguém mexer na lista original.</li><li><code>getRequisicao(id)</code> percorre a lista: o id não é a posição.</li><li><code>adicionarRequisicao</code> calcula o número novo (maior + 1). Isto não vem do Books.</li></ul>
+<h3>3.2 RequisicaoBDHelper.java</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\java\com\example\frotagestandroid\modelo\RequisicaoBDHelper.java</span><br><b>Onde:</b> Ficheiro novo: criar e colar tudo.</p>
+<details open><summary>Código</summary><pre><code>package com.example.frotagestandroid.modelo;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+
+import androidx.annotation.Nullable;
+
+import java.util.ArrayList;
+
+//classe que trata da base de dados local (SQLite) das requisições
+//por agora ainda não é usada pelo Singleton, tal como no Books_Login
+public class RequisicaoBDHelper extends SQLiteOpenHelper {
+    //nome da bd
+    private static final String BD_NAME=&quot;dbfrota&quot;;
+
+    //nome da tabela
+    private static final String TABLE_NAME=&quot;requisicoes&quot;;
+
+    //nome dos campos (colunas da tabela)
+    private static final String ID=&quot;id&quot;, ID_VIATURA=&quot;idviatura&quot;, DESTINO=&quot;destino&quot;, DATA_INICIO=&quot;datainicio&quot;,
+            HORA_INICIO=&quot;horainicio&quot;, DATA_FIM=&quot;datafim&quot;, HORA_FIM=&quot;horafim&quot;, CATEGORIA=&quot;categoria&quot;,
+            MOTIVO=&quot;motivo&quot;, ESTADO=&quot;estado&quot;;
+
+    //é por este objeto que se mexe na base de dados
+    private final SQLiteDatabase db;
+
+
+    public RequisicaoBDHelper(@Nullable Context context) {
+        //o 1 é a versão da base de dados
+        super(context, BD_NAME, null, 1);
+        //abre a base de dados para ler e escrever
+        db = getWritableDatabase();
+    }
+
+    //só é executado quando a base de dados ainda não existe
+    @Override
+    public void onCreate(SQLiteDatabase db) {
+        //criaçao da tabela requisicoes
+        String criacaoTabela =&quot;CREATE TABLE &quot; +TABLE_NAME + &quot;(&quot;
+                + ID +&quot; Integer Primary key autoincrement, &quot;
+                + ID_VIATURA +&quot; Integer, &quot;
+                + DESTINO +&quot; Text Not Null, &quot;
+                + DATA_INICIO +&quot; Text Not Null, &quot;
+                + HORA_INICIO +&quot; Text Not Null, &quot;
+                + DATA_FIM +&quot; Text Not Null, &quot;
+                + HORA_FIM +&quot; Text Not Null, &quot;
+                + CATEGORIA +&quot; Text Not Null, &quot;
+                + MOTIVO +&quot; Text Not Null, &quot;
+                + ESTADO +&quot; Text Not Null ); &quot;;
+        db.execSQL(criacaoTabela);
+    }
+
+    //é executado quando a versão muda
+    @Override
+    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        //atualizar bd: vou apagar e recriar de novo
+        db.execSQL(&quot;DROP TABLE IF EXISTS &quot; + TABLE_NAME);
+        onCreate(db);
+    }
+
+    //region CRUD da BD local
+
+    public Requisicao adicionarRequisicaoBD(Requisicao r){
+        //o ContentValues junta os pares coluna/valor que vão ser gravados
+        ContentValues content=new ContentValues();
+        //nao coloco o ID pois é autoincrimental
+        content.put(ID_VIATURA, r.getIdViatura());
+        content.put(DESTINO, r.getDestino());
+        content.put(DATA_INICIO, r.getDataInicio());
+        content.put(HORA_INICIO, r.getHoraInicio());
+        content.put(DATA_FIM, r.getDataFim());
+        content.put(HORA_FIM, r.getHoraFim());
+        content.put(CATEGORIA, r.getCategoria());
+        content.put(MOTIVO, r.getMotivo());
+        content.put(ESTADO, r.getEstado());
+        //retorna -1 se nao inseriu e o id caso contrario
+        long id=db.insert(TABLE_NAME, null, content);
+        if(id&gt;-1){
+            r.setId((int)id);
+            return r;
+        }
+        return null;
+    }
+
+    public boolean editarRequisicaoBD(Requisicao r){
+        ContentValues content=new ContentValues();
+        //nao coloco o ID pois é autoincrimental
+        content.put(ID_VIATURA, r.getIdViatura());
+        content.put(DESTINO, r.getDestino());
+        content.put(DATA_INICIO, r.getDataInicio());
+        content.put(HORA_INICIO, r.getHoraInicio());
+        content.put(DATA_FIM, r.getDataFim());
+        content.put(HORA_FIM, r.getHoraFim());
+        content.put(CATEGORIA, r.getCategoria());
+        content.put(MOTIVO, r.getMotivo());
+        content.put(ESTADO, r.getEstado());
+        //retorna o n de linhas atualziadas
+        //o ? é substituido pelo id da requisição
+        int numLinhas=db.update(TABLE_NAME,content,ID + &quot;=?&quot;, new String[]{r.getId()+&quot;&quot;});
+        return numLinhas&gt;0;
+    }
+
+    public boolean removerRequisicaoBD(Requisicao r){
+        //retorna o n de linhas eliminadas
+        int numLinhas=db.delete(TABLE_NAME,ID + &quot;=?&quot;, new String[]{r.getId()+&quot;&quot;});
+        return numLinhas==1;
+    }
+
+    public ArrayList&lt;Requisicao&gt; getAllRequisicoesBD(){
+        ArrayList&lt;Requisicao&gt; requisicoes = new ArrayList&lt;&gt;();
+        //a ordem das colunas aqui é a mesma do construtor da Requisicao
+        Cursor cursor=db.query(TABLE_NAME,new String[]{ID,ID_VIATURA,DESTINO,DATA_INICIO,HORA_INICIO,
+                DATA_FIM,HORA_FIM,CATEGORIA,MOTIVO,ESTADO},null,null,null, null, null);
+
+        //o cursor percorre o resultado linha a linha
+        if(cursor.moveToFirst()){
+            do{
+                Requisicao auxRequisicao=new Requisicao(cursor.getInt(0),cursor.getInt(1),cursor.getString(2),
+                        cursor.getString(3),cursor.getString(4),cursor.getString(5),cursor.getString(6),
+                        cursor.getString(7),cursor.getString(8),cursor.getString(9));
+                requisicoes.add(auxRequisicao);
+            }while(cursor.moveToNext());
+        }
+        //fecho o cursor fora do if, para fechar mesmo quando a tabela está vazia
+        cursor.close();
+        return requisicoes;
+    }
+    //endregion
+}</code></pre></details>
+<p><b>Explicação:</b></p><ul><li><b>Ainda não é usada por ninguém</b>, tal como no Books: os dados perdem-se ao fechar a app.</li><li><code>onCreate</code> cria a tabela, <code>onUpgrade</code> apaga e volta a criar quando a versão muda.</li><li>A ordem das colunas no <code>query</code> tem de ser a mesma do construtor da <code>Requisicao</code>.</li></ul>
+<h2 id="p4">4. Lista de requisições (RecyclerView)</h2><p>Equivale à lista de livros da Ficha 5.</p>
+<h3>4.1 item_lista_requisicao.xml</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\res\layout\item_lista_requisicao.xml</span><br><b>Onde:</b> Ficheiro novo: criar e colar tudo.</p>
+<details open><summary>Código</summary><pre><code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;!-- uma linha da lista: é repetida para cada requisição --&gt;
+&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;
+    android:layout_width=&quot;match_parent&quot;
+    android:layout_height=&quot;wrap_content&quot;
+    android:layout_margin=&quot;8dp&quot;
+    android:background=&quot;@color/white&quot;
+    android:orientation=&quot;vertical&quot;
+    android:padding=&quot;16dp&quot;&gt;
+
+    &lt;!-- 1ª linha: 70% para o número e destino, 30% para o estado --&gt;
+    &lt;LinearLayout
+        android:id=&quot;@+id/layoutTitulo&quot;
+        android:layout_width=&quot;match_parent&quot;
+        android:layout_height=&quot;wrap_content&quot;
+        android:orientation=&quot;horizontal&quot;
+        android:weightSum=&quot;1&quot;&gt;
+
+        &lt;TextView
+            android:id=&quot;@+id/tvNumero&quot;
+            android:layout_width=&quot;0dp&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:layout_weight=&quot;0.7&quot;
+            android:textColor=&quot;@color/black&quot;
+            android:textSize=&quot;18sp&quot;
+            android:textStyle=&quot;bold&quot; /&gt;
+
+        &lt;TextView
+            android:id=&quot;@+id/tvEstado&quot;
+            android:layout_width=&quot;0dp&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:layout_weight=&quot;0.3&quot;
+            android:gravity=&quot;end&quot;
+            android:textColor=&quot;@color/colorPrimary&quot;
+            android:textStyle=&quot;bold&quot; /&gt;
+
+    &lt;/LinearLayout&gt;
+
+    &lt;!-- 2ª linha: datas e viatura (ou categoria) --&gt;
+    &lt;TextView
+        android:id=&quot;@+id/tvInfo&quot;
+        android:layout_width=&quot;match_parent&quot;
+        android:layout_height=&quot;wrap_content&quot;
+        android:layout_marginTop=&quot;4dp&quot;
+        android:textColor=&quot;@color/black&quot; /&gt;
+
+&lt;/LinearLayout&gt;</code></pre></details>
+<p><b>Explicação:</b></p><ul><li>É o desenho de <b>uma</b> linha. Os pesos 0.7 e 0.3 dividem a largura.</li></ul>
+<h3>4.2 ListaRecyclerAdaptador.java</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\java\com\example\frotagestandroid\adaptadores\ListaRecyclerAdaptador.java</span><br><b>Onde:</b> Ficheiro novo: criar e colar tudo.</p>
+<details open><summary>Código</summary><pre><code>package com.example.frotagestandroid.adaptadores;
+
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.frotagestandroid.databinding.ItemListaRequisicaoBinding;
+import com.example.frotagestandroid.modelo.Requisicao;
+import com.example.frotagestandroid.modelo.SingletonGestorRequisicoes;
+import com.example.frotagestandroid.modelo.Viatura;
+
+import java.util.ArrayList;
+
+//o adaptador faz a ligação entre a lista de requisições (dados) e a RecyclerView (ecrã)
+public class ListaRecyclerAdaptador extends RecyclerView.Adapter&lt;ListaRecyclerAdaptador.ItemViewHolder&gt; {
+
+    private ArrayList&lt;Requisicao&gt; requisicoes;
+
+    // quem quiser receber a informaçao do clique num item da recycler tem de implementar o metodo declarado na interface -&gt; onRequisicaoClick
+    //o adaptador só avisa que houve um clique, quem decide o que fazer é o Fragmento
+    public interface OnRequisicaoClickListener{
+        void onRequisicaoClick(Requisicao r);
+    }
+
+    //listener que vai ser informado quando se clica numa requisição
+    private OnRequisicaoClickListener listener;
+
+    //o construtor recebe a lista e o listener, vêm os dois do fragmento
+    public ListaRecyclerAdaptador(ArrayList&lt;Requisicao&gt; requisicoes, OnRequisicaoClickListener listener) {
+        this.requisicoes = requisicoes;
+        this.listener = listener;
+    }
+
+    //cria visualmente uma linha (item_lista_requisicao.xml), sempre que é necessario
+    @NonNull
+    @Override
+    public ItemViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        ItemListaRequisicaoBinding binding= ItemListaRequisicaoBinding.inflate(LayoutInflater.from(parent.getContext()),parent,false);
+        return new ItemViewHolder(binding);
+    }
+
+    //coloca os dados na linha que está na posição recebida
+    @Override
+    public void onBindViewHolder(@NonNull ItemViewHolder holder, int position) {
+        Requisicao r=requisicoes.get(position);
+        holder.bind(r, listener);
+    }
+
+    //diz à RecyclerView quantas linhas tem de desenhar
+    @Override
+    public int getItemCount() {
+        return requisicoes.size();
+    }
+
+    //troca a lista que está a ser mostrada (usado nos filtros e na pesquisa)
+    public void atualizarLista(ArrayList&lt;Requisicao&gt; requisicoes){
+        this.requisicoes=requisicoes;
+        //avisa que os dados mudaram para voltar a desenhar
+        notifyDataSetChanged();
+    }
+
+    //Classe interna =&gt; ViewHolder
+    //guarda os componentes de uma linha para serem reutilizados no scroll
+    static class ItemViewHolder extends RecyclerView.ViewHolder {
+
+        private final ItemListaRequisicaoBinding binding;
+
+        //construtor: é chamado pelo onCreateViewHolder
+        public ItemViewHolder(ItemListaRequisicaoBinding binding) {
+            super(binding.getRoot());
+            this.binding=binding;
+        }
+
+        //carrega os dados de uma requisição no layout da linha
+        public void bind(Requisicao r, OnRequisicaoClickListener listener) {
+            //ex: #1042 · Lisboa
+            binding.tvNumero.setText(&quot;#&quot;+r.getId()+&quot; · &quot;+r.getDestino());
+            binding.tvEstado.setText(r.getEstado());
+
+            //1º vou ao Singleton buscar a viatura desta requisição
+            Viatura viatura= SingletonGestorRequisicoes.getInstance().getViatura(r.getIdViatura());
+            //2º se ainda não tiver viatura (null) mostro só a categoria pedida
+            String info=r.getCategoria();
+            if(viatura!=null)
+                info=viatura.getMarca()+&quot; &quot;+viatura.getModelo()+&quot; &quot;+viatura.getMatricula();
+            //3º junto as datas com a informação
+            binding.tvInfo.setText(r.getDataInicio()+&quot; → &quot;+r.getDataFim()+&quot; · &quot;+info);
+
+            //quando se clica na linha, chama o onRequisicaoClick() com a requisição selecionada
+            binding.getRoot().setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    listener.onRequisicaoClick(r);
+                }
+            });
+        }
+    }
+}</code></pre></details>
+<p><b>Explicação:</b></p><ul><li><code>onCreateViewHolder</code> cria a linha, <code>onBindViewHolder</code> enche-a, <code>getItemCount</code> diz quantas são.</li><li>A interface do clique está dentro do adaptador: ele avisa, o fragmento decide.</li></ul>
+<h3>4.3 fragment_lista_requisicoes.xml</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\res\layout\fragment_lista_requisicoes.xml</span><br><b>Onde:</b> Ficheiro novo: criar e colar tudo.</p>
+<details open><summary>Código</summary><pre><code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;!-- ecrã &quot;As minhas requisições&quot;: filtros em cima, lista por baixo e botão + --&gt;
+&lt;!-- o FrameLayout deixa o botão + ficar por cima da lista --&gt;
+&lt;FrameLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;
+    xmlns:app=&quot;http://schemas.android.com/apk/res-auto&quot;
+    xmlns:tools=&quot;http://schemas.android.com/tools&quot;
+    android:layout_width=&quot;match_parent&quot;
+    android:layout_height=&quot;match_parent&quot;
+    tools:context=&quot;.ListaRequisicoesFragment&quot;&gt;
+
+    &lt;LinearLayout
+        android:layout_width=&quot;match_parent&quot;
+        android:layout_height=&quot;match_parent&quot;
+        android:orientation=&quot;vertical&quot;&gt;
+
+        &lt;!-- os 3 botões dividem a largura em partes iguais (peso 1 cada um) --&gt;
+        &lt;LinearLayout
+            android:id=&quot;@+id/layoutFiltros&quot;
+            android:layout_width=&quot;match_parent&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:orientation=&quot;horizontal&quot;
+            android:padding=&quot;8dp&quot;&gt;
+
+            &lt;Button
+                android:id=&quot;@+id/btnAtivas&quot;
+                android:layout_width=&quot;0dp&quot;
+                android:layout_height=&quot;wrap_content&quot;
+                android:layout_weight=&quot;1&quot;
+                android:text=&quot;@string/filtro_ativas&quot; /&gt;
+
+            &lt;Button
+                android:id=&quot;@+id/btnPendentes&quot;
+                android:layout_width=&quot;0dp&quot;
+                android:layout_height=&quot;wrap_content&quot;
+                android:layout_weight=&quot;1&quot;
+                android:layout_marginStart=&quot;4dp&quot;
+                android:text=&quot;@string/filtro_pendentes&quot; /&gt;
+
+            &lt;Button
+                android:id=&quot;@+id/btnHistorico&quot;
+                android:layout_width=&quot;0dp&quot;
+                android:layout_height=&quot;wrap_content&quot;
+                android:layout_weight=&quot;1&quot;
+                android:layout_marginStart=&quot;4dp&quot;
+                android:text=&quot;@string/filtro_historico&quot; /&gt;
+
+        &lt;/LinearLayout&gt;
+
+        &lt;!-- a lista ocupa o resto do ecrã --&gt;
+        &lt;androidx.recyclerview.widget.RecyclerView
+            android:id=&quot;@+id/rvRequisicoes&quot;
+            android:layout_width=&quot;match_parent&quot;
+            android:layout_height=&quot;match_parent&quot; /&gt;
+
+    &lt;/LinearLayout&gt;
+
+    &lt;!-- botão para criar um novo pedido --&gt;
+    &lt;com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id=&quot;@+id/fabLista&quot;
+        android:layout_width=&quot;wrap_content&quot;
+        android:layout_height=&quot;wrap_content&quot;
+        android:layout_gravity=&quot;bottom|end&quot;
+        android:layout_margin=&quot;16dp&quot;
+        android:backgroundTint=&quot;@color/colorPrimary&quot;
+        android:contentDescription=&quot;@string/novo_pedido&quot;
+        android:focusable=&quot;true&quot;
+        android:src=&quot;@drawable/ic_action_adicionar&quot;
+        app:tint=&quot;@color/white&quot; /&gt;
+
+&lt;/FrameLayout&gt;</code></pre></details>
+<p><b>Explicação:</b></p><ul><li>O <code>FrameLayout</code> deixa o botão + por cima da lista.</li></ul>
+<h3>4.4 menu_pesquisa.xml</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\res\menu\menu_pesquisa.xml</span><br><b>Onde:</b> Ficheiro novo: criar e colar tudo.</p>
+<details open><summary>Código</summary><pre><code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;!-- lupa de pesquisa que aparece na toolbar quando a lista está aberta --&gt;
+&lt;menu xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;
+    xmlns:app=&quot;http://schemas.android.com/apk/res-auto&quot;&gt;
+    &lt;item
+        android:id=&quot;@+id/itemPesquisa&quot;
+        android:icon=&quot;@drawable/ic_action_pesquisar&quot;
+        android:title=&quot;@string/pesquisar&quot;
+        app:showAsAction=&quot;always&quot;
+        app:actionViewClass=&quot;android.widget.SearchView&quot;/&gt;
+&lt;/menu&gt;</code></pre></details>
+<p><b>Explicação:</b></p><ul><li>A lupa que aparece na toolbar (<code>SearchView</code>). O ícone <code>ic_action_pesquisar</code> copia-se do Books_Login (todas as pastas <code>drawable-</code>).</li></ul>
+<h3>4.5 ListaRequisicoesFragment.java</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\java\com\example\frotagestandroid\ListaRequisicoesFragment.java</span><br><b>Onde:</b> Ficheiro novo: criar e colar tudo.</p>
+<details open><summary>Código</summary><pre><code>package com.example.frotagestandroid;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.os.Bundle;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+
+import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.SearchView;
+import android.widget.Toast;
+
+import com.example.frotagestandroid.adaptadores.ListaRecyclerAdaptador;
+import com.example.frotagestandroid.databinding.FragmentListaRequisicoesBinding;
+import com.example.frotagestandroid.modelo.Requisicao;
+import com.example.frotagestandroid.modelo.SingletonGestorRequisicoes;
+
+import java.util.ArrayList;
+
+//ecrã &quot;As minhas requisições&quot;
+public class ListaRequisicoesFragment extends Fragment {
+
+    //servem para saber de que ecrã se está a voltar
+    private static final int CRIAR = 10, DETALHE = 20;
+
+    //class binding gerada pelo layout fragment_lista_requisicoes
+    private FragmentListaRequisicoesBinding binding;
+
+    private ArrayList&lt;Requisicao&gt; requisicoes;
+
+    private ListaRecyclerAdaptador adaptador;
+    private ListaRecyclerAdaptador.OnRequisicaoClickListener listener;
+
+    private SearchView searchView;
+
+    //guardam o botão de filtro escolhido e o texto escrito na pesquisa
+    private String filtro=&quot;Ativas&quot;;
+    private String textoPesquisa=&quot;&quot;;
+
+    public ListaRequisicoesFragment() {
+        // Required empty public constructor
+    }
+
+    @Override
+    public View onCreateView(LayoutInflater inflater, ViewGroup container,
+                             Bundle savedInstanceState) {
+
+        binding= FragmentListaRequisicoesBinding.inflate(inflater,container,false);
+        //Apresentar a pesquisa na ActionBar
+        setHasOptionsMenu(true);
+        configurarRecyclerView();
+
+        //cada botão muda o filtro e volta a mostrar a lista
+        binding.btnAtivas.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                filtro=&quot;Ativas&quot;;
+                filtrarRequisicoes();
+            }
+        });
+        binding.btnPendentes.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                filtro=&quot;Pendentes&quot;;
+                filtrarRequisicoes();
+            }
+        });
+        binding.btnHistorico.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                filtro=&quot;Historico&quot;;
+                filtrarRequisicoes();
+            }
+        });
+
+        //botão + que abre o ecrã do novo pedido
+        binding.fabLista.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent intent=new Intent(requireActivity(), NovoPedidoActivity.class);
+                startActivityForResult(intent,CRIAR);
+            }
+        });
+
+        //mostra logo as ativas quando o ecrã abre
+        filtrarRequisicoes();
+        //num fragmento não há setContentView, devolve-se a raiz do layout
+        return binding.getRoot();
+    }
+
+    private void configurarRecyclerView() {
+        //1º obter a lista de requisições =&gt; SingletonGestorRequisicoes
+        requisicoes= SingletonGestorRequisicoes.getInstance().getRequisicoes();
+
+        //o click num item da lista vai abrir o pedido
+        listener=new ListaRecyclerAdaptador.OnRequisicaoClickListener(){
+
+            @Override
+            public void onRequisicaoClick(Requisicao r) {
+                //envio o id do pedido clicado para o ecrã de detalhe
+                Intent intent=new Intent(requireActivity(), DetalheRequisicaoActivity.class);
+                intent.putExtra(&quot;IDREQUISICAO&quot;, r.getId());
+                startActivityForResult(intent,DETALHE);
+            }
+        };
+
+        //2º inicializar o adaptador =&gt; envio a lista e o listener no construtor
+        adaptador=new ListaRecyclerAdaptador(requisicoes,listener);
+
+        //3º Definir a forma como são apresentadas: em lista usa-se o LinearLayoutManager
+        binding.rvRequisicoes.setLayoutManager(new LinearLayoutManager(requireContext()));
+
+        //4º associar o adaptador á recyclerView
+        binding.rvRequisicoes.setAdapter(adaptador);
+    }
+
+    //cria uma lista temporaria só com as requisições do filtro e da pesquisa
+    //Obs: nao alterar o modelo que está no Singleton
+    private void filtrarRequisicoes() {
+        ArrayList&lt;Requisicao&gt; tempRequisicoes=new ArrayList&lt;&gt;();
+        for(Requisicao r:SingletonGestorRequisicoes.getInstance().getRequisicoes()){
+            //o destino tem de conter o texto pesquisado
+            if(r.getDestino().toLowerCase().contains(textoPesquisa.toLowerCase())){
+                if(filtro.equals(&quot;Pendentes&quot;)){
+                    if(r.getEstado().equals(&quot;Pendente&quot;))
+                        tempRequisicoes.add(r);
+                }else if(filtro.equals(&quot;Historico&quot;)){
+                    if(r.getEstado().equals(&quot;Concluída&quot;) || r.getEstado().equals(&quot;Recusada&quot;))
+                        tempRequisicoes.add(r);
+                }else{
+                    //ativas: todas menos as que já foram concluidas (como no mockup)
+                    if(!r.getEstado().equals(&quot;Concluída&quot;))
+                        tempRequisicoes.add(r);
+                }
+            }
+        }
+        adaptador.atualizarLista(tempRequisicoes);
+    }
+
+    //volta aqui quando se fecha o novo pedido ou o detalhe
+    //RESULT_OK quer dizer que houve alterações (é definido no setResult())
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        if(requestCode==CRIAR || requestCode==DETALHE){
+            if(resultCode== Activity.RESULT_OK){
+                //volto a filtrar para a lista mostrar os dados atualizados
+                filtrarRequisicoes();
+                Toast.makeText(getContext(), &quot;pedido atualizado com sucesso&quot;, Toast.LENGTH_SHORT).show();
+            }
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
+        super.onCreateOptionsMenu(menu, inflater);
+        //coloca a lupa (menu_pesquisa.xml) na toolbar
+        inflater.inflate(R.menu.menu_pesquisa,menu);
+        MenuItem itemPesquisa= menu.findItem(R.id.itemPesquisa);
+        searchView= (SearchView) itemPesquisa.getActionView();
+        searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
+            @Override
+            public boolean onQueryTextChange(String newText) {
+                //sempre que ha alteraçoes no texto do SearchView executa este metodo
+                textoPesquisa=newText;
+                filtrarRequisicoes();
+                return true;
+            }
+
+            @Override
+            public boolean onQueryTextSubmit(String query) {
+                //É chamado quando o user submete a pesquisa
+                return false;
+            }
+        });
+    }
+}</code></pre></details>
+<p><b>Explicação:</b></p><ul><li>Ordem na <code>configurarRecyclerView</code>: lista, listener e adaptador, <code>LayoutManager</code>, <code>setAdapter</code>.</li><li><code>filtrarRequisicoes</code> junta o filtro dos botões com o texto da pesquisa numa lista temporária.</li><li>Dentro do ciclo: primeiro vê se o destino tem o texto pesquisado, depois o <code>if</code> do filtro decide se entra na lista.</li><li><code>startActivityForResult</code> abre o ecrã; o <code>onActivityResult</code> atualiza a lista se vier <code>RESULT_OK</code>.</li></ul>
+<h3>4.6 ic_action_adicionar.xml</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\res\drawable-anydpi\ic_action_adicionar.xml</span><br><b>Onde:</b> Copiar do Books_Login, junto com os <code>.png</code> das pastas <code>drawable-mdpi</code> a <code>drawable-xxhdpi</code>.</p>
+<details open><summary>Código</summary><pre><code>&lt;!--
+  ~ Copyright (C) 2026 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  --&gt;
+&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;
+    android:width=&quot;24dp&quot;
+    android:height=&quot;24dp&quot;
+    android:viewportWidth=&quot;960&quot;
+    android:viewportHeight=&quot;960&quot;
+    android:tint=&quot;#333333&quot;
+    android:alpha=&quot;0.6&quot;&gt;
+  &lt;path
+      android:fillColor=&quot;@android:color/white&quot;
+      android:pathData=&quot;M440,520L200,520L200,440L440,440L440,200L520,200L520,440L760,440L760,520L520,520L520,760L440,760L440,520Z&quot;/&gt;
+&lt;/vector&gt;</code></pre></details>
+<p><b>Explicação:</b></p><ul><li>É o ícone do botão +.</li></ul>
+<h2 id="p5">5. Menu principal</h2><p>Equivale ao <code>MenuMainActivity</code> do Books.</p>
+<h3>5.1 menu_drawer.xml</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\res\menu\menu_drawer.xml</span><br><b>Onde:</b> Ficheiro que já existia: substituir o conteúdo todo por este.</p>
+<details open><summary>Código</summary><pre><code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;!-- opções da barra lateral --&gt;
+&lt;menu xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;
+    xmlns:tools=&quot;http://schemas.android.com/tools&quot;
+
+    tools:showIn=&quot;navigation_view&quot;&gt;
+
+    &lt;!-- checkableBehavior single: só uma opção fica marcada de cada vez --&gt;
+    &lt;group
+        android:id=&quot;@+id/grupoConsultas&quot;
+        android:checkableBehavior=&quot;single&quot;&gt;
+        &lt;item
+            android:id=&quot;@+id/navPedidos&quot;
+            android:title=&quot;@string/nav_pedidos&quot;
+            android:icon=&quot;@drawable/ic_nav_pedidos&quot;/&gt;
+        &lt;item
+            android:id=&quot;@+id/navPerfil&quot;
+            android:title=&quot;@string/nav_perfil&quot;
+            android:icon=&quot;@drawable/ic_nav_perfil&quot;/&gt;
+        &lt;item
+            android:id=&quot;@+id/navViaturas&quot;
+            android:title=&quot;@string/nav_viaturas&quot;
+            android:icon=&quot;@drawable/ic_nav_viaturas&quot;/&gt;
+        &lt;item
+            android:id=&quot;@+id/navHistorico&quot;
+            android:title=&quot;@string/nav_historico&quot;
+            android:icon=&quot;@drawable/ic_nav_historico&quot;/&gt;
+    &lt;/group&gt;
+
+    &lt;group android:id=&quot;@+id/grupoAplicacao&quot;&gt;
+        &lt;item
+            android:id=&quot;@+id/navServidor&quot;
+            android:title=&quot;@string/nav_servidor&quot;
+            android:icon=&quot;@drawable/ic_nav_servidor&quot;/&gt;
+    &lt;/group&gt;
+
+    &lt;group android:id=&quot;@+id/grupoSessao&quot;&gt;
+        &lt;item
+            android:id=&quot;@+id/navLogout&quot;
+            android:title=&quot;@string/nav_logout&quot;
+            android:icon=&quot;@drawable/ic_nav_logout&quot;/&gt;
+    &lt;/group&gt;
+&lt;/menu&gt;</code></pre></details>
+<p><b>Explicação:</b></p><ul><li>São as opções da barra lateral. Viaturas, Histórico e Configuração ainda não abrem nada.</li></ul>
+<h3>5.2 MenuMainActivity.java</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\java\com\example\frotagestandroid\MenuMainActivity.java</span><br><b>Onde:</b> Ficheiro que já existia: substituir o conteúdo todo por este.</p>
+<details open><summary>Código</summary><pre><code>package com.example.frotagestandroid;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.view.MenuItem;
+import android.view.View;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.ActionBarDrawerToggle;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+import androidx.core.view.GravityCompat;
+import androidx.fragment.app.Fragment;
+
+import com.example.frotagestandroid.databinding.ActivityMenuMainBinding;
+import com.example.frotagestandroid.databinding.NavHeaderMainBinding;
+import com.google.android.material.navigation.NavigationBarView;
+import com.google.android.material.navigation.NavigationView;
+
+//ecrã principal: tem a toolbar, a barra lateral e o espaço onde entram os fragmentos
+public class MenuMainActivity extends AppCompatActivity {
+
+    //class binding gerada pelo layout activity_menu_main
+    private ActivityMenuMainBinding binding;
+    private String email;
+
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        //1º inicializar o ViewBinding
+        binding=ActivityMenuMainBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+        //2º preparar a toolbar e o email no cabeçalho do menu
+        carregarToolbar();
+        carregarCabecalho();
+
+        //3º ficar à escuta dos cliques na barra lateral
+        binding.navigationView.setNavigationItemSelectedListener(new NavigationView.OnNavigationItemSelectedListener() {
+            @Override
+            public boolean onNavigationItemSelected(MenuItem menuItem) {
+                return selecionarItemMenu(menuItem);
+            }
+        });
+
+        //cliques na barra de baixo, é parecido com o da barra lateral
+        binding.bottomNavigation.setOnItemSelectedListener(new NavigationBarView.OnItemSelectedListener() {
+            @Override
+            public boolean onNavigationItemSelected(@NonNull MenuItem menuItem) {
+                return selecionarItemBarra(menuItem);
+            }
+        });
+
+        //4º abrir logo a lista de requisições
+        carregarFragmentoInicial();
+    }
+
+    //quando a activity abre ainda não houve cliques no menu, por isso forço a 1ª opção
+    private void carregarFragmentoInicial() {
+        carregarFragmento(new ListaRequisicoesFragment());
+        //selecionar o item do menu
+        binding.navigationView.setCheckedItem(R.id.navPedidos);
+        //e na barra de baixo, senao ficava marcada a Viagem que é a 1ª
+        binding.bottomNavigation.getMenu().findItem(R.id.navPedidos).setChecked(true);
+        //mudar o titulo da toolbar
+        MenuItem item=binding.navigationView.getMenu().findItem(R.id.navPedidos);
+        binding.toolbar.setTitle(item.getTitle());
+    }
+
+    //vê qual foi o item clicado pelo id dele
+    private boolean selecionarItemMenu(MenuItem menuItem) {
+        int id = menuItem.getItemId();
+        if (id == R.id.navPedidos) {
+            binding.toolbar.setTitle(menuItem.getTitle());
+            carregarFragmento(new ListaRequisicoesFragment());
+            //marcar o mesmo na barra de baixo
+            binding.bottomNavigation.getMenu().findItem(R.id.navPedidos).setChecked(true);
+        } else if (id == R.id.navPerfil) {
+            binding.toolbar.setTitle(menuItem.getTitle());
+            carregarFragmento(new PerfilFragment());
+            binding.bottomNavigation.getMenu().findItem(R.id.navPerfil).setChecked(true);
+        } else if (id == R.id.navLogout) {
+            terminarSessao();
+        }
+        //Viaturas, Histórico e Configuração do servidor ainda não têm ecrã
+        menuItem.setChecked(true);
+        binding.drawerLayout.closeDrawer(GravityCompat.START);
+        return true;
+    }
+
+    //vê qual foi o item clicado na barra de baixo
+    //devolver true marca o item, false deixa marcado o que estava
+    private boolean selecionarItemBarra(MenuItem menuItem) {
+        int id = menuItem.getItemId();
+        if (id == R.id.navPedidos) {
+            binding.toolbar.setTitle(menuItem.getTitle());
+            carregarFragmento(new ListaRequisicoesFragment());
+        } else if (id == R.id.navPerfil) {
+            binding.toolbar.setTitle(menuItem.getTitle());
+            carregarFragmento(new PerfilFragment());
+        } else {
+            //a Viagem ainda nao tem ecra
+            Toast.makeText(this, &quot;Ainda não disponível&quot;, Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        //marcar o mesmo na barra lateral
+        binding.navigationView.setCheckedItem(id);
+        return true;
+    }
+
+    //volta ao login e fecha este ecrã para não se poder voltar atrás
+    private void terminarSessao() {
+        Intent intent=new Intent(this, LoginActivity.class);
+        startActivity(intent);
+        finish();
+    }
+
+    //para preencher com o email
+    private void carregarCabecalho() {
+        View headerView;
+        // 1  - obter o email do intent (foi enviado pela LoginActivity com a chave &quot;EMAIL&quot;)
+        email = getIntent().getStringExtra(&quot;EMAIL&quot;);
+        //2 - se recebeu email armazena/escreve no Shared
+        SharedPreferences shared=getSharedPreferences(&quot;PREFERENCIAS&quot;, Context.MODE_PRIVATE);
+        if(email!=null){
+            SharedPreferences.Editor editor= shared.edit();
+            editor.putString(&quot;EMAIL&quot;,email);
+            editor.apply();
+        } else { //se nao recebeu email vai verificar se existe algum armazenado anteriormente
+            email=shared.getString(&quot;EMAIL&quot;,&quot;Sem email&quot;);
+        }
+        //3 - Apresenta na TextView do cabeçalho
+        if (binding.navigationView.getHeaderCount() &gt; 0) {
+            headerView = binding.navigationView.getHeaderView(0);
+            NavHeaderMainBinding headerBinding = NavHeaderMainBinding.bind(headerView);
+            headerBinding.tvEmail.setText(email);
+        }
+    }
+
+    private void carregarToolbar() {
+        setSupportActionBar(binding.toolbar);
+        //o toggle é o botão das 3 riscas que abre a barra lateral
+        ActionBarDrawerToggle drawerToggle = new ActionBarDrawerToggle(this, binding.drawerLayout, binding.toolbar, R.string.menu_abrir, R.string.menu_fechar);
+        binding.drawerLayout.addDrawerListener(drawerToggle);
+        drawerToggle.syncState();
+        drawerToggle.getDrawerArrowDrawable().setColor(ContextCompat.getColor(this, android.R.color.white));
+    }
+
+    //getSupportFragmentManager : metodo responsavel por gerir os fragmentos
+    //vai colocar no FrameLayout (id=fragmentContainer) o fragmento recebido por parametro
+    private void carregarFragmento(Fragment fragment) {
+        getSupportFragmentManager()
+                .beginTransaction()
+                .setReorderingAllowed(true)
+                .replace(R.id.fragmentContainer, fragment)
+                .commit();
+    }
+}</code></pre></details>
+<p><b>Explicação:</b></p><ul><li><code>carregarFragmentoInicial</code> força a primeira opção.</li><li><code>selecionarItemMenu</code> vê o id clicado e troca o fragmento.</li><li><code>selecionarItemBarra</code> faz o mesmo na barra de baixo. O <code>setOnItemSelectedListener</code> <b>não vem do Books_Login</b>. A Viagem ainda não tem ecrã.</li><li><code>carregarCabecalho</code> lê o <code>EMAIL</code> do Intent; se não vier, vai ao <code>SharedPreferences</code>.</li></ul>
+<h2 id="p6">6. Novo pedido</h2><p>Equivale a criar um livro.</p>
+<h3>6.1 activity_novo_pedido.xml</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\res\layout\activity_novo_pedido.xml</span><br><b>Onde:</b> Ficheiro novo: criar e colar tudo.</p>
+<details open><summary>Código</summary><pre><code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;!-- ecrã Novo pedido --&gt;
+&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;
+    xmlns:tools=&quot;http://schemas.android.com/tools&quot;
+    android:id=&quot;@+id/main&quot;
+    android:layout_width=&quot;match_parent&quot;
+    android:layout_height=&quot;match_parent&quot;
+    android:orientation=&quot;vertical&quot;
+    tools:context=&quot;.NovoPedidoActivity&quot;&gt;
+
+    &lt;!-- layout interior só para dar margem, porque o main recebe o padding das barras --&gt;
+    &lt;LinearLayout
+        android:id=&quot;@+id/layoutCampos&quot;
+        android:layout_width=&quot;match_parent&quot;
+        android:layout_height=&quot;match_parent&quot;
+        android:orientation=&quot;vertical&quot;
+        android:padding=&quot;16dp&quot;&gt;
+
+        &lt;!-- início: 60% data, 40% hora --&gt;
+        &lt;LinearLayout
+            android:id=&quot;@+id/layoutInicio&quot;
+            android:layout_width=&quot;match_parent&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:orientation=&quot;horizontal&quot;
+            android:weightSum=&quot;1&quot;&gt;
+
+            &lt;EditText
+                android:id=&quot;@+id/etDataInicio&quot;
+                android:layout_width=&quot;0dp&quot;
+                android:layout_height=&quot;wrap_content&quot;
+                android:layout_weight=&quot;0.6&quot;
+                android:autofillHints=&quot;none&quot;
+                android:hint=&quot;@string/hint_data_inicio&quot;
+                android:inputType=&quot;date&quot; /&gt;
+
+            &lt;EditText
+                android:id=&quot;@+id/etHoraInicio&quot;
+                android:layout_width=&quot;0dp&quot;
+                android:layout_height=&quot;wrap_content&quot;
+                android:layout_weight=&quot;0.4&quot;
+                android:autofillHints=&quot;none&quot;
+                android:hint=&quot;@string/hint_hora&quot;
+                android:inputType=&quot;time&quot; /&gt;
+        &lt;/LinearLayout&gt;
+
+        &lt;!-- fim: igual ao início --&gt;
+        &lt;LinearLayout
+            android:id=&quot;@+id/layoutFim&quot;
+            android:layout_width=&quot;match_parent&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:orientation=&quot;horizontal&quot;
+            android:weightSum=&quot;1&quot;&gt;
+
+            &lt;EditText
+                android:id=&quot;@+id/etDataFim&quot;
+                android:layout_width=&quot;0dp&quot;
+                android:layout_height=&quot;wrap_content&quot;
+                android:layout_weight=&quot;0.6&quot;
+                android:autofillHints=&quot;none&quot;
+                android:hint=&quot;@string/hint_data_fim&quot;
+                android:inputType=&quot;date&quot; /&gt;
+
+            &lt;EditText
+                android:id=&quot;@+id/etHoraFim&quot;
+                android:layout_width=&quot;0dp&quot;
+                android:layout_height=&quot;wrap_content&quot;
+                android:layout_weight=&quot;0.4&quot;
+                android:autofillHints=&quot;none&quot;
+                android:hint=&quot;@string/hint_hora&quot;
+                android:inputType=&quot;time&quot; /&gt;
+        &lt;/LinearLayout&gt;
+
+        &lt;EditText
+            android:id=&quot;@+id/etCategoria&quot;
+            android:layout_width=&quot;match_parent&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:autofillHints=&quot;none&quot;
+            android:hint=&quot;@string/hint_categoria&quot;
+            android:inputType=&quot;text&quot; /&gt;
+
+        &lt;EditText
+            android:id=&quot;@+id/etDestino&quot;
+            android:layout_width=&quot;match_parent&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:autofillHints=&quot;none&quot;
+            android:hint=&quot;@string/hint_destino&quot;
+            android:inputType=&quot;text&quot; /&gt;
+
+        &lt;EditText
+            android:id=&quot;@+id/etMotivo&quot;
+            android:layout_width=&quot;match_parent&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:autofillHints=&quot;none&quot;
+            android:hint=&quot;@string/hint_motivo&quot;
+            android:inputType=&quot;textMultiLine&quot; /&gt;
+
+        &lt;Button
+            android:id=&quot;@+id/btnSubmeter&quot;
+            android:layout_width=&quot;match_parent&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:layout_marginTop=&quot;16dp&quot;
+            android:onClick=&quot;onClickSubmeter&quot;
+            android:text=&quot;@string/submeter_pedido&quot; /&gt;
+
+    &lt;/LinearLayout&gt;
+
+&lt;/LinearLayout&gt;</code></pre></details>
+<p><b>Explicação:</b></p><ul><li>O <code>main</code> recebe o padding das barras, por isso a margem está no layout interior.</li></ul>
+<h3>6.2 NovoPedidoActivity.java</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\java\com\example\frotagestandroid\NovoPedidoActivity.java</span><br><b>Onde:</b> Ficheiro novo: criar e colar tudo.</p>
+<details open><summary>Código</summary><pre><code>package com.example.frotagestandroid;
+
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Toast;
+
+import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import com.example.frotagestandroid.databinding.ActivityNovoPedidoBinding;
+import com.example.frotagestandroid.modelo.Requisicao;
+import com.example.frotagestandroid.modelo.SingletonGestorRequisicoes;
+
+//ecrã &quot;Novo pedido&quot;: o colaborador preenche os dados e submete
+public class NovoPedidoActivity extends AppCompatActivity {
+
+    //class binding gerada pelo layout activity_novo_pedido
+    private ActivityNovoPedidoBinding binding;
+
+    //guardam o que foi escrito nas EditText
+    private String dataInicio, horaInicio, dataFim, horaFim, categoria, destino, motivo;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+
+        //1º inicializar o ViewBinding (substitui setContentView(R.layout.activity_novo_pedido))
+        binding=ActivityNovoPedidoBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+
+        //afasta o conteudo das barras do sistema
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -&gt; {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            return insets;
+        });
+
+        //2º título da ActionBar
+        setTitle(&quot;Novo pedido&quot;);
+
+        //3º botão up (seta para voltar)
+        if(getSupportActionBar()!=null)
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+    }
+
+    //chamado pelo android:onClick do botão Submeter
+    public void onClickSubmeter(View view) {
+        if(isPedidoValido()){
+            //id 0 porque quem dá o número é o Singleton, idViatura 0 porque ainda não há viatura
+            Requisicao requisicao=new Requisicao(0, 0, destino, dataInicio, horaInicio, dataFim, horaFim,
+                    categoria, motivo, &quot;Pendente&quot;);
+            SingletonGestorRequisicoes.getInstance().adicionarRequisicao(requisicao);
+            //marco que houve alterações para a lista se atualizar quando voltar
+            setResult(RESULT_OK);
+            finish();
+        } else {
+            Toast.makeText(this, &quot;Dados incorrectos&quot;, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    //metodo para validar os campos do pedido
+    private boolean isPedidoValido(){
+        //1º vou buscar o texto de cada EditText através do binding
+        dataInicio=binding.etDataInicio.getText().toString();
+        horaInicio=binding.etHoraInicio.getText().toString();
+        dataFim=binding.etDataFim.getText().toString();
+        horaFim=binding.etHoraFim.getText().toString();
+        categoria=binding.etCategoria.getText().toString().trim();
+        destino=binding.etDestino.getText().toString().trim();
+        motivo=binding.etMotivo.getText().toString().trim();
+
+        //2º as datas (dd/mm) e as horas (hh:mm) têm sempre 5 caracteres
+        if(dataInicio.length()!=5 || horaInicio.length()!=5 || dataFim.length()!=5 || horaFim.length()!=5)
+            return false;
+
+        //3º só aceito as 3 categorias que existem
+        String aux=categoria.toLowerCase();
+        if(!aux.equals(&quot;ligeiro&quot;) &amp;&amp; !aux.equals(&quot;comercial&quot;) &amp;&amp; !aux.equals(&quot;elétrico&quot;)){
+            binding.etCategoria.setError(&quot;Ligeiro, Comercial ou Elétrico&quot;);
+            return false;
+        }
+
+        if(destino.length()&lt;3)
+            return false;
+
+        //4º o motivo é obrigatório
+        if(motivo.isEmpty()){
+            binding.etMotivo.setError(&quot;Indique o motivo para continuar&quot;);
+            return false;
+        }
+        return true;
+    }
+
+    //quando se clica na seta up, fecha esta atividade e volta à anterior
+    @Override
+    public boolean onSupportNavigateUp() {
+        finish();
+        return true;
+    }
+}</code></pre></details>
+<p><b>Explicação:</b></p><ul><li><code>isPedidoValido</code> é como o <code>islivroValido</code>.</li><li><code>setResult(RESULT_OK)</code> + <code>finish()</code> volta à lista e avisa que houve alterações.</li></ul>
+<h2 id="p7">7. Detalhe e cancelar</h2><p>Equivale aos detalhes e ao remover livro.</p>
+<h3>7.1 activity_detalhe_requisicao.xml</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\res\layout\activity_detalhe_requisicao.xml</span><br><b>Onde:</b> Ficheiro novo: criar e colar tudo.</p>
+<details open><summary>Código</summary><pre><code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;!-- ecrã de detalhe: viatura, quilómetros, checklist e cancelar --&gt;
+&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;
+    xmlns:app=&quot;http://schemas.android.com/apk/res-auto&quot;
+    xmlns:tools=&quot;http://schemas.android.com/tools&quot;
+    android:id=&quot;@+id/main&quot;
+    android:layout_width=&quot;match_parent&quot;
+    android:layout_height=&quot;match_parent&quot;
+    android:orientation=&quot;vertical&quot;
+    tools:context=&quot;.DetalheRequisicaoActivity&quot;&gt;
+
+    &lt;LinearLayout
+        android:id=&quot;@+id/layoutConteudo&quot;
+        android:layout_width=&quot;match_parent&quot;
+        android:layout_height=&quot;match_parent&quot;
+        android:orientation=&quot;vertical&quot;
+        android:padding=&quot;16dp&quot;&gt;
+
+        &lt;TextView
+            android:id=&quot;@+id/tvEstado&quot;
+            android:layout_width=&quot;match_parent&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:gravity=&quot;end&quot;
+            android:textColor=&quot;@color/colorPrimary&quot;
+            android:textStyle=&quot;bold&quot; /&gt;
+
+        &lt;TextView
+            android:layout_width=&quot;wrap_content&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:text=&quot;@string/lbl_viatura&quot;
+            android:textStyle=&quot;bold&quot; /&gt;
+
+        &lt;!-- 30% para a fotografia, 70% para os dados da viatura --&gt;
+        &lt;LinearLayout
+            android:id=&quot;@+id/layoutViatura&quot;
+            android:layout_width=&quot;match_parent&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:orientation=&quot;horizontal&quot;
+            android:weightSum=&quot;1&quot;&gt;
+
+            &lt;ImageView
+                android:id=&quot;@+id/imgViatura&quot;
+                android:layout_width=&quot;0dp&quot;
+                android:layout_height=&quot;90dp&quot;
+                android:layout_weight=&quot;0.3&quot;
+                android:contentDescription=&quot;@null&quot;
+                android:scaleType=&quot;fitCenter&quot;
+                app:srcCompat=&quot;@drawable/logo_carro&quot; /&gt;
+
+            &lt;LinearLayout
+                android:id=&quot;@+id/layoutDadosViatura&quot;
+                android:layout_width=&quot;0dp&quot;
+                android:layout_height=&quot;wrap_content&quot;
+                android:layout_weight=&quot;0.7&quot;
+                android:layout_marginStart=&quot;16dp&quot;
+                android:orientation=&quot;vertical&quot;&gt;
+
+                &lt;TextView
+                    android:id=&quot;@+id/tvViatura&quot;
+                    android:layout_width=&quot;wrap_content&quot;
+                    android:layout_height=&quot;wrap_content&quot;
+                    android:textSize=&quot;18sp&quot;
+                    android:textStyle=&quot;bold&quot; /&gt;
+
+                &lt;TextView
+                    android:id=&quot;@+id/tvMatricula&quot;
+                    android:layout_width=&quot;wrap_content&quot;
+                    android:layout_height=&quot;wrap_content&quot; /&gt;
+            &lt;/LinearLayout&gt;
+        &lt;/LinearLayout&gt;
+
+        &lt;TextView
+            android:id=&quot;@+id/tvLevantamento&quot;
+            android:layout_width=&quot;wrap_content&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:layout_marginTop=&quot;8dp&quot; /&gt;
+
+        &lt;TextView
+            android:id=&quot;@+id/tvEntrega&quot;
+            android:layout_width=&quot;wrap_content&quot;
+            android:layout_height=&quot;wrap_content&quot; /&gt;
+
+        &lt;TextView
+            android:id=&quot;@+id/tvDestino&quot;
+            android:layout_width=&quot;wrap_content&quot;
+            android:layout_height=&quot;wrap_content&quot; /&gt;
+
+        &lt;TextView
+            android:id=&quot;@+id/tvMotivo&quot;
+            android:layout_width=&quot;wrap_content&quot;
+            android:layout_height=&quot;wrap_content&quot; /&gt;
+
+        &lt;TextView
+            android:layout_width=&quot;wrap_content&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:layout_marginTop=&quot;24dp&quot;
+            android:text=&quot;@string/lbl_quilometros&quot;
+            android:textStyle=&quot;bold&quot; /&gt;
+
+        &lt;TextView
+            android:id=&quot;@+id/tvKm&quot;
+            android:layout_width=&quot;wrap_content&quot;
+            android:layout_height=&quot;wrap_content&quot; /&gt;
+
+        &lt;!-- checklist: o texto muda para Preenchida no java --&gt;
+        &lt;TextView
+            android:layout_width=&quot;wrap_content&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:layout_marginTop=&quot;24dp&quot;
+            android:text=&quot;@string/lbl_checklist&quot;
+            android:textStyle=&quot;bold&quot; /&gt;
+
+        &lt;TextView
+            android:id=&quot;@+id/tvRececao&quot;
+            android:layout_width=&quot;wrap_content&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:text=&quot;@string/rececao_por_preencher&quot; /&gt;
+
+        &lt;TextView
+            android:id=&quot;@+id/tvChecklistEntrega&quot;
+            android:layout_width=&quot;wrap_content&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:text=&quot;@string/entrega_por_preencher&quot; /&gt;
+
+        &lt;Button
+            android:id=&quot;@+id/btnChecklist&quot;
+            android:layout_width=&quot;match_parent&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:layout_marginTop=&quot;24dp&quot;
+            android:onClick=&quot;onClickChecklist&quot;
+            android:text=&quot;@string/rececao_e_entrega&quot; /&gt;
+
+        &lt;Button
+            android:id=&quot;@+id/btnCancelar&quot;
+            android:layout_width=&quot;match_parent&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:layout_marginTop=&quot;24dp&quot;
+            android:onClick=&quot;onClickCancelar&quot;
+            android:text=&quot;@string/cancelar_pedido&quot; /&gt;
+
+    &lt;/LinearLayout&gt;
+
+&lt;/LinearLayout&gt;</code></pre></details>
+<p><b>Explicação:</b></p><ul><li>Fotografia 0.3 e dados 0.7.</li></ul>
+<h3>7.2 DetalheRequisicaoActivity.java</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\java\com\example\frotagestandroid\DetalheRequisicaoActivity.java</span><br><b>Onde:</b> Ficheiro novo: criar e colar tudo.</p>
+<details open><summary>Código</summary><pre><code>package com.example.frotagestandroid;
+
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Toast;
+
+import androidx.activity.EdgeToEdge;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import com.example.frotagestandroid.databinding.ActivityDetalheRequisicaoBinding;
+import com.example.frotagestandroid.modelo.Requisicao;
+import com.example.frotagestandroid.modelo.SingletonGestorRequisicoes;
+import com.example.frotagestandroid.modelo.Viatura;
+
+//ecrã de detalhe de uma requisição
+public class DetalheRequisicaoActivity extends AppCompatActivity {
+
+    //para saber que estou a voltar do ecra da checklist
+    private static final int CHECKLIST = 30;
+
+    //class binding gerada pelo layout activity_detalhe_requisicao
+    private ActivityDetalheRequisicaoBinding binding;
+
+    private Requisicao requisicao;
+    private Viatura viatura;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+
+        //1º inicializar o ViewBinding
+        binding=ActivityDetalheRequisicaoBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+
+        //afasta o conteudo das barras do sistema
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -&gt; {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            return insets;
+        });
+
+        //2º receber do intent o IDREQUISICAO que a lista enviou (se não vier nada, fica 0)
+        int id=getIntent().getIntExtra(&quot;IDREQUISICAO&quot;, 0);
+
+        //3º obter a requisição ao Singleton e mostrar no layout
+        requisicao= SingletonGestorRequisicoes.getInstance().getRequisicao(id);
+        if(requisicao!=null){
+            ApresentarRequisicao();
+        }else{
+            //se não existir não há nada para mostrar
+            finish();
+        }
+
+        //4º botão up (seta para voltar)
+        if(getSupportActionBar()!=null)
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+    }
+
+    //usa o atributo requisicao para preencher o ecrã
+    private void ApresentarRequisicao() {
+        setTitle(&quot;Pedido #&quot;+requisicao.getId());
+        binding.tvEstado.setText(requisicao.getEstado());
+
+        //1º procurar a viatura atribuida (null quando o pedido não tem viatura)
+        viatura=SingletonGestorRequisicoes.getInstance().getViatura(requisicao.getIdViatura());
+        if(viatura!=null){
+            binding.imgViatura.setImageResource(viatura.getFoto());
+            binding.tvViatura.setText(viatura.getMarca()+&quot; &quot;+viatura.getModelo());
+            binding.tvMatricula.setText(viatura.getMatricula()+&quot; · &quot;+viatura.getCategoria());
+            //o +&quot;&quot; transforma o int em texto
+            binding.tvKm.setText(viatura.getKm()+&quot; km&quot;);
+        }else{
+            binding.tvViatura.setText(&quot;Sem viatura atribuída&quot;);
+            binding.tvMatricula.setText(requisicao.getCategoria());
+            binding.tvKm.setText(&quot;—&quot;);
+        }
+
+        //2º dados do pedido
+        binding.tvLevantamento.setText(&quot;Levantamento: &quot;+requisicao.getDataInicio()+&quot; · &quot;+requisicao.getHoraInicio());
+        binding.tvEntrega.setText(&quot;Entrega: &quot;+requisicao.getDataFim()+&quot; · &quot;+requisicao.getHoraFim());
+        binding.tvDestino.setText(&quot;Destino: &quot;+requisicao.getDestino());
+        binding.tvMotivo.setText(&quot;Motivo: &quot;+requisicao.getMotivo());
+
+        //3º ver quais as checklists que ja estao feitas
+        if(SingletonGestorRequisicoes.getInstance().getChecklist(requisicao.getId(), &quot;Receção&quot;)!=null)
+            binding.tvRececao.setText(&quot;Receção: Preenchida&quot;);
+        if(SingletonGestorRequisicoes.getInstance().getChecklist(requisicao.getId(), &quot;Entrega&quot;)!=null)
+            binding.tvChecklistEntrega.setText(&quot;Entrega: Preenchida&quot;);
+    }
+
+    //chamado pelo android:onClick do botao Rececao e entrega
+    public void onClickChecklist(View view) {
+        //so ha checklist se ja houver viatura e o pedido nao for pendente ou recusado
+        if(viatura==null || requisicao.getEstado().equals(&quot;Pendente&quot;) || requisicao.getEstado().equals(&quot;Recusada&quot;)){
+            Toast.makeText(this, &quot;Este pedido não tem receção nem entrega&quot;, Toast.LENGTH_SHORT).show();
+        }else{
+            Intent intent=new Intent(this, RececaoEntregaActivity.class);
+            intent.putExtra(&quot;IDREQUISICAO&quot;, requisicao.getId());
+            startActivityForResult(intent, CHECKLIST);
+        }
+    }
+
+    //volta aqui quando se fecha o ecra da checklist
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        if(requestCode==CHECKLIST &amp;&amp; resultCode==RESULT_OK){
+            //atualizo este ecra
+            ApresentarRequisicao();
+            //e passo o OK para a lista tambem se atualizar
+            setResult(RESULT_OK);
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    //chamado pelo android:onClick do botão Cancelar pedido
+    public void onClickCancelar(View view) {
+        //so se pode cancelar um pedido pendente
+        if(requisicao.getEstado().equals(&quot;Pendente&quot;)){
+            confirmarCancelamento();
+        }else{
+            Toast.makeText(this, &quot;Só pode cancelar pedidos pendentes&quot;, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void confirmarCancelamento() {
+        //pergunta primeiro se quer mesmo cancelar
+        AlertDialog.Builder builder=new AlertDialog.Builder(this);
+        builder.setTitle(&quot;Cancelar pedido&quot;);
+        builder.setMessage(&quot;Tens a certeza que quer cancelar este pedido?&quot;);
+        builder.setPositiveButton(&quot;Sim&quot;, new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                SingletonGestorRequisicoes.getInstance().removerRequisicao(requisicao.getId());
+                //marco como tendo havido alteraçoes para ser tratado no onActivityResult
+                setResult(RESULT_OK);
+                finish();
+            }
+        });
+        builder.setNegativeButton(&quot;Nao&quot;, new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                //se clicar no Não, nao acontece nada
+            }
+        });
+        builder.show();
+    }
+
+    //quando se clica na seta up, fecha esta atividade e volta à anterior
+    @Override
+    public boolean onSupportNavigateUp() {
+        finish();
+        return true;
+    }
+}</code></pre></details>
+<p><b>Explicação:</b></p><ul><li>Recebe <code>IDREQUISICAO</code>, a mesma chave que a lista envia.</li><li>Os botões estão sempre visíveis; fora de tempo mostram um <code>Toast</code>.</li><li><code>onClickCancelar</code> só vê se o pedido está Pendente; o diálogo está em <code>confirmarCancelamento</code>.</li><li>O <code>AlertDialog</code> pede confirmação antes de apagar.</li></ul>
+<h2 id="p8">8. Receção e entrega</h2><p>A checklist da viatura.</p>
+<h3>8.1 activity_rececao_entrega.xml</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\res\layout\activity_rececao_entrega.xml</span><br><b>Onde:</b> Ficheiro novo: criar e colar tudo.</p>
+<details open><summary>Código</summary><pre><code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;!-- ecra da rececao e entrega --&gt;
+&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;
+    xmlns:app=&quot;http://schemas.android.com/apk/res-auto&quot;
+    xmlns:tools=&quot;http://schemas.android.com/tools&quot;
+    android:id=&quot;@+id/main&quot;
+    android:layout_width=&quot;match_parent&quot;
+    android:layout_height=&quot;match_parent&quot;
+    android:orientation=&quot;vertical&quot;
+    tools:context=&quot;.RececaoEntregaActivity&quot;&gt;
+
+    &lt;LinearLayout
+        android:id=&quot;@+id/layoutCampos&quot;
+        android:layout_width=&quot;match_parent&quot;
+        android:layout_height=&quot;match_parent&quot;
+        android:orientation=&quot;vertical&quot;
+        android:padding=&quot;16dp&quot;&gt;
+
+        &lt;!-- separadores, metade para cada botao --&gt;
+        &lt;LinearLayout
+            android:id=&quot;@+id/layoutSeparadores&quot;
+            android:layout_width=&quot;match_parent&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:orientation=&quot;horizontal&quot;&gt;
+
+            &lt;Button
+                android:id=&quot;@+id/btnRececao&quot;
+                android:layout_width=&quot;0dp&quot;
+                android:layout_height=&quot;wrap_content&quot;
+                android:layout_weight=&quot;0.5&quot;
+                android:text=&quot;@string/rececao&quot; /&gt;
+
+            &lt;Button
+                android:id=&quot;@+id/btnEntrega&quot;
+                android:layout_width=&quot;0dp&quot;
+                android:layout_height=&quot;wrap_content&quot;
+                android:layout_weight=&quot;0.5&quot;
+                android:layout_marginStart=&quot;4dp&quot;
+                android:text=&quot;@string/entrega&quot; /&gt;
+        &lt;/LinearLayout&gt;
+
+        &lt;EditText
+            android:id=&quot;@+id/etEstadoGeral&quot;
+            android:layout_width=&quot;match_parent&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:autofillHints=&quot;none&quot;
+            android:hint=&quot;@string/hint_estado_geral&quot;
+            android:inputType=&quot;text&quot; /&gt;
+
+        &lt;EditText
+            android:id=&quot;@+id/etDocumentos&quot;
+            android:layout_width=&quot;match_parent&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:autofillHints=&quot;none&quot;
+            android:hint=&quot;@string/hint_documentos&quot;
+            android:inputType=&quot;text&quot; /&gt;
+
+        &lt;TextView
+            android:layout_width=&quot;wrap_content&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:layout_marginTop=&quot;16dp&quot;
+            android:text=&quot;@string/lbl_fotografias&quot;
+            android:textStyle=&quot;bold&quot; /&gt;
+
+        &lt;!-- 4 fotografias lado a lado, 25% cada. imagens fixas porque ainda nao demos a camara --&gt;
+        &lt;LinearLayout
+            android:id=&quot;@+id/layoutFotos&quot;
+            android:layout_width=&quot;match_parent&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:orientation=&quot;horizontal&quot;&gt;
+
+            &lt;ImageView
+                android:id=&quot;@+id/imgFrente&quot;
+                android:layout_width=&quot;0dp&quot;
+                android:layout_height=&quot;70dp&quot;
+                android:layout_weight=&quot;0.25&quot;
+                android:contentDescription=&quot;@string/foto_frente&quot;
+                android:scaleType=&quot;fitCenter&quot;
+                app:srcCompat=&quot;@drawable/logo_carro&quot; /&gt;
+
+            &lt;ImageView
+                android:id=&quot;@+id/imgTras&quot;
+                android:layout_width=&quot;0dp&quot;
+                android:layout_height=&quot;70dp&quot;
+                android:layout_weight=&quot;0.25&quot;
+                android:contentDescription=&quot;@string/foto_tras&quot;
+                android:scaleType=&quot;fitCenter&quot;
+                app:srcCompat=&quot;@drawable/logo_carro&quot; /&gt;
+
+            &lt;ImageView
+                android:id=&quot;@+id/imgEsquerda&quot;
+                android:layout_width=&quot;0dp&quot;
+                android:layout_height=&quot;70dp&quot;
+                android:layout_weight=&quot;0.25&quot;
+                android:contentDescription=&quot;@string/foto_esquerda&quot;
+                android:scaleType=&quot;fitCenter&quot;
+                app:srcCompat=&quot;@drawable/logo_carro&quot; /&gt;
+
+            &lt;ImageView
+                android:id=&quot;@+id/imgDireita&quot;
+                android:layout_width=&quot;0dp&quot;
+                android:layout_height=&quot;70dp&quot;
+                android:layout_weight=&quot;0.25&quot;
+                android:contentDescription=&quot;@string/foto_direita&quot;
+                android:scaleType=&quot;fitCenter&quot;
+                app:srcCompat=&quot;@drawable/logo_carro&quot; /&gt;
+        &lt;/LinearLayout&gt;
+
+        &lt;!-- nome de cada fotografia por baixo --&gt;
+        &lt;LinearLayout
+            android:id=&quot;@+id/layoutNomesFotos&quot;
+            android:layout_width=&quot;match_parent&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:orientation=&quot;horizontal&quot;&gt;
+
+            &lt;TextView
+                android:layout_width=&quot;0dp&quot;
+                android:layout_height=&quot;wrap_content&quot;
+                android:layout_weight=&quot;0.25&quot;
+                android:gravity=&quot;center&quot;
+                android:text=&quot;@string/foto_frente&quot; /&gt;
+
+            &lt;TextView
+                android:layout_width=&quot;0dp&quot;
+                android:layout_height=&quot;wrap_content&quot;
+                android:layout_weight=&quot;0.25&quot;
+                android:gravity=&quot;center&quot;
+                android:text=&quot;@string/foto_tras&quot; /&gt;
+
+            &lt;TextView
+                android:layout_width=&quot;0dp&quot;
+                android:layout_height=&quot;wrap_content&quot;
+                android:layout_weight=&quot;0.25&quot;
+                android:gravity=&quot;center&quot;
+                android:text=&quot;@string/foto_esquerda&quot; /&gt;
+
+            &lt;TextView
+                android:layout_width=&quot;0dp&quot;
+                android:layout_height=&quot;wrap_content&quot;
+                android:layout_weight=&quot;0.25&quot;
+                android:gravity=&quot;center&quot;
+                android:text=&quot;@string/foto_direita&quot; /&gt;
+        &lt;/LinearLayout&gt;
+
+        &lt;EditText
+            android:id=&quot;@+id/etObservacoes&quot;
+            android:layout_width=&quot;match_parent&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:layout_marginTop=&quot;16dp&quot;
+            android:autofillHints=&quot;none&quot;
+            android:hint=&quot;@string/hint_observacoes&quot;
+            android:inputType=&quot;textMultiLine&quot; /&gt;
+
+        &lt;Button
+            android:id=&quot;@+id/btnConfirmar&quot;
+            android:layout_width=&quot;match_parent&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:layout_marginTop=&quot;16dp&quot;
+            android:onClick=&quot;onClickConfirmar&quot;
+            android:text=&quot;@string/confirmar&quot; /&gt;
+
+    &lt;/LinearLayout&gt;
+
+&lt;/LinearLayout&gt;</code></pre></details>
+<p><b>Explicação:</b></p><ul><li>4 <code>ImageView</code> com peso 0.25. São imagens fixas porque a câmara ainda não foi dada.</li></ul>
+<h3>8.2 RececaoEntregaActivity.java</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\java\com\example\frotagestandroid\RececaoEntregaActivity.java</span><br><b>Onde:</b> Ficheiro novo: criar e colar tudo.</p>
+<details open><summary>Código</summary><pre><code>package com.example.frotagestandroid;
+
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Toast;
+
+import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import com.example.frotagestandroid.databinding.ActivityRececaoEntregaBinding;
+import com.example.frotagestandroid.modelo.Checklist;
+import com.example.frotagestandroid.modelo.Requisicao;
+import com.example.frotagestandroid.modelo.SingletonGestorRequisicoes;
+
+//ecra da rececao e entrega da viatura
+public class RececaoEntregaActivity extends AppCompatActivity {
+
+    //class binding gerada pelo layout activity_rececao_entrega
+    private ActivityRececaoEntregaBinding binding;
+
+    private Requisicao requisicao;
+    //separador escolhido, &quot;Receção&quot; ou &quot;Entrega&quot;
+    private String tipo;
+    //o que o user escreveu
+    private String estadoGeral, documentos, observacoes;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+
+        //1º inicializar o ViewBinding
+        binding=ActivityRececaoEntregaBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+
+        //para o conteudo nao ficar por baixo das barras do telemovel
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -&gt; {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            return insets;
+        });
+
+        //2º receber o id do pedido que o detalhe enviou
+        int id=getIntent().getIntExtra(&quot;IDREQUISICAO&quot;, 0);
+        //3º ir buscar o pedido ao Singleton
+        requisicao= SingletonGestorRequisicoes.getInstance().getRequisicao(id);
+        if(requisicao!=null){
+            //4º se o pedido esta aprovado começa na rececao, senao na entrega
+            if(requisicao.getEstado().equals(&quot;Aprovada&quot;))
+                tipo=&quot;Receção&quot;;
+            else
+                tipo=&quot;Entrega&quot;;
+            ApresentarChecklist();
+        }else{
+            finish();
+        }
+
+        //botoes que trocam de separador
+        binding.btnRececao.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                tipo=&quot;Receção&quot;;
+                ApresentarChecklist();
+            }
+        });
+        binding.btnEntrega.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                tipo=&quot;Entrega&quot;;
+                ApresentarChecklist();
+            }
+        });
+
+        //seta para voltar
+        if(getSupportActionBar()!=null)
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+    }
+
+    //mostra o separador escolhido
+    private void ApresentarChecklist() {
+        setTitle(tipo+&quot; da viatura&quot;);
+
+        //ver se esta checklist ja foi preenchida (null = ainda nao)
+        Checklist checklist=SingletonGestorRequisicoes.getInstance().getChecklist(requisicao.getId(), tipo);
+        if(checklist!=null){
+            binding.etEstadoGeral.setText(checklist.getEstadoGeral());
+            binding.etDocumentos.setText(checklist.getDocumentos());
+            binding.etObservacoes.setText(checklist.getObservacoes());
+        }else{
+            //limpar os campos ao trocar de separador
+            binding.etEstadoGeral.setText(&quot;&quot;);
+            binding.etDocumentos.setText(&quot;&quot;);
+            binding.etObservacoes.setText(&quot;&quot;);
+        }
+    }
+
+    //chamado pelo android:onClick do botao Confirmar
+    public void onClickConfirmar(View view) {
+        if(isChecklistValida()){
+            guardarChecklist();
+        }else{
+            Toast.makeText(this, &quot;Dados incorrectos&quot;, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void guardarChecklist() {
+        Checklist checklist=SingletonGestorRequisicoes.getInstance().getChecklist(requisicao.getId(), tipo);
+        if(checklist!=null){
+            //ja existe, so altero o que o user escreveu
+            checklist.setEstadoGeral(estadoGeral);
+            checklist.setDocumentos(documentos);
+            checklist.setObservacoes(observacoes);
+            SingletonGestorRequisicoes.getInstance().editarChecklist(checklist);
+            setResult(RESULT_OK);
+            finish();
+        }
+        //checklist nova: rececao so num pedido Aprovado e entrega so num Em curso
+        else if(tipo.equals(&quot;Receção&quot;) &amp;&amp; requisicao.getEstado().equals(&quot;Aprovada&quot;)){
+            adicionarNovaChecklist(&quot;Em curso&quot;);
+        }
+        else if(tipo.equals(&quot;Entrega&quot;) &amp;&amp; requisicao.getEstado().equals(&quot;Em curso&quot;)){
+            adicionarNovaChecklist(&quot;Concluída&quot;);
+        }
+        else{
+            Toast.makeText(this, &quot;Primeiro tem de fazer a receção&quot;, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    //guarda a checklist nova e muda o estado do pedido
+    private void adicionarNovaChecklist(String novoEstado) {
+        Checklist checklist=new Checklist(requisicao.getId(), tipo, estadoGeral, documentos, observacoes);
+        SingletonGestorRequisicoes.getInstance().adicionarChecklist(checklist);
+        requisicao.setEstado(novoEstado);
+        //avisar o detalhe que houve alteraçoes e fechar
+        setResult(RESULT_OK);
+        finish();
+    }
+
+    //validar os campos que o user preencheu
+    private boolean isChecklistValida(){
+        estadoGeral=binding.etEstadoGeral.getText().toString().trim();
+        documentos=binding.etDocumentos.getText().toString().trim();
+        observacoes=binding.etObservacoes.getText().toString().trim();
+
+        if(estadoGeral.length()&lt;3){
+            binding.etEstadoGeral.setError(&quot;Indique o estado (ex.: Bom)&quot;);
+            return false;
+        }
+        //nos documentos so aceito sim ou nao
+        String aux=documentos.toLowerCase();
+        if(!aux.equals(&quot;sim&quot;) &amp;&amp; !aux.equals(&quot;não&quot;) &amp;&amp; !aux.equals(&quot;nao&quot;)){
+            binding.etDocumentos.setError(&quot;Sim ou Não&quot;);
+            return false;
+        }
+        //as observaçoes podem ficar vazias
+        return true;
+    }
+
+    //seta de voltar fecha este ecra
+    @Override
+    public boolean onSupportNavigateUp() {
+        finish();
+        return true;
+    }
+}</code></pre></details>
+<p><b>Explicação:</b></p><ul><li>Aprovada → confirma Receção → <b>Em curso</b> → confirma Entrega → <b>Concluída</b>.</li><li>Uma checklist já guardada pode ser alterada: usa os <code>set</code> e não muda o estado, como ao editar um livro.</li><li><code>onClickConfirmar</code>: se os dados forem válidos chama <code>guardarChecklist</code>, senão mostra "Dados incorrectos".</li><li><code>guardarChecklist</code>: 1º procura a checklist; 2º se existe, altera; 3º se não existe, só cria quando o estado do pedido deixa; senão mostra um aviso.</li><li><code>adicionarNovaChecklist</code>: guarda no Singleton, muda o estado, <code>setResult(RESULT_OK)</code> e <code>finish()</code>.</li></ul>
+<h2 id="p9">9. Perfil e Login</h2><p>Os últimos dois ecrãs.</p>
+<h3>9.1 fragment_perfil.xml</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\res\layout\fragment_perfil.xml</span><br><b>Onde:</b> Ficheiro novo: criar e colar tudo.</p>
+<details open><summary>Código</summary><pre><code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;!-- ecra do perfil: dados do user e botao para sair --&gt;
+&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;
+    xmlns:app=&quot;http://schemas.android.com/apk/res-auto&quot;
+    xmlns:tools=&quot;http://schemas.android.com/tools&quot;
+    android:layout_width=&quot;match_parent&quot;
+    android:layout_height=&quot;match_parent&quot;
+    android:orientation=&quot;vertical&quot;
+    android:padding=&quot;16dp&quot;
+    tools:context=&quot;.PerfilFragment&quot;&gt;
+
+    &lt;!-- 30% para a imagem, 70% para os dados --&gt;
+    &lt;LinearLayout
+        android:id=&quot;@+id/layoutDados&quot;
+        android:layout_width=&quot;match_parent&quot;
+        android:layout_height=&quot;wrap_content&quot;
+        android:orientation=&quot;horizontal&quot;
+        android:weightSum=&quot;1&quot;&gt;
+
+        &lt;ImageView
+            android:id=&quot;@+id/imgPerfil&quot;
+            android:layout_width=&quot;0dp&quot;
+            android:layout_height=&quot;80dp&quot;
+            android:layout_weight=&quot;0.3&quot;
+            android:contentDescription=&quot;@null&quot;
+            app:srcCompat=&quot;@drawable/ic_nav_perfil&quot; /&gt;
+
+        &lt;LinearLayout
+            android:id=&quot;@+id/layoutTextos&quot;
+            android:layout_width=&quot;0dp&quot;
+            android:layout_height=&quot;wrap_content&quot;
+            android:layout_weight=&quot;0.7&quot;
+            android:orientation=&quot;vertical&quot;&gt;
+
+            &lt;TextView
+                android:id=&quot;@+id/tvNome&quot;
+                android:layout_width=&quot;wrap_content&quot;
+                android:layout_height=&quot;wrap_content&quot;
+                android:text=&quot;@string/perfil_nome&quot;
+                android:textSize=&quot;20sp&quot;
+                android:textStyle=&quot;bold&quot; /&gt;
+
+            &lt;TextView
+                android:id=&quot;@+id/tvFuncao&quot;
+                android:layout_width=&quot;wrap_content&quot;
+                android:layout_height=&quot;wrap_content&quot;
+                android:text=&quot;@string/perfil_funcao&quot; /&gt;
+
+            &lt;!-- o email é preenchido no java --&gt;
+            &lt;TextView
+                android:id=&quot;@+id/tvEmail&quot;
+                android:layout_width=&quot;wrap_content&quot;
+                android:layout_height=&quot;wrap_content&quot; /&gt;
+        &lt;/LinearLayout&gt;
+    &lt;/LinearLayout&gt;
+
+    &lt;Button
+        android:id=&quot;@+id/btnTerminarSessao&quot;
+        android:layout_width=&quot;match_parent&quot;
+        android:layout_height=&quot;wrap_content&quot;
+        android:layout_marginTop=&quot;32dp&quot;
+        android:text=&quot;@string/nav_logout&quot; /&gt;
+
+&lt;/LinearLayout&gt;</code></pre></details>
+<p><b>Explicação:</b></p><ul><li>Imagem 0.3 e textos 0.7. O nome é fixo até haver API.</li></ul>
+<h3>9.2 PerfilFragment.java</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\java\com\example\frotagestandroid\PerfilFragment.java</span><br><b>Onde:</b> Ficheiro novo: criar e colar tudo.</p>
+<details open><summary>Código</summary><pre><code>package com.example.frotagestandroid;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Bundle;
+
+import androidx.fragment.app.Fragment;
+
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+
+import com.example.frotagestandroid.databinding.FragmentPerfilBinding;
+
+//ecra do perfil do colaborador
+public class PerfilFragment extends Fragment {
+
+    //class binding gerada pelo layout fragment_perfil
+    private FragmentPerfilBinding binding;
+
+    public PerfilFragment() {
+        // Required empty public constructor
+    }
+
+    @Override
+    public View onCreateView(LayoutInflater inflater, ViewGroup container,
+                             Bundle savedInstanceState) {
+
+        binding=FragmentPerfilBinding.inflate(inflater,container,false);
+        carregarPerfil();
+
+        //botao para sair da conta
+        binding.btnTerminarSessao.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                //volta ao login e fecha o menu para nao dar para voltar atras
+                Intent intent=new Intent(requireActivity(), LoginActivity.class);
+                startActivity(intent);
+                requireActivity().finish();
+            }
+        });
+        return binding.getRoot();
+    }
+
+    private void carregarPerfil() {
+        //o email foi guardado no shared pelo MenuMainActivity quando fiz login
+        SharedPreferences shared=requireContext().getSharedPreferences(&quot;PREFERENCIAS&quot;, Context.MODE_PRIVATE);
+        binding.tvEmail.setText(shared.getString(&quot;EMAIL&quot;,&quot;Sem email&quot;));
+        //o nome e a funçao ainda sao fixos, quando houver API vem de la
+    }
+}</code></pre></details>
+<p><b>Explicação:</b></p><ul><li>Num fragmento usa-se <code>requireContext()</code> e <code>requireActivity()</code>.</li></ul>
+<h3>9.3 activity_login.xml</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\res\layout\activity_login.xml</span><br><b>Onde:</b> Ficheiro que já existia: substituir o conteúdo todo por este.</p>
+<details open><summary>Código</summary><pre><code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;
+    xmlns:app=&quot;http://schemas.android.com/apk/res-auto&quot;
+    xmlns:tools=&quot;http://schemas.android.com/tools&quot;
+    android:id=&quot;@+id/main&quot;
+    android:layout_width=&quot;match_parent&quot;
+    android:layout_height=&quot;match_parent&quot;
+    android:orientation=&quot;vertical&quot;
+    android:padding=&quot;24dp&quot;
+    tools:context=&quot;.LoginActivity&quot;&gt;
+
+    &lt;ImageView
+        android:id=&quot;@+id/imageView&quot;
+        android:layout_width=&quot;match_parent&quot;
+        android:layout_height=&quot;wrap_content&quot;
+        android:orientation=&quot;vertical&quot;
+        android:layout_marginTop=&quot;48dp&quot;
+        android:adjustViewBounds=&quot;true&quot;
+        android:scaleType=&quot;fitCenter&quot;
+        android:contentDescription=&quot;@null&quot;
+        android:importantForAccessibility=&quot;no&quot;
+        app:srcCompat=&quot;@drawable/logo_login&quot; /&gt;
+
+    &lt;!-- frase por baixo do logo, como no mockup --&gt;
+    &lt;TextView
+        android:id=&quot;@+id/tvSubtitulo&quot;
+        android:layout_width=&quot;match_parent&quot;
+        android:layout_height=&quot;wrap_content&quot;
+        android:gravity=&quot;center&quot;
+        android:text=&quot;@string/subtitulo_login&quot; /&gt;
+
+    &lt;Space
+        android:layout_width=&quot;match_parent&quot;
+        android:layout_height=&quot;0dp&quot;
+        android:layout_weight=&quot;1&quot; /&gt;
+
+
+    &lt;!-- titulo por cima de cada campo --&gt;
+    &lt;TextView
+        android:layout_width=&quot;wrap_content&quot;
+        android:layout_height=&quot;wrap_content&quot;
+        android:text=&quot;@string/email&quot;
+        android:textStyle=&quot;bold&quot; /&gt;
+
+    &lt;EditText
+        android:id=&quot;@+id/etEmail&quot;
+        android:layout_width=&quot;match_parent&quot;
+        android:layout_height=&quot;wrap_content&quot;
+        android:hint=&quot;@string/email&quot;
+        android:autofillHints=&quot;emailAddress&quot;
+        android:inputType=&quot;textEmailAddress&quot;
+        android:text=&quot;user@ulo.pt&quot;/&gt;
+
+    &lt;TextView
+        android:layout_width=&quot;wrap_content&quot;
+        android:layout_height=&quot;wrap_content&quot;
+        android:layout_marginTop=&quot;8dp&quot;
+        android:text=&quot;@string/password&quot;
+        android:textStyle=&quot;bold&quot; /&gt;
+
+    &lt;EditText
+        android:id=&quot;@+id/etPassword&quot;
+        android:layout_width=&quot;match_parent&quot;
+        android:layout_height=&quot;wrap_content&quot;
+        android:hint=&quot;@string/password&quot;
+        android:autofillHints=&quot;password&quot;
+        android:inputType=&quot;textPassword&quot;
+        android:text=&quot;1234&quot;/&gt;
+
+    &lt;Button
+        android:id=&quot;@+id/btnLogin&quot;
+        android:layout_width=&quot;match_parent&quot;
+        android:layout_height=&quot;wrap_content&quot;
+        android:layout_marginTop=&quot;8dp&quot;
+        android:onClick=&quot;onClickLogin&quot;
+        android:text=&quot;@string/login&quot; /&gt;
+
+    &lt;TextView
+        android:id=&quot;@+id/tvEsqueci&quot;
+        android:layout_width=&quot;match_parent&quot;
+        android:layout_height=&quot;wrap_content&quot;
+        android:layout_marginTop=&quot;16dp&quot;
+        android:gravity=&quot;center&quot;
+        android:text=&quot;@string/esqueci_password&quot;
+        android:textColor=&quot;@color/colorPrimary&quot; /&gt;
+
+    &lt;Space
+        android:layout_width=&quot;match_parent&quot;
+        android:layout_height=&quot;0dp&quot;
+        android:layout_weight=&quot;1&quot; /&gt;
+
+&lt;/LinearLayout&gt;</code></pre></details>
+<p><b>Explicação:</b></p><ul><li>Os ids e o <code>onClickLogin</code> não mudaram, só o aspeto.</li></ul>
+<h3>9.4 LoginActivity.java</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\java\com\example\frotagestandroid\LoginActivity.java</span><br><b>Onde:</b> Não foi alterado. Fica aqui para estudar.</p>
+<details open><summary>Código</summary><pre><code>package com.example.frotagestandroid;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.util.Patterns;
+import android.view.View;
+
+import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.example.frotagestandroid.databinding.ActivityLoginBinding;
+
+public class LoginActivity extends AppCompatActivity {
+
+    //Fomos buscar a class ActivityLoginBinding que foi posta automatica quando ativado o Binding
+    private ActivityLoginBinding binding;
+
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+
+        //setContentView(R.layout.activity_login);
+
+        //inicializacao do ViewBinding
+
+        binding=ActivityLoginBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+
+    }
+
+    public void onClickLogin(View view) {
+
+        //Acesso ao componente etEmail atraves do ViewBinding
+
+        String email=binding.etEmail.getText().toString();
+        String password=binding.etPassword.getText().toString();
+        if(!isEmailValido(email)){
+            binding.etEmail.setError(&quot;Email inválido&quot;);
+            return;
+        }
+        if(!isPasswordValida(password)) {
+            binding.etPassword.setError(&quot;Password inválida&quot;);
+            return;
+        }
+
+        //Criei um intent para a nova atividade
+        //Como nao preciso de retornar nada, uso o startAtivity
+        //enviei no Bundle o email (Chave/valor)
+
+        Intent intent=new Intent(this, MenuMainActivity.class);
+        intent.putExtra(&quot;EMAIL&quot;,email);
+        startActivity(intent);
+        finish();
+
+    }
+
+    //classe Patterns se permite ver se tem um padrao. neste caso se o que é endereço é email
+    public boolean isEmailValido(String email){
+        if(email==null)
+            return  false;
+        return Patterns.EMAIL_ADDRESS.matcher(email).matches();
+
+    }
+
+    //Exigir que tenha 4 caracteres
+    public boolean isPasswordValida(String pass){
+        if(pass==null)
+            return  false;
+        return pass.length()&gt;=4;
+    }
+
+
+}</code></pre></details>
+<p><b>Explicação:</b></p><ul><li>Valida email (<code>Patterns</code>) e palavra-passe (4 ou mais), envia <code>EMAIL</code> e faz <code>finish()</code>.</li></ul>
+<h2 id="p10">10. Manifesto, tema e textos</h2><p>Sem o manifesto as activities novas não abrem. Os textos e o tema são usados pelos passos todos, por isso colar antes de compilar.</p>
+<h3>10.1 AndroidManifest.xml</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\AndroidManifest.xml</span><br><b>Onde:</b> Ficheiro que já existia: substituir o conteúdo todo por este.</p>
+<details open><summary>Código</summary><pre><code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;manifest xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;
+    xmlns:tools=&quot;http://schemas.android.com/tools&quot;&gt;
+
+    &lt;application
+        android:allowBackup=&quot;true&quot;
+        android:dataExtractionRules=&quot;@xml/data_extraction_rules&quot;
+        android:fullBackupContent=&quot;@xml/backup_rules&quot;
+        android:icon=&quot;@mipmap/ic_launcher&quot;
+        android:label=&quot;@string/app_name&quot;
+        android:roundIcon=&quot;@mipmap/ic_launcher_round&quot;
+        android:supportsRtl=&quot;true&quot;
+        android:theme=&quot;@style/Theme.FrotaGestAndroid&quot;&gt;
+        &lt;activity
+            android:name=&quot;.LoginActivity&quot;
+            android:exported=&quot;true&quot;
+            android:windowSoftInputMode=&quot;adjustResize&quot;&gt;
+            &lt;intent-filter&gt;
+                &lt;action android:name=&quot;android.intent.action.MAIN&quot; /&gt;
+
+                &lt;category android:name=&quot;android.intent.category.LAUNCHER&quot; /&gt;
+            &lt;/intent-filter&gt;
+        &lt;/activity&gt;
+
+        &lt;activity
+            android:name=&quot;.MenuMainActivity&quot;
+            android:exported=&quot;false&quot;
+            android:launchMode=&quot;singleTop&quot;
+            android:windowSoftInputMode=&quot;adjustResize&quot; /&gt;
+        &lt;!-- parentActivityName: a seta de voltar regressa ao menu --&gt;
+        &lt;activity
+            android:name=&quot;.NovoPedidoActivity&quot;
+            android:exported=&quot;false&quot;
+            android:parentActivityName=&quot;.MenuMainActivity&quot;
+            android:theme=&quot;@style/Theme.FrotaGestAndroid.WithActionBar&quot;
+            android:windowSoftInputMode=&quot;adjustResize&quot; /&gt;
+        &lt;activity
+            android:name=&quot;.DetalheRequisicaoActivity&quot;
+            android:exported=&quot;false&quot;
+            android:parentActivityName=&quot;.MenuMainActivity&quot;
+            android:theme=&quot;@style/Theme.FrotaGestAndroid.WithActionBar&quot;
+            android:windowSoftInputMode=&quot;adjustResize&quot; /&gt;
+        &lt;activity
+            android:name=&quot;.RececaoEntregaActivity&quot;
+            android:exported=&quot;false&quot;
+            android:parentActivityName=&quot;.DetalheRequisicaoActivity&quot;
+            android:theme=&quot;@style/Theme.FrotaGestAndroid.WithActionBar&quot;
+            android:windowSoftInputMode=&quot;adjustResize&quot; /&gt;
+    &lt;/application&gt;
+
+&lt;/manifest&gt;</code></pre></details>
+<p><b>Explicação:</b></p><ul><li><code>parentActivityName</code> na filha e <code>launchMode="singleTop"</code> no menu: é o que faz a seta de voltar funcionar.</li></ul>
+<h3>10.2 themes.xml</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\res\values\themes.xml</span><br><b>Onde:</b> Ficheiro que já existia: substituir o conteúdo todo por este.</p>
+<details open><summary>Código</summary><pre><code>&lt;resources xmlns:tools=&quot;http://schemas.android.com/tools&quot;&gt;
+    &lt;!-- Base application theme. --&gt;
+    &lt;style name=&quot;Base.Theme.FrotaGestAndroid&quot; parent=&quot;Theme.Material3.DayNight.NoActionBar&quot;&gt;
+        &lt;!-- Customize your light theme here. --&gt;
+        &lt;item name=&quot;colorPrimary&quot;&gt;@color/colorPrimary&lt;/item&gt;
+    &lt;/style&gt;
+
+    &lt;style name=&quot;Theme.FrotaGestAndroid&quot; parent=&quot;Base.Theme.FrotaGestAndroid&quot; /&gt;
+
+    &lt;!-- tema com ActionBar para os ecrãs que têm a seta de voltar (igual ao Books_Login) --&gt;
+    &lt;style name=&quot;Theme.FrotaGestAndroid.WithActionBar&quot; parent=&quot;Theme.MaterialComponents.DayNight.DarkActionBar&quot;&gt;
+        &lt;item name=&quot;colorPrimary&quot;&gt;@color/colorPrimary&lt;/item&gt;
+    &lt;/style&gt;
+&lt;/resources&gt;</code></pre></details>
+<p><b>Explicação:</b></p><ul><li>O tema <code>WithActionBar</code> dá a barra de título com a seta.</li></ul>
+<h3>10.3 strings.xml</h3><p><b>Ficheiro:</b> <span class="f">C:\wamp64\www\2AnoProjeto\ProjetodeSistemasdeInformacao\FrotaGestAndroid\app\src\main\res\values\strings.xml</span><br><b>Onde:</b> Ficheiro que já existia: substituir o conteúdo todo por este.</p>
+<details open><summary>Código</summary><pre><code>&lt;resources&gt;
+    &lt;string name=&quot;app_name&quot;&gt;FrotaGest&lt;/string&gt;
+    &lt;string name=&quot;email&quot;&gt;Email&lt;/string&gt;
+    &lt;string name=&quot;password&quot;&gt;Palavra-passe&lt;/string&gt;
+    &lt;string name=&quot;login&quot;&gt;Entrar&lt;/string&gt;
+    &lt;string name=&quot;esqueci_password&quot;&gt;Esqueci-me da palavra-passe&lt;/string&gt;
+    &lt;string name=&quot;menu_abrir&quot;&gt;Abrir&lt;/string&gt;
+    &lt;string name=&quot;menu_fechar&quot;&gt;Fechar&lt;/string&gt;
+    &lt;string name=&quot;nav_viaturas&quot;&gt;Viaturas&lt;/string&gt;
+    &lt;string name=&quot;nav_pedidos&quot;&gt;Pedidos&lt;/string&gt;
+    &lt;string name=&quot;nav_viagem&quot;&gt;Viagem&lt;/string&gt;
+    &lt;string name=&quot;nav_perfil&quot;&gt;Perfil&lt;/string&gt;
+    &lt;string name=&quot;nav_notificacoes&quot;&gt;Notificações&lt;/string&gt;
+    &lt;string name=&quot;nav_historico&quot;&gt;Histórico de requisições&lt;/string&gt;
+    &lt;string name=&quot;nav_servidor&quot;&gt;Configuração do servidor&lt;/string&gt;
+    &lt;string name=&quot;nav_pendentes&quot;&gt;Pedidos pendentes&lt;/string&gt;
+    &lt;string name=&quot;nav_condutores&quot;&gt;Condutores disponíveis&lt;/string&gt;
+    &lt;string name=&quot;nav_logout&quot;&gt;Terminar sessão&lt;/string&gt;
+    &lt;!-- textos do ecrã das requisições --&gt;
+    &lt;string name=&quot;filtro_ativas&quot;&gt;Ativas&lt;/string&gt;
+    &lt;string name=&quot;filtro_pendentes&quot;&gt;Pendentes&lt;/string&gt;
+    &lt;string name=&quot;filtro_historico&quot;&gt;Histórico&lt;/string&gt;
+    &lt;string name=&quot;pesquisar&quot;&gt;Pesquisar&lt;/string&gt;
+    &lt;!-- textos do novo pedido e do detalhe --&gt;
+    &lt;string name=&quot;novo_pedido&quot;&gt;Novo pedido&lt;/string&gt;
+    &lt;string name=&quot;hint_data_inicio&quot;&gt;Início (dd/mm)&lt;/string&gt;
+    &lt;string name=&quot;hint_data_fim&quot;&gt;Fim (dd/mm)&lt;/string&gt;
+    &lt;string name=&quot;hint_hora&quot;&gt;Hora (hh:mm)&lt;/string&gt;
+    &lt;string name=&quot;hint_categoria&quot;&gt;Categoria (Ligeiro, Comercial, Elétrico)&lt;/string&gt;
+    &lt;string name=&quot;hint_destino&quot;&gt;Destino (cidade ou morada)&lt;/string&gt;
+    &lt;string name=&quot;hint_motivo&quot;&gt;Motivo profissional da deslocação&lt;/string&gt;
+    &lt;string name=&quot;submeter_pedido&quot;&gt;Submeter pedido&lt;/string&gt;
+    &lt;string name=&quot;lbl_viatura&quot;&gt;Viatura atribuída&lt;/string&gt;
+    &lt;string name=&quot;lbl_quilometros&quot;&gt;Quilómetros da viatura&lt;/string&gt;
+    &lt;string name=&quot;lbl_checklist&quot;&gt;Checklist&lt;/string&gt;
+    &lt;string name=&quot;rececao_por_preencher&quot;&gt;Receção: Por preencher&lt;/string&gt;
+    &lt;string name=&quot;entrega_por_preencher&quot;&gt;Entrega: Por preencher&lt;/string&gt;
+    &lt;string name=&quot;cancelar_pedido&quot;&gt;Cancelar pedido&lt;/string&gt;
+    &lt;!-- textos da rececao e entrega --&gt;
+    &lt;string name=&quot;rececao&quot;&gt;Receção&lt;/string&gt;
+    &lt;string name=&quot;entrega&quot;&gt;Entrega&lt;/string&gt;
+    &lt;string name=&quot;rececao_e_entrega&quot;&gt;Receção e entrega&lt;/string&gt;
+    &lt;string name=&quot;hint_estado_geral&quot;&gt;Estado geral (ex.: Bom)&lt;/string&gt;
+    &lt;string name=&quot;hint_documentos&quot;&gt;Documentos a bordo (Sim ou Não)&lt;/string&gt;
+    &lt;string name=&quot;lbl_fotografias&quot;&gt;Fotografias&lt;/string&gt;
+    &lt;string name=&quot;foto_frente&quot;&gt;Frente&lt;/string&gt;
+    &lt;string name=&quot;foto_tras&quot;&gt;Trás&lt;/string&gt;
+    &lt;string name=&quot;foto_esquerda&quot;&gt;Esquerda&lt;/string&gt;
+    &lt;string name=&quot;foto_direita&quot;&gt;Direita&lt;/string&gt;
+    &lt;string name=&quot;hint_observacoes&quot;&gt;Observações&lt;/string&gt;
+    &lt;string name=&quot;confirmar&quot;&gt;Confirmar&lt;/string&gt;
+    &lt;!-- login e perfil --&gt;
+    &lt;string name=&quot;subtitulo_login&quot;&gt;Aplicação para o Colaborador&lt;/string&gt;
+    &lt;string name=&quot;perfil_nome&quot;&gt;Ana Ribeiro&lt;/string&gt;
+    &lt;string name=&quot;perfil_funcao&quot;&gt;Colaborador&lt;/string&gt;
+&lt;/resources&gt;</code></pre></details>
+<p><b>Explicação:</b></p><ul><li>Textos fixos ficam aqui e usam-se com <code>@string/nome</code>.</li></ul>
+<h2 id="erros">Erros e armadilhas</h2><table><tr><th>Sintoma</th><th>Causa</th></tr>
+<tr><td>Lista vazia</td><td>Falta <code>setLayoutManager</code> ou <code>setAdapter</code></td></tr>
+<tr><td>Rebenta ao pôr um número no <code>setText</code></td><td>Falta o <code>+""</code></td></tr>
+<tr><td>Atributo a <code>null</code></td><td>Declarei outra vez dentro do método (<code>Requisicao requisicao=...</code>)</td></tr>
+<tr><td>Detalhe fecha logo</td><td>A chave do <code>putExtra</code> não é igual à do <code>getIntExtra</code></td></tr>
+<tr><td>Activity não abre</td><td>Não está no <code>AndroidManifest.xml</code></td></tr>
+<tr><td>Seta de voltar rebenta ou perde o email</td><td>Falta <code>singleTop</code> no menu</td></tr>
+<tr><td><code>cannot find symbol binding.xxx</code></td><td>O id não existe no layout</td></tr></table>
+<h2 id="fora">O que não vem do Books_Login</h2>
+<p>Convém saber explicar bem estas partes, ou confirmar com os docentes se podem ser usadas.</p>
+<table><tr><th>O quê</th><th>Para quê</th></tr>
+<tr><td><code>BottomNavigationView</code> e <code>setOnItemSelectedListener</code></td><td>Barra de baixo</td></tr>
+<tr><td><code>equals()</code></td><td>Comparar textos (<code>==</code> não serve para comparar o conteúdo)</td></tr>
+<tr><td><code>trim()</code></td><td>Tirar os espaços do início e do fim antes de validar</td></tr>
+<tr><td>Filtros Ativas, Pendentes e Histórico</td><td>Escolher o que aparece na lista</td></tr>
+<tr><td>Maior número + 1</td><td>Dar número ao pedido novo</td></tr>
+<tr><td>Mudança de estado do pedido</td><td>Aprovada, Em curso, Concluída</td></tr>
+<tr><td>Classes <code>Viatura</code> e <code>Checklist</code></td><td>Mais modelos, feitos como o <code>Livro</code></td></tr></table>
+<h2 id="falta">O que falta</h2><ul>
+<li>Testar todos os ecrãs.</li>
+<li>Ligar a <code>RequisicaoBDHelper</code> ao Singleton (como o ponto 2 da Ficha 7).</li>
+<li>Ecrã da "Viagem" na barra de baixo.</li>
+<li>Viaturas, Histórico e Configuração do servidor na barra lateral.</li>
+<li>Câmara para as 4 fotografias.</li>
+<li>"Esqueci-me da palavra-passe" abrir o website.</li>
+<li>Nome real no Perfil e ligação à API.</li>
+<li>Datas só são validadas pelo número de caracteres.</li>
+<li>Não há scroll: confirmar que os botões cabem no ecrã.</li></ul>
+<h2 id="cabula">Cábula</h2><table><tr><th>Para</th><th>Código</th></tr>
+<tr><td>ViewBinding numa activity</td><td><code>binding=XBinding.inflate(getLayoutInflater()); setContentView(binding.getRoot());</code></td></tr>
+<tr><td>ViewBinding num fragmento</td><td><code>binding=XBinding.inflate(inflater,container,false); return binding.getRoot();</code></td></tr>
+<tr><td>Abrir ecrã com id</td><td><code>intent.putExtra("IDREQUISICAO", r.getId()); startActivityForResult(intent,DETALHE);</code></td></tr>
+<tr><td>Receber o id</td><td><code>int id=getIntent().getIntExtra("IDREQUISICAO", 0);</code></td></tr>
+<tr><td>Voltar com alterações</td><td><code>setResult(RESULT_OK); finish();</code></td></tr>
+<tr><td>Ir ao Singleton</td><td><code>SingletonGestorRequisicoes.getInstance()</code></td></tr>
+<tr><td>Atualizar a lista</td><td><code>adaptador.atualizarLista(lista);</code></td></tr></table>
+</body></html>

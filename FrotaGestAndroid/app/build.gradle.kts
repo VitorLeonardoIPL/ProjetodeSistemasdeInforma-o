@@ -44,4 +44,6 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
+    //biblioteca da RecyclerView (listas), a mesma do Books_Login
+    implementation ("androidx.recyclerview:recyclerview:1.4.0")
 }
