@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FrotaGest SIS - API REST (parte 1) passo a passo</title>
+<style>:root{--bg:#f6f7f9;--card:#fff;--text:#1d2330;--muted:#5d6678;--line:#dfe3ea;--accent:#1f6feb;--code:#eef1f6;--ok:#e6f5ec;--warn:#fff4dc;--bad:#fde8e8}
+@media(prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1a1f28;--text:#e6e9ef;--muted:#9aa4b5;--line:#2b3240;--accent:#5b9bff;--code:#222a36;--ok:#14291f;--warn:#2e2614;--bad:#311a1a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,Segoe UI,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:24px 16px 80px}h2{margin-top:44px;border-top:1px solid var(--line);padding-top:14px}
+.passo{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 18px;margin:16px 0}
+code{font-family:Consolas,monospace;font-size:.86rem;background:var(--code);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+pre{background:var(--code);border-radius:8px;padding:12px;overflow-x:auto}pre code{padding:0;overflow-wrap:normal}
+.exp{background:var(--ok);border-radius:8px;padding:10px 12px}.aviso{background:var(--warn);border-radius:8px;padding:10px 12px}.erro{background:var(--bad);border-radius:8px;padding:10px 12px}
+a{color:var(--accent)}.muted{color:var(--muted)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--code)}</style>
+</head>
+<body>
+<div class="wrap">
+<h1>FrotaGest SIS: API REST, parte 1</h1>
+<p>O que se fez para criar a API REST do FrotaGest, linha a linha: o que cada código faz, para que serve e o que significa cada variável. Data: 03/12/2026.</p>
+<p class="muted">UC de Serviços e Interoperabilidade de Sistemas (SIS). A app Android (UC de AMSI) vai usar esta API para falar com a mesma base de dados do site.</p>
+
+<ul>
+<li><a href="#antes">0. Antes de começar: o que é uma API REST</a></li>
+<li><a href="#a">A. Criar o módulo <code>api</code> com o Gii</a></li>
+<li><a href="#b">B. Registar o módulo no <code>main.php</code></a></li>
+<li><a href="#c">C. O primeiro controlador REST: <code>ViaturaController</code></a></li>
+<li><a href="#d">D. URLs REST: o <code>urlManager</code></a></li>
+<li><a href="#e">E. Aceitar JSON nos pedidos: o <code>JsonParser</code></a></li>
+<li><a href="#f">F. Testar com cURL (CMD e PowerShell)</a></li>
+<li><a href="#g">G. Problema encontrado: RBAC desatualizado</a></li>
+<li><a href="#h">H. Glossário: variáveis e termos</a></li>
+<li><a href="#i">I. O que ainda falta</a></li>
+</ul>
+
+<h2 id="antes">0. Antes de começar: o que é uma API REST</h2>
+<p>O enunciado de SIS pede (ponto 1) uma <b>API RESTful</b> com pelo menos <b>3 controladores com CRUD completo</b>, pelo menos <b>uma relação master/detail</b> e a API <b>online</b> num servidor. Vale 50% da nota do projeto.</p>
+<ul>
+<li><b>API</b>: uma "porta" do sistema para outros programas. O site mostra páginas HTML a pessoas; a API devolve <b>dados</b> (JSON) a programas, como a app Android.</li>
+<li><b>REST</b>: uma forma de organizar a API. Cada coisa do sistema é um <b>recurso</b> com um URL (por exemplo <code>/api/viaturas</code>), e o <b>verbo HTTP</b> diz o que se quer fazer com ele.</li>
+<li><b>JSON</b>: o formato de texto dos dados, por exemplo <code>{"id":1,"marca":"Renault"}</code>. É o que a app vai ler.</li>
+<li><b>CRUD</b>: Create, Read, Update, Delete (criar, ler, alterar, apagar).</li>
+</ul>
+<div class="scroll"><table>
+<tr><th>Operação CRUD</th><th>Verbo HTTP</th><th>URL</th><th>Resposta quando corre bem</th></tr>
+<tr><td>Ler a lista</td><td><code>GET</code></td><td><code>/api/viaturas</code></td><td><code>200 OK</code> e um array JSON</td></tr>
+<tr><td>Ler uma</td><td><code>GET</code></td><td><code>/api/viaturas/1</code></td><td><code>200 OK</code> e um objeto JSON</td></tr>
+<tr><td>Criar</td><td><code>POST</code></td><td><code>/api/viaturas</code></td><td><code>201 Created</code></td></tr>
+<tr><td>Alterar</td><td><code>PUT</code> ou <code>PATCH</code></td><td><code>/api/viaturas/1</code></td><td><code>200 OK</code></td></tr>
+<tr><td>Apagar</td><td><code>DELETE</code></td><td><code>/api/viaturas/1</code></td><td><code>204 No Content</code> (sem corpo)</td></tr>
+</table></div>
+<p class="exp"><b>Ideia principal:</b> o URL diz <i>o quê</i> (a viatura 1), o verbo diz <i>o que fazer</i> (ver, alterar, apagar). É por isso que o mesmo URL <code>/api/viaturas/1</code> serve para três operações diferentes.</p>
+
+<h2 id="a">A. Criar o módulo <code>api</code> com o Gii</h2>
+<p>Um <b>módulo</b> no Yii é uma "mini-aplicação" dentro de outra, com os seus próprios controladores, modelos e views. Pusemos a API num módulo para ficar <b>separada</b> dos controladores do site (backoffice), que continuam iguais.</p>
+
+<div class="passo"><h3>Passo 1 - Gerar o módulo</h3>
+<p><b>Onde:</b> no browser, <code>.../backend/web/index.php?r=gii</code> → <b>Module Generator</b> → Start.</p>
+<div class="scroll"><table>
+<tr><th>Campo</th><th>Valor</th><th>Significado</th></tr>
+<tr><td>Module Class</td><td><code>backend\modules\api\ModuleAPI</code></td><td>Nome completo da classe do módulo. O namespace (<code>backend\modules\api</code>) diz também a pasta onde os ficheiros vão ficar.</td></tr>
+<tr><td>Module ID</td><td><code>api</code></td><td>O nome curto do módulo. É o que aparece no URL (<code>/api/...</code>).</td></tr>
+</table></div>
+<p>Depois <b>Preview</b> → <b>Generate</b>. Ficheiros criados:</p>
+<pre><code>backend/modules/api/
+├── ModuleAPI.php                  (a classe do módulo)
+├── controllers/
+│   └── DefaultController.php      (controlador de exemplo, devolve HTML)
+└── views/default/index.php        (a view do exemplo)</code></pre>
+<p class="exp"><b>Explicação:</b> o Gii só cria o "esqueleto". O <code>DefaultController</code> é um exemplo: devolve uma página HTML e não é usado pela API. Serviu só para provar que o módulo funcionava (<code>?r=api/default/index</code>).</p></div>
+
+<div class="passo"><h3>Passo 2 - O ficheiro ModuleAPI.php (gerado)</h3>
+<p><b>Ficheiro:</b> <code>FrotaGest\backend\modules\api\ModuleAPI.php</code></p>
+<pre><code>namespace backend\modules\api;
+
+class ModuleAPI extends \yii\base\Module
+{
+    public $controllerNamespace = 'backend\modules\api\controllers';
+
+    public function init()
+    {
+        parent::init();
+    }
+}</code></pre>
+<div class="scroll"><table>
+<tr><th>Código</th><th>O que significa</th></tr>
+<tr><td><code>namespace backend\modules\api;</code></td><td>A "morada" da classe. No Yii advanced, <code>backend\</code> corresponde à pasta <code>FrotaGest/backend/</code>, portanto a classe está em <code>backend/modules/api/</code>.</td></tr>
+<tr><td><code>extends \yii\base\Module</code></td><td>Herda tudo o que um módulo do Yii sabe fazer (encontrar controladores, ter configuração própria...).</td></tr>
+<tr><td><code>$controllerNamespace</code></td><td>Diz ao módulo <b>onde procurar os controladores</b>. Quando o URL pede <code>api/viatura</code>, o Yii procura a classe <code>backend\modules\api\controllers\ViaturaController</code>.</td></tr>
+<tr><td><code>init()</code></td><td>Método que corre quando o módulo é carregado. Serve para configurações iniciais; por agora não tem nada próprio.</td></tr>
+<tr><td><code>parent::init()</code></td><td>Chama o <code>init()</code> da classe-mãe (<code>Module</code>). Tem de estar sempre, senão o módulo não fica bem inicializado.</td></tr>
+</table></div></div>
+
+<h2 id="b">B. Registar o módulo no <code>main.php</code></h2>
+<div class="passo"><h3>Passo 3 - Lista de módulos</h3>
+<p><b>Ficheiro:</b> <code>FrotaGest\backend\config\main.php</code></p>
+<p><b>Onde:</b> a linha <code>'modules' =&gt; [],</code> passou a ser (a partir da linha 18):</p>
+<pre><code>'modules' =&gt; [
+    'api' =&gt; [
+        'class' =&gt; 'backend\modules\api\ModuleAPI',
+    ],
+],</code></pre>
+<div class="scroll"><table>
+<tr><th>Código</th><th>O que significa</th></tr>
+<tr><td><code>'modules'</code></td><td>Lista de todos os módulos que esta aplicação (backend) conhece.</td></tr>
+<tr><td><code>'api'</code> (a chave)</td><td>O <b>ID</b> do módulo. É este nome que aparece no URL: <code>index.php/<b>api</b>/viaturas</code>.</td></tr>
+<tr><td><code>'class'</code></td><td>Qual a classe PHP que implementa o módulo (a que o Gii gerou).</td></tr>
+</table></div>
+<p class="exp"><b>Explicação:</b> o Gii cria os ficheiros mas não os "liga". O Yii só conhece os módulos que estão nesta lista; sem isto, qualquer URL <code>api/...</code> dava erro 404.</p>
+<p><b>Teste feito:</b> <code>.../backend/web/index.php?r=api/default/index</code> mostrou a página "api/default/index". O módulo estava ativo.</p></div>
+
+<h2 id="c">C. O primeiro controlador REST: <code>ViaturaController</code></h2>
+<div class="aviso"><b>Cuidado, há dois ficheiros com o mesmo nome:</b>
+<ul>
+<li><code>backend\controllers\ViaturaController.php</code>: o do <b>site</b>. Devolve páginas HTML, tem regras RBAC (<code>verViatura</code>, <code>criarViatura</code>...) e faz <i>soft delete</i>. <b>Não se mexeu.</b></li>
+<li><code>backend\modules\api\controllers\ViaturaController.php</code>: o da <b>API</b>. Devolve JSON. É o deste capítulo.</li>
+</ul>
+O que os distingue é o <b>namespace</b>. Por isso podem ter o mesmo nome de classe.</div>
+
+<div class="passo"><h3>Passo 4 - Criar a classe</h3>
+<p><b>Como:</b> no PhpStorm, botão direito na pasta <code>modules/api/controllers</code> → New → <b>PHP Class</b>. Name: <code>ViaturaController</code>; Extends: <code>\yii\rest\ActiveController</code>.</p>
+<p><b>Ficheiro:</b> <code>FrotaGest\backend\modules\api\controllers\ViaturaController.php</code> (versão final)</p>
+<pre><code>&lt;?php
+
+namespace backend\modules\api\controllers;
+
+//ActiveController: controlador REST do Yii que ja traz o CRUD feito (index, view, create, update, delete)
+use yii\rest\ActiveController;
+//Response: tem as constantes dos formatos de resposta (JSON, XML, HTML...)
+use yii\web\Response;
+
+//controlador da API para as viaturas (responde em JSON para a app Android)
+class ViaturaController extends ActiveController
+{
+    //modelo que esta API usa (tabela viatura da base de dados)
+    public $modelClass = 'common\models\viatura';
+
+    //behaviors: filtros que correm antes de cada action
+    public function behaviors()
+    {
+        //buscar os behaviors que o ActiveController ja traz
+        $behaviors = parent::behaviors();
+
+        //responder sempre em JSON (a app Android so usa JSON)
+        //sem isto o browser recebia XML
+        $behaviors['contentNegotiator']['formats'] = [
+            'application/json' =&gt; Response::FORMAT_JSON,
+        ];
+
+        return $behaviors;
+    }
+}</code></pre></div>
+
+<div class="passo"><h3>Passo 5 - Linha a linha</h3>
+<div class="scroll"><table>
+<tr><th>Código</th><th>O que significa e para que serve</th></tr>
+<tr><td><code>namespace backend\modules\api\controllers;</code></td><td>Põe a classe dentro do módulo <code>api</code>. Tem de ser igual ao <code>$controllerNamespace</code> do <code>ModuleAPI</code>, senão o Yii não a encontra.</td></tr>
+<tr><td><code>use yii\rest\ActiveController;</code></td><td>Importa a classe <code>ActiveController</code>, para podermos escrever só <code>ActiveController</code> em vez do nome completo.</td></tr>
+<tr><td><code>use yii\web\Response;</code></td><td>Importa a classe <code>Response</code> (a resposta HTTP). Usamos só a constante <code>Response::FORMAT_JSON</code>.</td></tr>
+<tr><td><code>class ViaturaController</code></td><td>O nome tem de acabar em <code>Controller</code>. O Yii transforma o URL <code>viatura</code> em <code>ViaturaController</code>.</td></tr>
+<tr><td><code>extends ActiveController</code></td><td>A parte mais importante: ao herdar do <code>ActiveController</code>, a classe <b>ganha sozinha</b> as actions <code>index</code>, <code>view</code>, <code>create</code>, <code>update</code>, <code>delete</code> e <code>options</code>. Não escrevemos nenhuma action.</td></tr>
+<tr><td><code>public $modelClass</code></td><td>Variável (propriedade) que diz ao <code>ActiveController</code> <b>que modelo usar</b>. Sem ela, o Yii dá o erro "The modelClass property must be set".</td></tr>
+<tr><td><code>'common\models\viatura'</code></td><td>O nome completo do modelo. Está em <b>minúsculas</b> porque a classe no projeto chama-se mesmo <code>viatura</code> (em <code>common\models\viatura.php</code>). O modelo liga-se à tabela <code>viatura</code>.</td></tr>
+<tr><td><code>public function behaviors()</code></td><td>Método do Yii que devolve a lista de <b>behaviors</b>: filtros que correm <b>antes</b> de cada action (escolher o formato, verificar o verbo, autenticar...). Estamos a <b>reescrever</b> o da classe-mãe (o ícone na margem do PhpStorm indica isso).</td></tr>
+<tr><td><code>$behaviors = parent::behaviors();</code></td><td>Vai buscar os behaviors que o <code>ActiveController</code> já tem e guarda-os na variável <code>$behaviors</code> (um array). Assim só mudamos o que queremos e não perdemos os outros.</td></tr>
+<tr><td><code>$behaviors['contentNegotiator']</code></td><td>O behavior que <b>escolhe o formato da resposta</b> (JSON ou XML), conforme o que o cliente pede no cabeçalho <code>Accept</code>.</td></tr>
+<tr><td><code>['formats'] = [ ... ]</code></td><td>Lista de formatos permitidos. Por defeito tem JSON e XML. Deixámos <b>só JSON</b>.</td></tr>
+<tr><td><code>'application/json' =&gt; Response::FORMAT_JSON</code></td><td>Liga o tipo de conteúdo <code>application/json</code> (nome oficial do JSON na web) ao formato JSON do Yii.</td></tr>
+<tr><td><code>return $behaviors;</code></td><td>Devolve a lista já alterada para o Yii a usar.</td></tr>
+</table></div>
+<p class="exp"><b>Porque forçar o JSON:</b> o browser pede XML por defeito, por isso o primeiro teste mostrava <code>&lt;response/&gt;</code>. Com esta alteração, a API responde sempre em JSON (<code>[]</code>), seja quem for que peça. A app Android só usa JSON.</p></div>
+
+<div class="passo"><h3>Passo 6 - O que o ActiveController faz por nós</h3>
+<p>Fomos confirmar no código do Yii (<code>vendor\yiisoft\yii2\rest\</code>):</p>
+<div class="scroll"><table>
+<tr><th>Action</th><th>Verbos aceites</th><th>O que faz</th></tr>
+<tr><td><code>index</code></td><td>GET, HEAD</td><td>Lista os registos, <b>20 por página</b>. Envia cabeçalhos <code>X-Pagination-*</code> com o total e as páginas.</td></tr>
+<tr><td><code>view</code></td><td>GET, HEAD</td><td>Devolve um registo pelo <code>id</code>. Se não existir: <code>404</code>.</td></tr>
+<tr><td><code>create</code></td><td>POST</td><td>Cria o registo, valida com as <code>rules()</code> do modelo e responde <code>201</code> com o cabeçalho <code>Location</code> (URL do registo novo).</td></tr>
+<tr><td><code>update</code></td><td>PUT, PATCH</td><td>Altera só os campos enviados, valida e devolve o registo atualizado.</td></tr>
+<tr><td><code>delete</code></td><td>DELETE</td><td>Apaga o registo da base de dados e responde <code>204</code>.</td></tr>
+<tr><td><code>options</code></td><td>OPTIONS</td><td>Diz que verbos o URL aceita (usado por browsers).</td></tr>
+</table></div>
+<p>Behaviors que o <code>yii\rest\Controller</code> já traz:</p>
+<div class="scroll"><table>
+<tr><th>Behavior</th><th>Para que serve</th></tr>
+<tr><td><code>contentNegotiator</code></td><td>Escolhe o formato da resposta (mudámos para só JSON).</td></tr>
+<tr><td><code>verbFilter</code></td><td>Recusa verbos errados. Por exemplo, um DELETE numa action que só aceita GET dá <code>405 Method Not Allowed</code>.</td></tr>
+<tr><td><code>authenticator</code></td><td>Verifica <b>quem</b> faz o pedido. <b>Vem vazio</b>: neste momento a API não pede login (ver secção I).</td></tr>
+<tr><td><code>rateLimiter</code></td><td>Limita o número de pedidos por utilizador. Só funciona com utilizadores autenticados.</td></tr>
+</table></div>
+<div class="aviso"><b>Atenção ao <code>delete</code>:</b> o DELETE da API <b>apaga mesmo</b> a linha da tabela. O backoffice faz <i>soft delete</i> (muda o <code>estado</code> para <code>apagada</code>). Mais tarde pode-se reescrever a action <code>delete</code> da API para fazer igual ao site.</div></div>
+
+<h2 id="d">D. URLs REST: o <code>urlManager</code></h2>
+<div class="passo"><h3>Passo 7 - Ativar os URLs bonitos e a regra REST</h3>
+<p><b>Ficheiro:</b> <code>FrotaGest\backend\config\main.php</code></p>
+<p><b>Onde:</b> dentro de <code>'components'</code>, em vez do bloco que estava comentado com <code>/* ... */</code> (a partir da linha 52).</p>
+<pre><code>'urlManager' =&gt; [
+    'enablePrettyUrl' =&gt; true,
+    'showScriptName' =&gt; true,
+    'rules' =&gt; [
+        ['class' =&gt; 'yii\rest\UrlRule', 'controller' =&gt; 'api/viatura'],
+    ],
+],</code></pre>
+<div class="scroll"><table>
+<tr><th>Código</th><th>O que significa e para que serve</th></tr>
+<tr><td><code>'urlManager'</code></td><td>O componente do Yii que <b>traduz URLs em rotas</b> (módulo/controlador/action) e vice-versa.</td></tr>
+<tr><td><code>'enablePrettyUrl' =&gt; true</code></td><td>Ativa os URLs "bonitos": <code>index.php/api/viaturas</code> em vez de <code>index.php?r=api/viatura/index</code>. As regras REST só funcionam com isto ligado.</td></tr>
+<tr><td><code>'showScriptName' =&gt; true</code></td><td>Mantém o <code>index.php</code> no URL. Com <code>false</code> ficava mais curto, mas era preciso um ficheiro <code>.htaccess</code> com <i>mod_rewrite</i> no WAMP e no servidor. Com <code>true</code> funciona sem configurar nada.</td></tr>
+<tr><td><code>'rules'</code></td><td>Lista de regras de tradução dos URLs.</td></tr>
+<tr><td><code>'class' =&gt; 'yii\rest\UrlRule'</code></td><td>Uma regra especial que cria <b>de uma vez</b> todas as rotas REST de um controlador.</td></tr>
+<tr><td><code>'controller' =&gt; 'api/viatura'</code></td><td>Para que controlador são as rotas: módulo <code>api</code>, controlador <code>viatura</code>.</td></tr>
+</table></div>
+<p><b>Rotas que a <code>UrlRule</code> cria</b> (confirmado em <code>vendor\yiisoft\yii2\rest\UrlRule.php</code>):</p>
+<div class="scroll"><table>
+<tr><th>Pedido</th><th>Vai para a action</th></tr>
+<tr><td><code>GET /api/viaturas</code></td><td><code>index</code></td></tr>
+<tr><td><code>GET /api/viaturas/1</code></td><td><code>view</code> com <code>$id = 1</code></td></tr>
+<tr><td><code>POST /api/viaturas</code></td><td><code>create</code></td></tr>
+<tr><td><code>PUT</code> ou <code>PATCH /api/viaturas/1</code></td><td><code>update</code> com <code>$id = 1</code></td></tr>
+<tr><td><code>DELETE /api/viaturas/1</code></td><td><code>delete</code> com <code>$id = 1</code></td></tr>
+</table></div>
+<p class="exp"><b>Plural automático:</b> a <code>UrlRule</code> tem <code>$pluralize = true</code> por defeito, por isso <code>viatura</code> passa a <code>viaturas</code> no URL. Atenção: o Yii só sabe plural em inglês. Para <code>requisicao</code> ia dar <code>requisicaos</code>. Nesse caso usa-se <code>'pluralize' =&gt; false</code> ou define-se o nome à mão: <code>'controller' =&gt; ['requisicoes' =&gt; 'api/requisicao']</code>.</p>
+<p><b>Como o Yii lê o URL</b> <code>index.php/api/viaturas/1</code>:</p>
+<pre><code>index.php  → o ficheiro de entrada do backend
+api        → módulo api        (ModuleAPI)
+viaturas   → controlador       (ViaturaController, pela UrlRule)
+1          → parâmetro $id = 1
+verbo GET  → action view</code></pre>
+<div class="aviso"><b>Efeito no backoffice:</b> o <code>urlManager</code> é do backend inteiro, por isso o site também passou a usar URLs como <code>index.php/viatura/index</code>. Os menus continuam a funcionar (são gerados pelo Yii). Os links antigos com <code>?r=</code> deixam de funcionar. Por exemplo, o Gii passa a abrir em <code>.../backend/web/index.php/gii</code>.</div></div>
+
+<h2 id="e">E. Aceitar JSON nos pedidos: o <code>JsonParser</code></h2>
+<div class="passo"><h3>Passo 8 - Parsers do request</h3>
+<p><b>Ficheiro:</b> <code>FrotaGest\backend\config\main.php</code></p>
+<p><b>Onde:</b> no componente <code>'request'</code> (a partir da linha 24).</p>
+<pre><code>'request' =&gt; [
+    'csrfParam' =&gt; '_csrf-backend',
+    'parsers' =&gt; [
+        'application/json' =&gt; 'yii\web\JsonParser',
+    ],
+],</code></pre>
+<div class="scroll"><table>
+<tr><th>Código</th><th>O que significa e para que serve</th></tr>
+<tr><td><code>'request'</code></td><td>O componente que representa o <b>pedido</b> que chega (URL, cabeçalhos, corpo).</td></tr>
+<tr><td><code>'csrfParam'</code></td><td>Já existia. Nome do campo do token CSRF nos formulários do site.</td></tr>
+<tr><td><code>'parsers'</code></td><td>Lista de "tradutores" do corpo do pedido, um por tipo de conteúdo.</td></tr>
+<tr><td><code>'application/json' =&gt; 'yii\web\JsonParser'</code></td><td>Quando o pedido chega com o cabeçalho <code>Content-Type: application/json</code>, o Yii usa o <code>JsonParser</code> para transformar o texto JSON num array PHP. É esse array que o <code>create</code> e o <code>update</code> usam para preencher o modelo.</td></tr>
+</table></div>
+<p class="exp"><b>Porque é preciso:</b> por defeito o Yii só sabe ler dados de formulários HTML. A app Android envia JSON; sem o parser, a viatura chegava vazia e falhava a validação. Prova de que funciona: quando enviámos JSON mal escrito, a API respondeu <code>400 Invalid JSON data in request body</code>. Isto quer dizer que o parser tentou ler o JSON.</p>
+<p><b>E o CSRF?</b> No site, cada formulário leva um token CSRF para evitar ataques. A app não tem esse token. Não foi preciso desligar nada: o <code>yii\rest\Controller</code> já tem <code>$enableCsrfValidation = false</code> (confirmado em <code>vendor\yiisoft\yii2\rest\Controller.php</code>, linha 47).</p></div>
+
+<h2 id="f">F. Testar com cURL (CMD e PowerShell)</h2>
+<p>O <b>cURL</b> é um programa de linha de comandos que faz pedidos HTTP. Já vem no Windows 11. O enunciado (ponto 3.2) pede no relatório um exemplo cURL para cada método, por isso estes comandos servem também para o relatório.</p>
+
+<div class="passo"><h3>Passo 9 - As opções do cURL</h3>
+<div class="scroll"><table>
+<tr><th>Opção</th><th>Significado</th></tr>
+<tr><td><code>curl.exe</code></td><td>O programa. No PowerShell é preciso escrever <code>.exe</code>, porque <code>curl</code> sozinho é outro comando do PowerShell (<code>Invoke-WebRequest</code>).</td></tr>
+<tr><td><code>-i</code></td><td>Mostra também os <b>cabeçalhos</b> da resposta, onde aparece o código (200, 201, 400...).</td></tr>
+<tr><td><code>-X POST</code></td><td>Escolhe o verbo HTTP (POST, PUT, DELETE). Sem <code>-X</code> o pedido é GET.</td></tr>
+<tr><td><code>-H "Content-Type: application/json"</code></td><td>Envia um cabeçalho que diz "o corpo é JSON". É isto que ativa o <code>JsonParser</code>.</td></tr>
+<tr><td><code>-d "..."</code></td><td>Os dados (o corpo do pedido), neste caso o JSON.</td></tr>
+</table></div></div>
+
+<div class="passo"><h3>Passo 10 - Os comandos (versão CMD)</h3>
+<p>No <b>CMD</b> (linha começa por <code>C:\Users\...&gt;</code>) o JSON vai entre <b>aspas duplas</b> e as aspas de dentro levam <code>\</code> antes.</p>
+<p><b>GET: listar</b></p>
+<pre><code>curl.exe -i http://localhost/2_ano/Projeto/ProjetodeSistemasdeInforma-o/FrotaGest/backend/web/index.php/api/viaturas</code></pre>
+<p><b>POST: criar</b></p>
+<pre><code>curl.exe -i -X POST -H "Content-Type: application/json" -d "{\"categoria_id\":1,\"matricula\":\"AA-11-BB\",\"marca\":\"Renault\",\"modelo\":\"Clio\",\"combustivel\":\"Gasolina\"}" http://localhost/2_ano/Projeto/ProjetodeSistemasdeInforma-o/FrotaGest/backend/web/index.php/api/viaturas</code></pre>
+<p><b>GET: ver a viatura 1</b></p>
+<pre><code>curl.exe -i http://localhost/2_ano/Projeto/ProjetodeSistemasdeInforma-o/FrotaGest/backend/web/index.php/api/viaturas/1</code></pre>
+<p><b>PUT: alterar a marca</b></p>
+<pre><code>curl.exe -i -X PUT -H "Content-Type: application/json" -d "{\"marca\":\"Peugeot\"}" http://localhost/2_ano/Projeto/ProjetodeSistemasdeInforma-o/FrotaGest/backend/web/index.php/api/viaturas/1</code></pre>
+<p><b>DELETE: apagar</b></p>
+<pre><code>curl.exe -i -X DELETE http://localhost/2_ano/Projeto/ProjetodeSistemasdeInforma-o/FrotaGest/backend/web/index.php/api/viaturas/1</code></pre>
+<p class="exp"><b>Os 5 campos do POST</b> são os obrigatórios nas <code>rules()</code> do modelo <code>viatura</code>: <code>categoria_id</code>, <code>matricula</code>, <code>marca</code>, <code>modelo</code> e <code>combustivel</code>. O <code>categoria_id</code> tem de existir na tabela <code>categoria</code> (regra <code>exist</code>) e a <code>matricula</code> não se pode repetir (regra <code>unique</code>). Se alguma regra falhar, a API responde <code>422</code> e diz qual o campo errado.</p></div>
+
+<div class="passo"><h3>Passo 11 - CMD ou PowerShell: as aspas</h3>
+<div class="scroll"><table>
+<tr><th>Terminal</th><th>Como se reconhece</th><th>JSON por fora</th></tr>
+<tr><td>CMD</td><td><code>C:\Users\xxdar&gt;</code></td><td><code>"{\"marca\":\"Peugeot\"}"</code></td></tr>
+<tr><td>PowerShell</td><td><code>PS C:\...&gt;</code></td><td><code>'{\"marca\":\"Peugeot\"}'</code></td></tr>
+</table></div>
+<p class="muted">No relatório pode-se escrever o JSON com aspas normais (forma Linux/macOS): <code>-d '{"marca":"Peugeot"}'</code>.</p></div>
+
+<div class="passo"><h3>Passo 12 - Resultados obtidos</h3>
+<p><b>GET (lista vazia):</b></p>
+<pre><code>HTTP/1.1 200 OK
+X-Pagination-Total-Count: 0
+X-Pagination-Page-Count: 0
+X-Pagination-Current-Page: 1
+X-Pagination-Per-Page: 20
+Content-Type: application/json; charset=UTF-8
+
+[]</code></pre>
+<div class="scroll"><table>
+<tr><th>Cabeçalho</th><th>Significado</th></tr>
+<tr><td><code>X-Pagination-Total-Count</code></td><td>Total de registos (0 viaturas).</td></tr>
+<tr><td><code>X-Pagination-Page-Count</code></td><td>Número de páginas.</td></tr>
+<tr><td><code>X-Pagination-Current-Page</code></td><td>Página atual. Muda-se com <code>?page=2</code>.</td></tr>
+<tr><td><code>X-Pagination-Per-Page</code></td><td>Registos por página (20 por defeito).</td></tr>
+<tr><td><code>Content-Type: application/json</code></td><td>Prova de que a resposta é JSON.</td></tr>
+<tr><td><code>X-Debug-*</code></td><td>Do módulo debug do Yii (só em desenvolvimento). Ignorar.</td></tr>
+</table></div>
+<p><b>POST:</b></p>
+<pre><code>HTTP/1.1 201 Created
+Location: http://localhost/.../index.php/api/viaturas/1
+
+{"categoria_id":1,"matricula":"AA-11-BB","marca":"Renault","modelo":"Clio",
+ "combustivel":"Gasolina","caracteristicas":null,"foto":null,"qr_code":null,
+ "estado":"disponivel","km_atual":0,"id":1}</code></pre>
+<p class="exp"><code>201 Created</code> é o código REST de "criado". <code>Location</code> diz onde ficou o registo novo. Os campos que não enviámos vêm com os valores por defeito das <code>rules()</code> (<code>estado = disponivel</code>, <code>km_atual = 0</code>). A viatura apareceu logo no backoffice: a API e o site usam <b>a mesma base de dados</b>, como exige a Observação 3 do enunciado.</p>
+<p><b>PUT:</b> <code>200 OK</code> com <code>"marca":"Peugeot"</code>. No backoffice a marca mudou.</p></div>
+
+<div class="passo"><h3>Passo 13 - Erros que apareceram e porquê</h3>
+<div class="scroll"><table>
+<tr><th>Erro</th><th>Causa</th><th>Solução</th></tr>
+<tr><td><code>&lt;response/&gt;</code> em XML</td><td>O browser pede XML por defeito.</td><td>Forçar JSON no <code>behaviors()</code> (passo 5).</td></tr>
+<tr><td><code>'Scurl.exe' is not recognized</code></td><td>Ficou um <code>S</code> escrito no terminal antes de colar o comando.</td><td>Esc para limpar a linha e colar outra vez.</td></tr>
+<tr><td><code>400 Invalid JSON data in request body</code></td><td>Comando da versão PowerShell (plicas <code>'</code>) corrido no CMD. O CMD envia as plicas como texto e o JSON fica inválido.</td><td>Usar a versão CMD, com aspas duplas por fora.</td></tr>
+<tr><td><code>422</code> (possível)</td><td>Falha de validação, por exemplo <code>categoria_id</code> que não existe ou matrícula repetida.</td><td>Ler a mensagem: diz qual o campo.</td></tr>
+</table></div></div>
+
+<h2 id="g">G. Problema encontrado: RBAC desatualizado</h2>
+<div class="passo"><h3>Passo 14 - Os menus Categorias e Viaturas não apareciam</h3>
+<p>Para o POST era preciso uma categoria, mas no backoffice o admin e o coordenador só viam o Dashboard.</p>
+<p><b>Causa:</b> as permissões na base de dados eram antigas. O menu lateral (<code>backend\views\layouts\sidebar.php</code>) pergunta por <code>verCategoria</code> e <code>verViatura</code>, que não existiam na base de dados.</p>
+<div class="scroll"><table>
+<tr><th>Data</th><th>O que aconteceu</th></tr>
+<tr><td>20/10</td><td>Commit <code>5aae1de</code>: primeiro <code>RbacController</code>, com permissões genéricas (<code>gerirViaturas</code>).</td></tr>
+<tr><td>22/10</td><td>Corrido <code>php yii rbac/init</code> neste computador. A base de dados ficou com esta versão.</td></tr>
+<tr><td>26/11</td><td>Commit <code>8c60843</code>: permissões separadas (<code>verViatura</code>, <code>criarViatura</code>...) e o comando passa a poder ser corrido outra vez.</td></tr>
+<tr><td>30/11</td><td>Commit <code>bea21b5</code>: permissões das categorias (<code>verCategoria</code>...).</td></tr>
+</table></div>
+<p><b>Solução:</b> na pasta <code>FrotaGest</code>:</p>
+<pre><code>php yii rbac/init</code></pre>
+<pre><code>RBAC criado: 4 roles e 46 permissoes.
+Atribuicoes repostas: 4.</code></pre>
+<p class="exp"><b>Porque acontece:</b> o RBAC fica guardado <b>na base de dados</b> (tabelas <code>auth_item</code>, <code>auth_item_child</code>, <code>auth_assignment</code>), e a base de dados não vai no git. O pull traz o código novo, mas cada um tem de correr o comando no seu computador. O <code>rbac/init</code> guarda primeiro o role de cada utilizador, apaga tudo (<code>removeAll()</code>), cria as permissões novas e volta a dar os roles. A linha <code>Failed loading ... php_xdebug</code> é só um aviso do PHP da consola e não tem importância.</p>
+<p><b>Hábito para o grupo:</b> depois de cada pull, correr <code>php yii migrate</code> e <code>php yii rbac/init</code>. No servidor de produção também.</p>
+<p><b>Utilizadores de teste</b> (do <code>SeedController</code>): <code>admin</code>, <code>coordenador</code>, <code>tecnico</code> e <code>colaborador</code>. As Categorias e Viaturas são do <b>coordenador</b>.</p></div>
+
+<h2 id="h">H. Glossário: variáveis e termos</h2>
+<div class="scroll"><table>
+<tr><th>Nome</th><th>Tipo</th><th>Onde</th><th>Significado</th></tr>
+<tr><td><code>$controllerNamespace</code></td><td>propriedade (string)</td><td><code>ModuleAPI</code></td><td>Namespace onde o módulo procura os controladores.</td></tr>
+<tr><td><code>$modelClass</code></td><td>propriedade (string)</td><td><code>ViaturaController</code></td><td>Modelo (tabela) com que o <code>ActiveController</code> trabalha.</td></tr>
+<tr><td><code>$behaviors</code></td><td>variável local (array)</td><td><code>behaviors()</code></td><td>Lista de filtros do controlador. Chave = nome do behavior, valor = a sua configuração.</td></tr>
+<tr><td><code>parent::</code></td><td>palavra do PHP</td><td><code>init()</code>, <code>behaviors()</code></td><td>Chama o método da classe-mãe.</td></tr>
+<tr><td><code>Response::FORMAT_JSON</code></td><td>constante</td><td><code>yii\web\Response</code></td><td>Valor <code>'json'</code>: diz ao Yii para escrever a resposta em JSON.</td></tr>
+<tr><td><code>'modules'</code></td><td>chave do config</td><td><code>main.php</code></td><td>Módulos que o backend conhece.</td></tr>
+<tr><td><code>'urlManager'</code></td><td>componente</td><td><code>main.php</code></td><td>Traduz URLs em rotas.</td></tr>
+<tr><td><code>'enablePrettyUrl'</code></td><td>booleano</td><td><code>urlManager</code></td><td>Liga os URLs bonitos (<code>/api/viaturas</code>).</td></tr>
+<tr><td><code>'showScriptName'</code></td><td>booleano</td><td><code>urlManager</code></td><td>Mostrar ou não o <code>index.php</code> no URL.</td></tr>
+<tr><td><code>'rules'</code></td><td>array</td><td><code>urlManager</code></td><td>Regras de tradução de URLs.</td></tr>
+<tr><td><code>yii\rest\UrlRule</code></td><td>classe</td><td><code>rules</code></td><td>Regra que cria as rotas REST de um controlador.</td></tr>
+<tr><td><code>'controller'</code></td><td>string</td><td><code>UrlRule</code></td><td>Controlador da regra (<code>api/viatura</code>).</td></tr>
+<tr><td><code>'parsers'</code></td><td>array</td><td><code>request</code></td><td>Tradutores do corpo do pedido por tipo de conteúdo.</td></tr>
+<tr><td><code>yii\web\JsonParser</code></td><td>classe</td><td><code>parsers</code></td><td>Transforma texto JSON num array PHP.</td></tr>
+<tr><td><code>$id</code></td><td>parâmetro</td><td>actions <code>view</code>, <code>update</code>, <code>delete</code></td><td>O número no fim do URL (<code>/api/viaturas/<b>1</b></code>).</td></tr>
+<tr><td>Recurso</td><td>conceito</td><td>REST</td><td>Uma "coisa" do sistema com URL próprio (viaturas, requisições...).</td></tr>
+<tr><td>Endpoint</td><td>conceito</td><td>REST</td><td>Um par verbo + URL, por exemplo <code>POST /api/viaturas</code>.</td></tr>
+<tr><td>Behavior</td><td>conceito</td><td>Yii</td><td>Filtro que corre antes das actions.</td></tr>
+<tr><td>Código HTTP</td><td>conceito</td><td>HTTP</td><td>200 OK, 201 criado, 204 sem conteúdo, 400 pedido mal feito, 401 sem autenticação, 404 não existe, 405 verbo errado, 422 validação falhou.</td></tr>
+</table></div>
+
+<h2 id="i">I. O que ainda falta</h2>
+<div class="erro"><b>Problema de segurança:</b> neste momento a API <b>não pede login</b>. Qualquer pessoa que saiba o URL consegue listar, criar, alterar e apagar viaturas. Os pedidos cURL não levavam credenciais e foram todos aceites. Isto é o próximo passo.</div>
+<div class="scroll"><table>
+<tr><th>#</th><th>O quê</th><th>Requisito do enunciado</th><th>Estado</th></tr>
+<tr><td>1</td><td>Módulo <code>api</code>, URLs REST, JSON, 1.º controlador (Viatura)</td><td>1.1</td><td>✅ Feito (falta testar o DELETE)</td></tr>
+<tr><td>2</td><td>Login por token: <code>POST /api/auth/login</code> devolve um token; sem token a API responde <code>401</code>. Implementar <code>findIdentityByAccessToken()</code> no <code>User.php</code> (hoje só lança uma exceção).</td><td>1.1 / segurança</td><td>Por fazer</td></tr>
+<tr><td>3</td><td>Mais 2 controladores com CRUD: <code>Requisicao</code> e <code>Notificacao</code> (ou <code>FaturaCombustivel</code>)</td><td>1.1 (mínimo 3)</td><td>Por fazer</td></tr>
+<tr><td>4</td><td>Master/detail com endpoints personalizados, por exemplo <code>GET /api/requisicoes/{id}/faturas</code></td><td>1.2</td><td>Por fazer</td></tr>
+<tr><td>5</td><td>Messaging publish/subscribe (MQTT): avisar a app quando um pedido é aprovado ou recusado</td><td>2 (30%)</td><td>Por fazer</td></tr>
+<tr><td>6</td><td>Pôr a API no servidor de produção</td><td>1.3</td><td>Por fazer</td></tr>
+<tr><td>7</td><td>Relatório com os endpoints e exemplos cURL</td><td>3 (20%)</td><td>Por fazer</td></tr>
+</table></div>
+<p class="muted">Ficheiros alterados nesta parte: <code>backend\config\main.php</code> e <code>backend\modules\api\</code> (pasta nova). O <code>ViaturaController</code> do site não foi alterado.</p>
+</div>
+</body>
+</html>
