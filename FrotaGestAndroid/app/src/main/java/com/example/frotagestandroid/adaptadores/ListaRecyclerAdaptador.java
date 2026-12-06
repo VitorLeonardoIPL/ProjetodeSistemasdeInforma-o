@@ -26,7 +26,7 @@ import java.util.ArrayList;
 //  3. java\com\example\frotagestandroid\adaptadores\ListaRecyclerAdaptador.java -> liga os dados às linhas (+ ViewHolder e clique)
 //  4. java\com\example\frotagestandroid\ListaRequisicoesFragment.java -> liga tudo no configurarRecyclerView() e faz os filtros
 //  5. java\com\example\frotagestandroid\modelo\Requisicao.java -> os dados de cada linha
-//  6. java\com\example\frotagestandroid\modelo\SingletonGestorRequisicoes.java -> dá a lista (getRequisicoes())
+//  6. java\com\example\frotagestandroid\modelo\SingletonGestorRequisicoes.java -> dá a lista (getRequisicoesBD())
 //
 //SE QUISER COPIAR ESTA RECYCLERVIEW PARA OUTROS DADOS (ex: Viaturas), O QUE TENHO DE FAZER
 //(os caminhos são a partir de FrotaGestAndroid\app\src\main\ e "atual" é o ficheiro que existe agora):
@@ -35,7 +35,7 @@ import java.util.ArrayList;
 //       para viaturas: a Viatura já existe -> java\com\example\frotagestandroid\modelo\Viatura.java
 //       (se fosse outra coisa, criava a classe nova na mesma pasta modelo)
 //  2º Singleton: criar um método que devolve a lista
-//       atual: getRequisicoes() -> java\com\example\frotagestandroid\modelo\SingletonGestorRequisicoes.java
+//       atual: getRequisicoesBD() -> java\com\example\frotagestandroid\modelo\SingletonGestorRequisicoes.java
 //       fazer no MESMO ficheiro um getViaturas() igual: return new ArrayList<>(viaturas);  (só há um Singleton)
 //  3º Layout da linha: o desenho de uma linha
 //       atual: res\layout\item_lista_requisicao.xml

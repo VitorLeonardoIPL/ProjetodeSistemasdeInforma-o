@@ -78,12 +78,14 @@ public class SingletonGestorRequisicoes {
         viaturas.add(new Viatura(2, R.drawable.logo_carro, 31500, "Toyota", "Corolla", "EG-23-KL", "Ligeiro"));
     }
 
-    // Em vez de devolver as requisições, envio uma copia
+    // Vai buscar as requisições à base de dados (getAllRequisicoesBD) de cada vez que é chamado
+    // Depois, em vez de devolver a lista, envio uma copia
     // Assim não posso eliminar nem alterar a lista fora desta classe
     // (usado pela lista para mostrar e filtrar)
     // É este método que alimenta a RecyclerView. Para outra lista (ex: Viaturas) faço um igual: return new ArrayList<>(viaturas);
     // (ver os ficheiros ligados e os passos no comentário do ListaRecyclerAdaptador.java)
-    public ArrayList<Requisicao> getRequisicoes() {
+    public ArrayList<Requisicao> getRequisicoesBD() {
+        requisicoes = requisicoesBD.getAllRequisicoesBD();
         return new ArrayList<>(requisicoes);
     }
 
