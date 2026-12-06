@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FrotaGest - O que falta no Android</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;max-width:980px;margin:0 auto;padding:20px 16px;color:#1d2433;line-height:1.55;background:#fff}
+h1{font-size:26px;margin-bottom:4px}h2{border-bottom:2px solid #2457d6;padding-bottom:4px;margin-top:36px}
+h2 small{font-weight:400;color:#5b6b82;font-size:15px}h4{margin:12px 0 4px}
+code{background:#eef1f6;padding:1px 4px;border-radius:4px;font-size:90%}
+table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid #dce2ec;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f4f6fa}
+.tabela{overflow-x:auto}
+nav a{margin-right:14px}
+.req{border:1px solid #dce2ec;border-radius:8px;margin:8px 0}
+.req summary{cursor:pointer;padding:9px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.id{font-weight:700;white-space:nowrap}.tit{flex:1;min-width:180px}
+.corpo{padding:0 14px 12px;border-top:1px solid #eef1f6}
+.spec{background:#f4f6fa;border-left:4px solid #2457d6;padding:8px 12px}
+.teste{background:#e9f6ef;padding:8px 12px;border-radius:6px}
+.tag{font-size:12px;border-radius:12px;padding:1px 9px;white-space:nowrap}
+.p-0{background:#fde7e4;color:#8e2418}.p-1{background:#fff1d6;color:#7a5200}.p-2{background:#eef1f6;color:#44526b}
+.parc{background:#eaf0ff;color:#1e40af}.novo{border:1px solid #c5cddb;color:#44526b}
+.feito summary .tit{text-decoration:line-through;color:#8a97ab}
+.aviso{background:#fff1d6;padding:10px 14px;border-radius:8px}
+#barra{height:10px;background:#eef1f6;border-radius:6px;overflow:hidden}#barra div{height:100%;background:#1f8a5b;width:0}
+@media print{.req{break-inside:avoid}}
+</style>
+</head>
+<body>
+<h1>FrotaGest: o que falta fazer na parte Android</h1>
+<p>Grupo 55. Feito a partir da especificação (secção da aplicação móvel e requisitos RF-AM), do <code>Android.docx</code> e do código em <code>FrotaGestAndroid/</code> a 06/12/2026. O estado de cada requisito foi visto no código; os passos são uma proposta e podem ser ajustados. Ainda não foi testado em emulador nem em telemóvel.</p>
+<nav><a href="#antes">Antes de começar</a><a href="#ja">Dá para fazer já</a><a href="#api">Precisa da API ou de matéria nova</a><a href="#ecras">Ecrãs</a><a href="#rnf">Não funcionais</a><a href="#decidir">A decidir</a></nav>
+
+<h2>Ponto da situação</h2>
+<p><b>16</b> requisitos funcionais da app (RF-AM): <b>1</b> feito, <b>7</b> parciais e <b>8</b> por fazer. Faltam fechar <b>15</b> (9 Alta, 6 Média, 0 Baixa).</p>
+<details><summary>O que já está feito</summary><ul><li><b>RF-AM-08</b> A app deve permitir cancelar um pedido que ainda esteja pendente. <br><i>Ícone na barra de cima, só aparece nos pedidos Pendentes, com confirmação Sim/Não. Hoje apaga o pedido na base de dados do telemóvel; com a API tem de ser um pedido ao servidor e o estado passa a «cancelada» (ver «Pontos a decidir»).</i></li></ul></details>
+<p>Progresso (marca as caixas; fica guardado neste browser): <b id="num">0 / 15</b></p>
+<div id="barra"><div></div></div>
+
+<h2 id="antes">Antes de começar</h2>
+<ol>
+<li><b>A API ainda não está feita.</b> Por agora a app guarda tudo no telemóvel, como o Books_Login das aulas (Singleton, RecyclerView e SQLite). Tudo o que precisa de servidor fica na segunda parte desta lista.</li>
+<li><b>Código perto do Books_Login.</b> O que se faz agora não deve fugir ao que foi dado nas aulas. O que não vem do Books (câmara, QR, leitura de fotografias, calendário) fica marcado para confirmar com a professora antes de se fazer.</li>
+<li><b>Só há um Singleton</b> no projeto (<code>SingletonGestorRequisicoes</code>). Viaturas, notificações e checklists ficam lá dentro; não se criam outros.</li>
+<li><b>Para cada ecrã novo com lista:</b> modelo &rarr; método no Singleton &rarr; layout da linha &rarr; adaptador &rarr; layout do ecrã &rarr; fragmento &rarr; item no menu. Os passos e os caminhos estão no comentário do <code>ListaRecyclerAdaptador.java</code>.</li>
+<li><b>Dados de teste.</b> A app começa sem pedidos. Para testar a receção e a entrega é preciso criar um pedido e pô-lo em Aprovada na base de dados (a aprovação é do Coordenador, no site).</li>
+</ol>
+<h2 id="ja">Dá para fazer já <small>sem API e com o que foi dado nas aulas</small></h2>
+<p class="resumo">8 requisitos. A ordem em baixo é a ordem sugerida.</p>
+<details class="req" data-q="Já" data-p="Alta"><summary><input type="checkbox" class="chk" id="AM-01" aria-label="AM-01 feito"><span class="id">RF-AM-01</span><span class="tit">Login e recuperar palavra-passe</span><span class="tag p-0">Alta</span><span class="tag parc">parcial</span></summary><div class="corpo"><p class="spec">A app deve permitir ao Colaborador fazer login com email e palavra-passe e disponibilizar uma ligação que abre no browser a página de recuperação da palavra-passe do website.</p><h4>O que fazer</h4><ol><li>O login valida o formato do email e a palavra-passe com 4 ou mais caracteres, mas não fala com a API. Quando a API existir, o botão Entrar passa a enviar o pedido e a guardar o token.</li><li>O texto «Esqueci-me da palavra-passe» está no ecrã mas ainda não faz nada. Tornar o texto clicável e abrir a página do website no browser (é um Intent, como o do email no menu do Books_Login).</li><li>O endereço da página só se sabe quando o site estiver no servidor; até lá pode ficar um endereço de teste.</li></ol><p><b>Onde mexer:</b> LoginActivity.java, activity_login.xml</p><p class="teste"><b>Como testar:</b> Clicar no texto abre o browser na página de recuperação; com o email ou a palavra-passe mal escritos aparece o erro no campo.</p></div></details>
+<details class="req" data-q="Já" data-p="Média"><summary><input type="checkbox" class="chk" id="AM-03" aria-label="AM-03 feito"><span class="id">RF-AM-03</span><span class="tit">Perfil: mudar palavra-passe</span><span class="tag p-1">Média</span><span class="tag parc">parcial</span></summary><div class="corpo"><p class="spec">A app deve mostrar o perfil, com a opção de mudar a palavra-passe e terminar sessão.</p><h4>O que fazer</h4><ol><li>O perfil mostra o email (do SharedPreferences) e tem «Terminar sessão». O nome e a função são texto fixo no strings.xml.</li><li>Acrescentar a opção de mudar a palavra-passe (campos: palavra-passe atual, nova e confirmação, com validação como no login). A gravação de verdade só com a API.</li><li>Quando houver API, o nome e a função passam a vir do pedido ao perfil.</li></ol><p><b>Onde mexer:</b> PerfilFragment.java, fragment_perfil.xml, strings.xml</p><p class="teste"><b>Como testar:</b> A nova palavra-passe com menos de 8 caracteres (o mínimo do site) dá erro; «Terminar sessão» volta ao login.</p></div></details>
+<details class="req" data-q="Já" data-p="Alta"><summary><input type="checkbox" class="chk" id="AM-04" aria-label="AM-04 feito"><span class="id">RF-AM-04</span><span class="tit">Catálogo de viaturas</span><span class="tag p-0">Alta</span><span class="tag novo">por fazer</span></summary><div class="corpo"><p class="spec">A app deve mostrar o catálogo de viaturas, com fotos, categoria e características.</p><h4>O que fazer</h4><ol><li>Criar o ecrã das Viaturas (a opção já existe no menu lateral mas não abre nada) com uma RecyclerView, como a lista de requisições. O Books_Login também tem a grelha, que pode servir para as fotografias.</li><li>Cada linha mostra foto, marca, modelo, matrícula e categoria. As viaturas de exemplo já estão no Singleton (<code>gerarViaturas</code>); falta um <code>getViaturas()</code> no mesmo Singleton (só pode haver um).</li><li>Os passos para copiar a RecyclerView estão no comentário do <code>ListaRecyclerAdaptador.java</code>.</li><li>Os filtros da especificação (pesquisa, categoria, período e combustível) começam pela pesquisa por marca, modelo ou matrícula, como já há nos pedidos.</li></ol><p><b>Onde mexer:</b> novo ListaViaturasFragment, item_lista_viatura.xml, adaptador novo, SingletonGestorRequisicoes.java, menu_drawer.xml, MenuMainActivity.java</p><p class="teste"><b>Como testar:</b> Clicar em Viaturas no menu lateral mostra a lista; a pesquisa pela matrícula filtra.</p></div></details>
+<details class="req" data-q="Já" data-p="Alta"><summary><input type="checkbox" class="chk" id="AM-06" aria-label="AM-06 feito"><span class="id">RF-AM-06</span><span class="tit">Novo pedido completo</span><span class="tag p-0">Alta</span><span class="tag parc">parcial</span></summary><div class="corpo"><p class="spec">A app deve permitir fazer um pedido de viatura com datas, motivo e categoria.</p><h4>O que fazer</h4><ol><li>Já tem datas, horas, categoria, destino e motivo, e fica Pendente.</li><li>A categoria é uma caixa de texto onde se escreve Ligeiro, Comercial ou Elétrico. A especificação mostra uma escolha de categorias; ver se existe na matéria o Spinner ou outra forma de escolher, senão manter.</li><li>A especificação também fala na ligação do trajeto no Google Maps (campo opcional de texto) e no período sugerido (precisa da API).</li><li>As datas ainda são texto dd/mm; um calendário para escolher só se for dado nas aulas.</li></ol><p><b>Onde mexer:</b> NovoPedidoActivity.java, activity_novo_pedido.xml</p><p class="teste"><b>Como testar:</b> Com a categoria «moto» aparece o erro no campo; com tudo certo o pedido aparece na lista como Pendente.</p></div></details>
+<details class="req" data-q="Já" data-p="Alta"><summary><input type="checkbox" class="chk" id="AM-07" aria-label="AM-07 feito"><span class="id">RF-AM-07</span><span class="tit">Detalhe: faturas e fotografias</span><span class="tag p-0">Alta</span><span class="tag parc">parcial</span></summary><div class="corpo"><p class="spec">A app deve mostrar a lista das requisições com o estado e o detalhe de cada uma (viatura, quilómetros, faturas, checklists e fotos).</p><h4>O que fazer</h4><ol><li>A lista mostra o estado e o detalhe mostra viatura, km e checklists. Faltam as faturas e as fotografias do check-in e do check-out.</li><li>As fotografias dependem da câmara (ver RF-AM-10). Enquanto não houver, o detalhe pode mostrar as mesmas 4 imagens fixas da receção e entrega.</li><li>Com a API, as fotografias e as faturas vêm do servidor.</li></ol><p><b>Onde mexer:</b> DetalheRequisicaoActivity.java, activity_detalhe_requisicao.xml</p><p class="teste"><b>Como testar:</b> Num pedido concluído o detalhe mostra a checklist de receção e a de entrega.</p></div></details>
+<details class="req" data-q="Já" data-p="Média"><summary><input type="checkbox" class="chk" id="AM-12" aria-label="AM-12 feito"><span class="id">RF-AM-12</span><span class="tit">Quilómetros inicial e final</span><span class="tag p-1">Média</span><span class="tag novo">por fazer</span></summary><div class="corpo"><p class="spec">A app deve permitir registar os quilómetros iniciais e finais, lendo o conta-quilómetros a partir de uma foto, e deixar corrigir à mão.</p><h4>O que fazer</h4><ol><li>O detalhe só mostra os km que a viatura tem. A especificação pede os km no início (receção) e no fim (entrega).</li><li>Primeiro passo: dois campos de texto, um na receção e outro na entrega, escritos à mão (a especificação já permite corrigir à mão). A leitura do conta-quilómetros por foto fica para depois.</li><li>O <code>Checklist</code> ganha o atributo km (o Android.docx já diz que os km têm de ser tratados na API).</li><li>Validar que o km final não é menor que o inicial.</li></ol><p><b>Onde mexer:</b> Checklist.java, RececaoEntregaActivity.java, activity_rececao_entrega.xml</p><p class="teste"><b>Como testar:</b> Entrega com km menor que o da receção dá erro.</p></div></details>
+<details class="req" data-q="Já" data-p="Média"><summary><input type="checkbox" class="chk" id="AM-24" aria-label="AM-24 feito"><span class="id">RF-AM-24</span><span class="tit">Notificações</span><span class="tag p-1">Média</span><span class="tag novo">por fazer</span></summary><div class="corpo"><p class="spec">A app deve mostrar a lista de notificações (decisão dos pedidos e avisos), com lidas e por ler, e deixar marcar como lidas.</p><h4>O que fazer</h4><ol><li>Criar o ecrã com a lista (RecyclerView) de notificações, lidas e por ler, e marcar como lidas. Com dados de exemplo no Singleton enquanto não há API.</li><li>Decidir onde se abre: o sino no canto de cima (retirado por agora) ou uma opção do menu.</li><li>Uma classe <code>Notificacao</code> nova (mensagem, data, lida) e o ecrã segue o mesmo caminho da lista de requisições.</li></ol><p><b>Onde mexer:</b> novo NotificacaoFragment, modelo Notificacao.java, SingletonGestorRequisicoes.java</p><p class="teste"><b>Como testar:</b> Clicar numa notificação por ler passa-a a lida.</p></div></details>
+<details class="req" data-q="Já" data-p="Alta"><summary><input type="checkbox" class="chk" id="AM-29" aria-label="AM-29 feito"><span class="id">RF-AM-29</span><span class="tit">Configuração do servidor</span><span class="tag p-0">Alta</span><span class="tag novo">por fazer</span></summary><div class="corpo"><p class="spec">A app deve ter um menu de configuração onde o utilizador indica o endereço do servidor onde está alojada a API.</p><h4>O que fazer</h4><ol><li>Criar o ecrã onde o utilizador escreve o endereço da API. A opção «Configuração do servidor» já existe no menu lateral mas não abre nada.</li><li>Guardar o endereço no <code>SharedPreferences</code>, como já se faz com o email.</li><li>Validar o endereço (por exemplo, com <code>Patterns.WEB_URL</code>, parecido com o <code>Patterns.EMAIL_ADDRESS</code> do login).</li><li>Quando houver API, todos os pedidos usam este endereço como base.</li></ol><p><b>Onde mexer:</b> novo ConfigServidorFragment, menu_drawer.xml, MenuMainActivity.java</p><p class="teste"><b>Como testar:</b> Guardar um endereço, fechar a app, abrir de novo e ver que continua lá.</p></div></details>
+<h2 id="api">Precisa da API ou de matéria nova <small>câmara, QR, calendário, envio</small></h2>
+<p class="resumo">7 requisitos. Confirmar com a professora o que entra na disciplina.</p>
+<details class="req" data-q="API" data-p="Alta"><summary><input type="checkbox" class="chk" id="AM-05" aria-label="AM-05 feito"><span class="id">RF-AM-05</span><span class="tit">Calendário de disponibilidade</span><span class="tag p-0">Alta</span><span class="tag novo">por fazer</span></summary><div class="corpo"><p class="spec">A app deve mostrar o calendário de disponibilidade de cada viatura e não deixar escolher datas ocupadas.</p><h4>O que fazer</h4><ol><li>Precisa dos dados de disponibilidade que só a API tem (períodos livres, reservados e em manutenção).</li><li>Não deixar escolher datas ocupadas no novo pedido.</li><li>Ver com a professora se há matéria de calendário nas aulas; senão pode ser uma lista de períodos.</li></ol><p><b>Onde mexer:</b> NovoPedidoActivity.java, ecrã novo</p><p class="teste"><b>Como testar:</b> Uma data ocupada não se consegue escolher.</p></div></details>
+<details class="req" data-q="API" data-p="Média"><summary><input type="checkbox" class="chk" id="AM-09" aria-label="AM-09 feito"><span class="id">RF-AM-09</span><span class="tit">Ler o código QR</span><span class="tag p-1">Média</span><span class="tag novo">por fazer</span></summary><div class="corpo"><p class="spec">A app deve identificar a viatura lendo o código QR com a câmara.</p><h4>O que fazer</h4><ol><li>Precisa da câmara e de uma biblioteca de leitura de QR, que ainda não foi dada nas aulas.</li><li>O código QR é gerado no back-office (RF-BO-23).</li><li>Ao ler, a app identifica a viatura e abre a receção.</li></ol><p><b>Onde mexer:</b> RececaoEntregaActivity.java, AndroidManifest.xml (permissão da câmara)</p><p class="teste"><b>Como testar:</b> Ler o QR de uma viatura abre a sua receção.</p></div></details>
+<details class="req" data-q="API" data-p="Alta"><summary><input type="checkbox" class="chk" id="AM-10" aria-label="AM-10 feito"><span class="id">RF-AM-10</span><span class="tit">Check-in com fotografias</span><span class="tag p-0">Alta</span><span class="tag parc">parcial</span></summary><div class="corpo"><p class="spec">A app deve permitir o check-in (receção da viatura): preencher o checklist e tirar fotos nas 4 posições (frente, trás, esquerda e direita).</p><h4>O que fazer</h4><ol><li>Já existe a receção com estado geral, documentos a bordo e observações. As 4 fotografias são imagens fixas.</li><li>Falta tirar as fotos com a câmara (frente, trás, esquerda e direita) e pedir a permissão. Isto ainda não foi dado nas aulas.</li><li>Com a API, as fotos vão em multipart/form-data.</li></ol><p><b>Onde mexer:</b> RececaoEntregaActivity.java, activity_rececao_entrega.xml, AndroidManifest.xml</p><p class="teste"><b>Como testar:</b> Tirar uma foto numa posição e ver a miniatura; confirmar passa o pedido a Em curso.</p></div></details>
+<details class="req" data-q="API" data-p="Alta"><summary><input type="checkbox" class="chk" id="AM-11" aria-label="AM-11 feito"><span class="id">RF-AM-11</span><span class="tit">Check-out com fotografias</span><span class="tag p-0">Alta</span><span class="tag parc">parcial</span></summary><div class="corpo"><p class="spec">A app deve permitir o check-out (entrega da viatura): preencher o checklist e tirar fotos nas 4 posições.</p><h4>O que fazer</h4><ol><li>Igual ao check-in, na entrega: já existe a checklist, faltam as fotografias com a câmara.</li><li>Confirmar a entrega passa o pedido a Concluída (já funciona).</li></ol><p><b>Onde mexer:</b> RececaoEntregaActivity.java, activity_rececao_entrega.xml</p><p class="teste"><b>Como testar:</b> Confirmar a entrega com as 4 fotos passa o pedido a Concluída.</p></div></details>
+<details class="req" data-q="API" data-p="Média"><summary><input type="checkbox" class="chk" id="AM-13" aria-label="AM-13 feito"><span class="id">RF-AM-13</span><span class="tit">Fatura de combustível</span><span class="tag p-1">Média</span><span class="tag novo">por fazer</span></summary><div class="corpo"><p class="spec">A app deve permitir anexar a foto da fatura de combustível, lendo o valor e os litros, que se podem corrigir.</p><h4>O que fazer</h4><ol><li>Anexar a foto da fatura, com o valor e os litros que se podem corrigir à mão.</li><li>A leitura automática do valor precisa de OCR, que não foi dado. Começar pelos campos escritos à mão.</li><li>A fatura é enviada à API com o resto da utilização (multipart/form-data).</li></ol><p><b>Onde mexer:</b> ecrã novo ou RececaoEntregaActivity.java</p><p class="teste"><b>Como testar:</b> Guardar uma fatura com valor e litros e ver no detalhe.</p></div></details>
+<details class="req" data-q="API" data-p="Alta"><summary><input type="checkbox" class="chk" id="AM-14" aria-label="AM-14 feito"><span class="id">RF-AM-14</span><span class="tit">Funcionar sem rede</span><span class="tag p-0">Alta</span><span class="tag parc">parcial</span></summary><div class="corpo"><p class="spec">Sem rede, a app deve guardar no telemóvel as fotos, quilómetros, checklists e pedidos e enviá-los quando houver ligação, mostrando o que falta enviar.</p><h4>O que fazer</h4><ol><li>As requisições já ficam guardadas na base de dados do telemóvel e não se perdem quando a app fecha.</li><li>Faltam as checklists na base de dados (hoje ficam só em memória), e uma marca nos registos que ainda não foram enviados.</li><li>Enviar tudo quando a rede voltar só faz sentido com a API; mostrar o que falta enviar.</li></ol><p><b>Onde mexer:</b> RequisicaoBDHelper.java, SingletonGestorRequisicoes.java, Checklist.java</p><p class="teste"><b>Como testar:</b> Criar um pedido sem rede, fechar a app, abrir, e o pedido continua lá.</p></div></details>
+<details class="req" data-q="API" data-p="Média"><summary><input type="checkbox" class="chk" id="AM-28" aria-label="AM-28 feito"><span class="id">RF-AM-28</span><span class="tit">Enviar erros e eventos para o registo</span><span class="tag p-1">Média</span><span class="tag novo">por fazer</span></summary><div class="corpo"><p class="spec">A app deve enviar os erros e eventos para o registo de auditoria.</p><h4>O que fazer</h4><ol><li>Enviar os erros e eventos da app para o registo de auditoria. Só com a API.</li><li>Enquanto não existir, pode-se escrever no Logcat.</li></ol><p><b>Onde mexer:</b> classe nova de registo, ecrãs</p><p class="teste"><b>Como testar:</b> Uma falha de login aparece no registo do back-office.</p></div></details>
+<h2 id="ecras">Ecrãs da especificação e da app</h2>
+<div class="tabela"><table><tr><th>Ecrã da especificação</th><th>Na app</th></tr>
+<tr><td>Login</td><td>Existe (sem API; falta o link de recuperar a palavra-passe)</td></tr>
+<tr><td>Pedidos (As minhas requisições)</td><td>Existe, com filtros Ativas, Pendentes e Histórico</td></tr>
+<tr><td>Notificações</td><td>Não existe (o sino foi retirado)</td></tr>
+<tr><td>Novo pedido</td><td>Existe, sem período sugerido nem escolha de categoria</td></tr>
+<tr><td>Novo pedido com período sugerido</td><td>Não existe (precisa da API)</td></tr>
+<tr><td>Detalhe do pedido</td><td>Existe, sem faturas nem fotografias</td></tr>
+<tr><td>Receção e entrega</td><td>Existe, com fotografias fixas</td></tr>
+<tr><td>Perfil</td><td>Existe, sem mudar a palavra-passe</td></tr>
+<tr><td>Configuração do servidor</td><td>Não existe (a opção está no menu lateral, sem ecrã)</td></tr>
+<tr><td>Viaturas e Histórico de requisições (menu lateral)</td><td>As opções existem no menu lateral, mas não abrem nenhum ecrã</td></tr>
+</table></div>
+
+<h2 id="rnf">Requisitos não funcionais da app</h2>
+<div class="tabela"><table><tr><th>ID</th><th>Requisito</th><th>Estado</th><th>Nota</th></tr>
+<tr><td><b>RNF-02</b></td><td>A aplicação móvel deve apresentar ecrãs adaptados a dispositivos de diferentes dimensões, com botões e textos legíveis em utilização no exterior.</td><td>Por ver</td><td>Testar em vários tamanhos de ecrã; ainda não foi testado.</td></tr>
+<tr><td><b>RNF-03</b></td><td>O sistema deve apresentar mensagens de erro e de validação claras, em português, indicando ao utilizador como corrigir o problema.</td><td>Feito</td><td>Mensagens em português nos campos e nos avisos.</td></tr>
+<tr><td><b>RNF-05</b></td><td>A aplicação móvel deve guardar localmente os registos efetuados sem ligação à internet e sincronizá-los sem perda de dados quando a ligação for restabelecida.</td><td>Parcial</td><td>As requisições ficam na base de dados do telemóvel; faltam as checklists e a sincronização (RF-AM-14).</td></tr>
+<tr><td><b>RNF-09</b></td><td>A API deve autenticar cada pedido da aplicação móvel através de um token de acesso e as comunicações devem utilizar HTTPS.</td><td>Por fazer</td><td>Só com a API: guardar o token depois do login.</td></tr>
+<tr><td><b>RNF-12</b></td><td>A API deve responder aos pedidos da aplicação móvel em menos de 2 segundos em condições normais de utilização.</td><td>Por fazer</td><td>Depende da API.</td></tr>
+<tr><td><b>RNF-16</b></td><td>A aplicação móvel deve funcionar em dispositivos Android e utilizar a câmara do dispositivo.</td><td>Parcial</td><td>É uma app Android; a câmara ainda não é usada.</td></tr>
+</table></div>
+
+<h2 id="decidir">Pontos a decidir em grupo</h2>
+<ul>
+<li>A especificação diz que a barra de baixo tem Pedidos e Perfil; a app tem também Viagem, que ainda não tem ecrã (foi mantida só para o layout ficar diferente).</li>
+<li>O sino das notificações da especificação foi retirado. Decidir onde fica a opção das notificações.</li>
+<li>Cancelar: na app local apaga o pedido; no sistema real o pedido fica no estado «cancelada» (o RF-FO-08 da especificação não inclui este estado, mas o RF-FO-10 permite cancelar).</li>
+<li>A checklist da app é editável depois de guardada e aceita texto livre nos documentos a bordo; a especificação pede apenas confirmar o estado e os documentos.</li>
+<li>Quem muda o estado do pedido para Em curso e Concluída: hoje é a app, ao confirmar a receção e a entrega. Confirmar que é isso mesmo no sistema.</li>
+<li>Os ecrãs de Viaturas e de Configuração do servidor ainda não estão descritos no <code>Android.docx</code>.</li>
+</ul>
+
+<script>
+(function(){
+  var caixas=document.querySelectorAll('.chk'),guardado={};
+  try{guardado=JSON.parse(localStorage.getItem('frotagest-falta-android')||'{}')}catch(e){}
+  function atualizar(){
+    var n=0;
+    caixas.forEach(function(c){c.closest('.req').classList.toggle('feito',c.checked);if(c.checked)n++;});
+    document.getElementById('num').textContent=n+' / '+caixas.length;
+    document.querySelector('#barra div').style.width=(100*n/caixas.length)+'%';
+  }
+  caixas.forEach(function(c){
+    c.checked=!!guardado[c.id];
+    c.addEventListener('click',function(ev){ev.stopPropagation()});
+    c.addEventListener('change',function(){
+      guardado[c.id]=c.checked;
+      try{localStorage.setItem('frotagest-falta-android',JSON.stringify(guardado))}catch(e){}
+      atualizar();
+    });
+  });
+  atualizar();
+})();
+</script>
+</body>
+</html>
