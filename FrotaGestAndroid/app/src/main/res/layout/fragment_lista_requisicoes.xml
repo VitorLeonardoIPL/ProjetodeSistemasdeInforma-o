@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ecrã "As minhas requisições": filtros em cima, lista por baixo e botão + -->
-<!-- o FrameLayout deixa o botão + ficar por cima da lista -->
+<!-- ecrã "As minhas requisições" (ListaRequisicoesFragment).
+     De cima para baixo: 3 botões de filtro, a RecyclerView (rvRequisicoes) com a lista e, por cima,
+     o botão + (fabLista). O FrameLayout deixa o botão ficar por cima da lista.
+     A RecyclerView aqui só reserva o espaço; as linhas vêm do item_lista_requisicao.xml
+     e é o ListaRecyclerAdaptador que as enche. Para outra lista copio esta RecyclerView e troco o id.
+     FICHEIROS LIGADOS À RECYCLERVIEW (a partir de FrotaGestAndroid\app\src\main\):
+       res\layout\fragment_lista_requisicoes.xml, res\layout\item_lista_requisicao.xml,
+       java\com\example\frotagestandroid\adaptadores\ListaRecyclerAdaptador.java,
+       java\com\example\frotagestandroid\ListaRequisicoesFragment.java,
+       java\com\example\frotagestandroid\modelo\Requisicao.java e SingletonGestorRequisicoes.java
+     Para copiar para outros dados (ex: Viaturas) a lista de passos está no comentário do ListaRecyclerAdaptador.java. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"

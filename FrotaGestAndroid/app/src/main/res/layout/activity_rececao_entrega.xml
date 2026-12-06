@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ecra da rececao e entrega -->
+<!-- ecrã da receção e entrega (RececaoEntregaActivity).
+     Em cima 2 botões (btnRececao e btnEntrega) que funcionam como separadores: o Java guarda qual está escolhido.
+     Depois os campos da checklist, as 4 fotografias (ImageView com peso 0.25 cada, ficam iguais porque
+     a câmara ainda não foi dada nas aulas) e o botão Confirmar (onClickConfirmar). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"

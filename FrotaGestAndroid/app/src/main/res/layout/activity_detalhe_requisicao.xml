@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ecrã de detalhe: viatura, quilómetros, checklist e cancelar -->
+<!-- ecrã de detalhe (DetalheRequisicaoActivity): estado, viatura (foto 30% e dados 70%),
+     datas, destino, motivo, km, estado das checklists e botão para a receção e entrega.
+     Os TextView com id são preenchidos pelo Java no ApresentarRequisicao.
+     O cancelar não está aqui: é um icone na barra de cima (menu_remover.xml). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -129,14 +132,6 @@
             android:layout_marginTop="24dp"
             android:onClick="onClickChecklist"
             android:text="@string/rececao_e_entrega" />
-
-        <Button
-            android:id="@+id/btnCancelar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:onClick="onClickCancelar"
-            android:text="@string/cancelar_pedido" />
 
     </LinearLayout>
 

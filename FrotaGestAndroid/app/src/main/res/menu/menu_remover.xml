@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- icone de cancelar pedido na barra de cima (copiado do menu_remover do Books).
+     O "always" faz o icone aparecer sempre na barra, em vez de ficar escondido nos 3 pontinhos.
+     O Java so o mostra quando o pedido esta Pendente (ver onCreateOptionsMenu do Detalhe). -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/itemRemover"
+        android:icon="@drawable/ic_action_remover"
+        android:title="@string/cancelar_pedido"
+        app:showAsAction="always"/>
+
+</menu>

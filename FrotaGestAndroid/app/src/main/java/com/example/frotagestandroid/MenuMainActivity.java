@@ -20,7 +20,11 @@ import com.example.frotagestandroid.databinding.NavHeaderMainBinding;
 import com.google.android.material.navigation.NavigationBarView;
 import com.google.android.material.navigation.NavigationView;
 
-//ecrã principal: tem a toolbar, a barra lateral e o espaço onde entram os fragmentos
+//ecrã principal: tem a toolbar, a barra lateral (drawer), a barra de baixo e o espaço onde entram os fragmentos
+//O Login abre este ecrã e envia o EMAIL no Intent. As duas barras (lateral e de baixo) levam ao mesmo sitio:
+//cada clique troca o fragmento que está no fragmentContainer e marca a opção nas duas barras.
+//Para reciclar: para ter outro ecrã nos menus é so criar o fragmento, pôr o item nos menus xml
+//e acrescentar um else if nos selecionarItemMenu() e selecionarItemBarra().
 public class MenuMainActivity extends AppCompatActivity {
 
     //class binding gerada pelo layout activity_menu_main
@@ -71,7 +75,7 @@ public class MenuMainActivity extends AppCompatActivity {
         binding.toolbar.setTitle(item.getTitle());
     }
 
-    //vê qual foi o item clicado pelo id dele
+    //vê qual foi o item clicado na barra lateral pelo id dele
     private boolean selecionarItemMenu(MenuItem menuItem) {
         int id = menuItem.getItemId();
         if (id == R.id.navPedidos) {
@@ -104,7 +108,7 @@ public class MenuMainActivity extends AppCompatActivity {
             carregarFragmento(new PerfilFragment());
         } else {
             //a Viagem ainda nao tem ecra
-            Toast.makeText(this, "Ainda não disponível", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.indisponivel, Toast.LENGTH_SHORT).show();
             return false;
         }
         //marcar o mesmo na barra lateral

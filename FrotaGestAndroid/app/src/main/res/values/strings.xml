@@ -49,6 +49,28 @@
     <string name="foto_direita">Direita</string>
     <string name="hint_observacoes">Observações</string>
     <string name="confirmar">Confirmar</string>
+    <!-- frases que eram escritas no java (toasts, titulos, dialogo) -->
+    <string name="titulo_pedido">Pedido #</string>
+    <string name="sem_viatura">Sem viatura atribuída</string>
+    <string name="levantamento">"Levantamento: "</string>
+    <string name="entrega_dois_pontos">"Entrega: "</string>
+    <string name="destino">"Destino: "</string>
+    <string name="motivo">"Motivo: "</string>
+    <string name="rececao_preenchida">Receção: Preenchida</string>
+    <string name="entrega_preenchida">Entrega: Preenchida</string>
+    <string name="sem_checklist">Este pedido não tem receção nem entrega</string>
+    <string name="confirmar_cancelar">Tens a certeza que quer cancelar este pedido?</string>
+    <string name="sim">Sim</string>
+    <string name="nao">Não</string>
+    <string name="pedido_atualizado">Pedido atualizado com sucesso</string>
+    <string name="indisponivel">Ainda não disponível</string>
+    <string name="dados_incorretos">Dados incorretos</string>
+    <string name="erro_categoria">Ligeiro, Comercial ou Elétrico</string>
+    <string name="erro_motivo">Indique o motivo para continuar</string>
+    <string name="da_viatura">" da viatura"</string>
+    <string name="primeiro_rececao">Primeiro tem de fazer a receção</string>
+    <string name="erro_estado_geral">Indique o estado (ex.: Bom)</string>
+    <string name="erro_documentos">Sim ou Não</string>
     <!-- login e perfil -->
     <string name="subtitulo_login">Aplicação para o Colaborador</string>
     <string name="perfil_nome">Ana Ribeiro</string>

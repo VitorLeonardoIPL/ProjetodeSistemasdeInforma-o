@@ -1,10 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- uma linha da lista: é repetida para cada requisição -->
+<!-- uma linha da lista: é repetida para cada requisição.
+     É o ListaRecyclerAdaptador que a enche (ver o bind), cada TextView com id é preenchido pelo Java.
+     Sem cores fixas: o fundo e o texto usam as do tema, assim funciona no modo claro e no escuro.
+     Para reciclar numa lista de outra coisa: copio este ficheiro, troco os TextView e os ids.
+     FICHEIROS LIGADOS À RECYCLERVIEW (a partir de FrotaGestAndroid\app\src\main\):
+       res\layout\fragment_lista_requisicoes.xml, res\layout\item_lista_requisicao.xml,
+       java\com\example\frotagestandroid\adaptadores\ListaRecyclerAdaptador.java,
+       java\com\example\frotagestandroid\ListaRequisicoesFragment.java,
+       java\com\example\frotagestandroid\modelo\Requisicao.java e SingletonGestorRequisicoes.java
+     Para copiar para outros dados (ex: Viaturas) a lista de passos está no comentário do ListaRecyclerAdaptador.java. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="8dp"
-    android:background="@color/white"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -21,7 +29,6 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="0.7"
-            android:textColor="@color/black"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -41,7 +48,6 @@
         android:id="@+id/tvInfo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:textColor="@color/black" />
+        android:layout_marginTop="4dp" />
 
 </LinearLayout>

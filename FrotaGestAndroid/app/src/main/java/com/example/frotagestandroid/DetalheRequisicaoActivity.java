@@ -3,10 +3,13 @@ package com.example.frotagestandroid;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -20,6 +23,11 @@ import com.example.frotagestandroid.modelo.SingletonGestorRequisicoes;
 import com.example.frotagestandroid.modelo.Viatura;
 
 //ecrã de detalhe de uma requisição
+//É aberto pela lista quando se clica numa linha, e recebe pelo Intent o IDREQUISICAO.
+//Mostra a viatura, os km, as datas e o estado das checklists, e tem o botão para a receção/entrega.
+//Na barra de cima aparece o icone de cancelar, mas só se o pedido estiver Pendente.
+//Depende de: activity_detalhe_requisicao.xml, menu_remover.xml e SingletonGestorRequisicoes.
+//Para reciclar: o icone na barra funciona sempre igual: menu xml + onCreateOptionsMenu + onOptionsItemSelected.
 public class DetalheRequisicaoActivity extends AppCompatActivity {
 
     //para saber que estou a voltar do ecra da checklist
@@ -51,7 +59,7 @@ public class DetalheRequisicaoActivity extends AppCompatActivity {
         int id=getIntent().getIntExtra("IDREQUISICAO", 0);
 
         //3º obter a requisição ao Singleton e mostrar no layout
-        requisicao= SingletonGestorRequisicoes.getInstance().getRequisicao(id);
+        requisicao= SingletonGestorRequisicoes.getInstance(getApplicationContext()).getRequisicao(id);
         if(requisicao!=null){
             ApresentarRequisicao();
         }else{
@@ -65,12 +73,13 @@ public class DetalheRequisicaoActivity extends AppCompatActivity {
     }
 
     //usa o atributo requisicao para preencher o ecrã
+    //é chamado no onCreate e outra vez quando se volta da checklist (para mostrar "Preenchida")
     private void ApresentarRequisicao() {
-        setTitle("Pedido #"+requisicao.getId());
+        setTitle(getString(R.string.titulo_pedido)+requisicao.getId());
         binding.tvEstado.setText(requisicao.getEstado());
 
         //1º procurar a viatura atribuida (null quando o pedido não tem viatura)
-        viatura=SingletonGestorRequisicoes.getInstance().getViatura(requisicao.getIdViatura());
+        viatura=SingletonGestorRequisicoes.getInstance(getApplicationContext()).getViatura(requisicao.getIdViatura());
         if(viatura!=null){
             binding.imgViatura.setImageResource(viatura.getFoto());
             binding.tvViatura.setText(viatura.getMarca()+" "+viatura.getModelo());
@@ -78,29 +87,29 @@ public class DetalheRequisicaoActivity extends AppCompatActivity {
             //o +"" transforma o int em texto
             binding.tvKm.setText(viatura.getKm()+" km");
         }else{
-            binding.tvViatura.setText("Sem viatura atribuída");
+            binding.tvViatura.setText(getString(R.string.sem_viatura));
             binding.tvMatricula.setText(requisicao.getCategoria());
             binding.tvKm.setText("—");
         }
 
         //2º dados do pedido
-        binding.tvLevantamento.setText("Levantamento: "+requisicao.getDataInicio()+" · "+requisicao.getHoraInicio());
-        binding.tvEntrega.setText("Entrega: "+requisicao.getDataFim()+" · "+requisicao.getHoraFim());
-        binding.tvDestino.setText("Destino: "+requisicao.getDestino());
-        binding.tvMotivo.setText("Motivo: "+requisicao.getMotivo());
+        binding.tvLevantamento.setText(getString(R.string.levantamento)+requisicao.getDataInicio()+" · "+requisicao.getHoraInicio());
+        binding.tvEntrega.setText(getString(R.string.entrega_dois_pontos)+requisicao.getDataFim()+" · "+requisicao.getHoraFim());
+        binding.tvDestino.setText(getString(R.string.destino)+requisicao.getDestino());
+        binding.tvMotivo.setText(getString(R.string.motivo)+requisicao.getMotivo());
 
         //3º ver quais as checklists que ja estao feitas
-        if(SingletonGestorRequisicoes.getInstance().getChecklist(requisicao.getId(), "Receção")!=null)
-            binding.tvRececao.setText("Receção: Preenchida");
-        if(SingletonGestorRequisicoes.getInstance().getChecklist(requisicao.getId(), "Entrega")!=null)
-            binding.tvChecklistEntrega.setText("Entrega: Preenchida");
+        if(SingletonGestorRequisicoes.getInstance(getApplicationContext()).getChecklist(requisicao.getId(), "Receção")!=null)
+            binding.tvRececao.setText(R.string.rececao_preenchida);
+        if(SingletonGestorRequisicoes.getInstance(getApplicationContext()).getChecklist(requisicao.getId(), "Entrega")!=null)
+            binding.tvChecklistEntrega.setText(R.string.entrega_preenchida);
     }
 
     //chamado pelo android:onClick do botao Rececao e entrega
     public void onClickChecklist(View view) {
         //so ha checklist se ja houver viatura e o pedido nao for pendente ou recusado
         if(viatura==null || requisicao.getEstado().equals("Pendente") || requisicao.getEstado().equals("Recusada")){
-            Toast.makeText(this, "Este pedido não tem receção nem entrega", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.sem_checklist, Toast.LENGTH_SHORT).show();
         }else{
             Intent intent=new Intent(this, RececaoEntregaActivity.class);
             intent.putExtra("IDREQUISICAO", requisicao.getId());
@@ -120,31 +129,46 @@ public class DetalheRequisicaoActivity extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
     }
 
-    //chamado pelo android:onClick do botão Cancelar pedido
-    public void onClickCancelar(View view) {
-        //so se pode cancelar um pedido pendente
-        if(requisicao.getEstado().equals("Pendente")){
-            confirmarCancelamento();
-        }else{
-            Toast.makeText(this, "Só pode cancelar pedidos pendentes", Toast.LENGTH_SHORT).show();
+    //cria os icones da barra de cima (igual ao DetalhesLivroActivity do Books)
+    //é chamado pelo android depois do onCreate. Se devolver false, a barra fica sem icones
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        //so se pode cancelar um pedido pendente, por isso so nesse caso o icone aparece
+        if(requisicao!=null && requisicao.getEstado().equals("Pendente")){
+            getMenuInflater().inflate(R.menu.menu_remover, menu);
+            return super.onCreateOptionsMenu(menu);
         }
+        return false;
     }
 
+    //chamado quando se clica num icone da barra de cima
+    //o id do item (itemRemover) vem do menu_remover.xml, se houvesse mais icones era um if para cada
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if(item.getItemId()==R.id.itemRemover){
+            confirmarCancelamento();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    //abre a janela de Sim/Nao antes de cancelar de vez
+    //o setResult(RESULT_OK) avisa a lista que houve alterações para ela voltar a desenhar
     private void confirmarCancelamento() {
         //pergunta primeiro se quer mesmo cancelar
         AlertDialog.Builder builder=new AlertDialog.Builder(this);
-        builder.setTitle("Cancelar pedido");
-        builder.setMessage("Tens a certeza que quer cancelar este pedido?");
-        builder.setPositiveButton("Sim", new DialogInterface.OnClickListener() {
+        builder.setTitle(R.string.cancelar_pedido);
+        builder.setMessage(R.string.confirmar_cancelar);
+        builder.setPositiveButton(R.string.sim, new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
-                SingletonGestorRequisicoes.getInstance().removerRequisicao(requisicao.getId());
+                SingletonGestorRequisicoes.getInstance(getApplicationContext()).removerRequisicaoBD(requisicao.getId());
                 //marco como tendo havido alteraçoes para ser tratado no onActivityResult
                 setResult(RESULT_OK);
                 finish();
             }
         });
-        builder.setNegativeButton("Nao", new DialogInterface.OnClickListener() {
+        builder.setNegativeButton(R.string.nao, new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
                 //se clicar no Não, nao acontece nada

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ecra do perfil: dados do user e botao para sair -->
+<!-- ecrã do perfil (PerfilFragment): nome, função, email e botão para terminar sessão.
+     O email é escrito pelo Java (vem do SharedPreferences), o nome e a função ainda são texto fixo
+     do strings.xml porque ainda não há API. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"

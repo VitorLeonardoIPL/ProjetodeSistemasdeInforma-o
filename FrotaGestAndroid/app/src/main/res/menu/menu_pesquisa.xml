@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- lupa de pesquisa que aparece na toolbar quando a lista está aberta -->
+<!-- lupa de pesquisa que aparece na toolbar quando a lista está aberta.
+     O actionViewClass diz que ao clicar abre um SearchView; o ListaRequisicoesFragment ouve o texto
+     escrito e volta a filtrar a lista. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item

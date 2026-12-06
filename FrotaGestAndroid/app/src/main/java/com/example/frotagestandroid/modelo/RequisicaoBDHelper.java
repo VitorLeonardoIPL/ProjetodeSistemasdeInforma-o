@@ -11,7 +11,11 @@ import androidx.annotation.Nullable;
 import java.util.ArrayList;
 
 //classe que trata da base de dados local (SQLite) das requisições
-//por agora ainda não é usada pelo Singleton, tal como no Books_Login
+//O SQLiteOpenHelper cria a base de dados no telemóvel na 1ª vez e depois só a abre.
+//Quem usa esta classe é o SingletonGestorRequisicoes (ele cria um RequisicaoBDHelper no construtor),
+//os ecrãs nunca falam diretamente com a base de dados, falam sempre com o Singleton.
+//Para reciclar para outra tabela (ex: Multas): copio a classe, mudo o nome da tabela,
+//as colunas, o CREATE TABLE e os métodos de inserir/ler (o resto fica igual).
 public class RequisicaoBDHelper extends SQLiteOpenHelper {
     //nome da bd
     private static final String BD_NAME="dbfrota";

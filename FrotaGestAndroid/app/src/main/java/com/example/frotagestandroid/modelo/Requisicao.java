@@ -1,6 +1,10 @@
 package com.example.frotagestandroid.modelo;
 
 //classe modelo: guarda os dados de UMA requisição (um pedido de viatura)
+//É só uma caixa com atributos, não faz mais nada. A lista (ArrayList<Requisicao>) é que junta várias.
+//Onde se usa: na lista (ListaRecyclerAdaptador), no detalhe, no novo pedido e na base de dados (RequisicaoBDHelper).
+//Cada objeto destes é uma linha da RecyclerView da lista (ver o comentário do ListaRecyclerAdaptador.java).
+//Se quiser outro modelo (ex: Multa) copio esta classe e troco os atributos, o construtor e os get/set.
 public class Requisicao {
 
     //id= número do pedido; idViatura= viatura atribuída (0 quer dizer que ainda não tem)

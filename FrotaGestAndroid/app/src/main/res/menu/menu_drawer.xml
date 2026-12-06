@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- opções da barra lateral -->
+<!-- opções da barra lateral (MenuMainActivity.selecionarItemMenu).
+     Cada item tem um id, é por ele que o Java sabe qual foi clicado. Viaturas, Histórico e Configuração
+     do servidor ainda não têm ecrã. Para acrescentar uma opção: novo item aqui + um else if no Java. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
 

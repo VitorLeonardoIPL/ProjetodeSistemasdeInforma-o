@@ -1,6 +1,8 @@
 package com.example.frotagestandroid.modelo;
 
 //classe modelo: guarda os dados de UMA viatura da frota
+//Por agora as viaturas são criadas no Singleton (gerarViaturas), quando houver API vêm de lá.
+//A Requisicao só guarda o idViatura, e quem precisa dos dados da viatura vai ao Singleton buscá-la pelo id.
 public class Viatura {
 
     //foto é um int porque é o id de uma imagem da pasta drawable (R.drawable.nome)

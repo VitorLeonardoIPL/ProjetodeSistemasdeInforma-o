@@ -15,12 +15,17 @@ import com.example.frotagestandroid.modelo.Requisicao;
 import com.example.frotagestandroid.modelo.SingletonGestorRequisicoes;
 
 //ecrã "Novo pedido": o colaborador preenche os dados e submete
+//É aberto pela lista (botão +). Valida o que foi escrito e, se estiver certo, grava na base de dados
+//através do Singleton e volta à lista com setResult(RESULT_OK) para ela se atualizar.
+//Depende de: activity_novo_pedido.xml (os campos), Requisicao e SingletonGestorRequisicoes.
+//Para reciclar: para outro formulário troco os campos do layout, o isPedidoValido() e o objeto que se cria.
 public class NovoPedidoActivity extends AppCompatActivity {
 
     //class binding gerada pelo layout activity_novo_pedido
     private ActivityNovoPedidoBinding binding;
 
-    //guardam o que foi escrito nas EditText
+    //guardam o que foi escrito nas EditText (ficam fora dos métodos para o isPedidoValido() preencher
+    //e o onClickSubmeter() usar na criação do pedido)
     private String dataInicio, horaInicio, dataFim, horaFim, categoria, destino, motivo;
 
     @Override
@@ -40,29 +45,30 @@ public class NovoPedidoActivity extends AppCompatActivity {
         });
 
         //2º título da ActionBar
-        setTitle("Novo pedido");
+        setTitle(R.string.novo_pedido);
 
         //3º botão up (seta para voltar)
         if(getSupportActionBar()!=null)
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
     }
 
-    //chamado pelo android:onClick do botão Submeter
+    //chamado pelo android:onClick do botão Submeter (esta no xml: android:onClick="onClickSubmeter")
     public void onClickSubmeter(View view) {
         if(isPedidoValido()){
-            //id 0 porque quem dá o número é o Singleton, idViatura 0 porque ainda não há viatura
+            //id 0 porque quem dá o número é a base de dados, idViatura 0 porque ainda não há viatura
             Requisicao requisicao=new Requisicao(0, 0, destino, dataInicio, horaInicio, dataFim, horaFim,
                     categoria, motivo, "Pendente");
-            SingletonGestorRequisicoes.getInstance().adicionarRequisicao(requisicao);
+            SingletonGestorRequisicoes.getInstance(getApplicationContext()).adicionarRequisicaoBD(requisicao);
             //marco que houve alterações para a lista se atualizar quando voltar
             setResult(RESULT_OK);
             finish();
         } else {
-            Toast.makeText(this, "Dados incorrectos", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.dados_incorretos, Toast.LENGTH_SHORT).show();
         }
     }
 
     //metodo para validar os campos do pedido
+    //devolve false assim que um campo estiver mal, o setError mostra o aviso no próprio campo
     private boolean isPedidoValido(){
         //1º vou buscar o texto de cada EditText através do binding
         dataInicio=binding.etDataInicio.getText().toString();
@@ -80,7 +86,7 @@ public class NovoPedidoActivity extends AppCompatActivity {
         //3º só aceito as 3 categorias que existem
         String aux=categoria.toLowerCase();
         if(!aux.equals("ligeiro") && !aux.equals("comercial") && !aux.equals("elétrico")){
-            binding.etCategoria.setError("Ligeiro, Comercial ou Elétrico");
+            binding.etCategoria.setError(getString(R.string.erro_categoria));
             return false;
         }
 
@@ -89,7 +95,7 @@ public class NovoPedidoActivity extends AppCompatActivity {
 
         //4º o motivo é obrigatório
         if(motivo.isEmpty()){
-            binding.etMotivo.setError("Indique o motivo para continuar");
+            binding.etMotivo.setError(getString(R.string.erro_motivo));
             return false;
         }
         return true;

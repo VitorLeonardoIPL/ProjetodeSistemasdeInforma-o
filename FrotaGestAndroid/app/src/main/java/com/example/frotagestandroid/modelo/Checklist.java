@@ -1,6 +1,9 @@
 package com.example.frotagestandroid.modelo;
 
 //modelo da checklist, cada pedido pode ter 2: a da rececao e a da entrega
+//Liga-se ao pedido pelo idRequisicao e distingue-se pelo tipo.
+//Onde se usa: RececaoEntregaActivity (preencher) e DetalheRequisicaoActivity (ver se já está preenchida).
+//Ainda só fica em memória no Singleton (a base de dados só tem as requisições).
 public class Checklist {
 
     //idRequisicao diz de que pedido é esta checklist

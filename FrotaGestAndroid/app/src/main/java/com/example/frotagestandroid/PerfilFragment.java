@@ -14,6 +14,8 @@ import android.view.ViewGroup;
 import com.example.frotagestandroid.databinding.FragmentPerfilBinding;
 
 //ecra do perfil do colaborador
+//Mostra o email que ficou guardado no SharedPreferences quando se fez login e o botão para terminar sessão.
+//É carregado pelo MenuMainActivity (barra lateral ou barra de baixo).
 public class PerfilFragment extends Fragment {
 
     //class binding gerada pelo layout fragment_perfil

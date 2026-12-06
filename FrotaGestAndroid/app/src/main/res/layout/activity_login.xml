@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- ecrã de login (LoginActivity): email, palavra-passe e botão Entrar.
+     O Java valida os campos e abre o MenuMainActivity, enviando o email no Intent. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"

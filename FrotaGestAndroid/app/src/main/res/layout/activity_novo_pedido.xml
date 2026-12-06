@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ecrã Novo pedido -->
+<!-- ecrã Novo pedido (NovoPedidoActivity).
+     É um formulário: cada EditText tem um id (etDataInicio, etDestino...) e o Java lê o texto pelo binding.
+     O botão chama o método onClickSubmeter do Java através do android:onClick.
+     Os textos dos hint estão no strings.xml. O ecrã tem o id "main" porque o Java lhe põe um padding
+     para o conteudo nao ficar por baixo das barras do telemóvel.
+     Para reciclar noutro formulário: troco os EditText e o onClick. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"

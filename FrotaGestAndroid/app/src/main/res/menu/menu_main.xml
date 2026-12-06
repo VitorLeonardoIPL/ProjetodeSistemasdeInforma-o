@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- barra de baixo (MenuMainActivity.selecionarItemBarra): Viagem, Pedidos e Perfil.
+     Os ids Pedidos e Perfil são os mesmos da barra lateral, assim o Java marca a mesma opção nas duas. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
 
