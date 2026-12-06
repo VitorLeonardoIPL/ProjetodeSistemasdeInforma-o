@@ -115,7 +115,16 @@ class UserForm extends Model
             //tira o role antigo e da o novo
             $auth = Yii::$app->authManager;
             $auth->revokeAll($user->id);
-            $auth->assign($auth->getRole($this->role), $user->id);
+            //ir buscar o role que foi escolhido no formulario
+            $defaultRole = $auth->getRole($this->role);
+
+            //se o role nao existe da erro, o catch faz o rollBack e nao grava nada
+            if ($defaultRole === null) {
+                throw new \Exception('O role nao existe');
+            }
+
+            //dar o role ao user, o (int) e para o id ser um numero
+            $auth->assign($defaultRole, (int) $user->getId());
 
             $transacao->commit();
         } catch (\Throwable $e) {

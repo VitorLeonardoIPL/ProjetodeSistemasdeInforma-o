@@ -24,8 +24,8 @@ class condutor extends \yii\db\ActiveRecord
     //contas ativas com o role colaborador, para a lista do formulario
     public static function colaboradorList()
     {
-        //ir buscar ao RBAC os ids de quem e colaborador
-        $ids = Yii::$app->authManager->getUserIdsByRole('colaborador');
+        //ir buscar ao RBAC os ids de quem e colaborador (o nome do role vem da constante do User)
+        $ids = Yii::$app->authManager->getUserIdsByRole(User::ROLE_COLABORADOR);
         $users = User::find()->where(['id' => $ids, 'status' => User::STATUS_ACTIVE])->orderBy('username')->all();
 
         //chave = id, valor = username

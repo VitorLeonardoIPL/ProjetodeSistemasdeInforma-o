@@ -30,6 +30,11 @@ class User extends ActiveRecord implements IdentityInterface
     public const STATUS_DELETED = 0;
     public const STATUS_INACTIVE = 9;
     public const STATUS_ACTIVE = 10;
+    //nomes dos roles do RBAC, assim nao se escreve o texto solto em varios sitios
+    public const ROLE_COLABORADOR = 'colaborador';
+    public const ROLE_COORDENADOR = 'coordenador';
+    public const ROLE_TECNICO = 'tecnico';
+    public const ROLE_ADMINISTRADOR = 'administrador';
     /**
      * {@inheritdoc}
      */
@@ -214,6 +219,13 @@ class User extends ActiveRecord implements IdentityInterface
         $roles = Yii::$app->authManager->getRolesByUser($this->id);
 
         return $roles ? array_keys($roles)[0] : null;
+    }
+
+    //relacao com a tabela auth_assignment, um user pode ter varios roles (hasMany)
+    //o user_id da auth_assignment e o id do user
+    public function getAssignments()
+    {
+        return $this->hasMany(AuthAssignment::class, ['user_id' => 'id']);
     }
 
     /**

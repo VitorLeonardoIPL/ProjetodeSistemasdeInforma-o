@@ -21,11 +21,12 @@ class SeedController extends Controller
         $auth = Yii::$app->authManager;
 
         //users de teste: username => [email, role]
+        //o role usa as constantes do model User
         $utilizadores = [
-            'Admin' => ['admin@ulo.pt', 'administrador'],
-            'coordenador' => ['coordenador@ulo.pt', 'coordenador'],
-            'tecnico' => ['tecnico@ulo.pt', 'tecnico'],
-            'colaborador' => ['colaborador@ulo.pt', 'colaborador'],
+            'Admin' => ['admin@ulo.pt', User::ROLE_ADMINISTRADOR],
+            'coordenador' => ['coordenador@ulo.pt', User::ROLE_COORDENADOR],
+            'tecnico' => ['tecnico@ulo.pt', User::ROLE_TECNICO],
+            'colaborador' => ['colaborador@ulo.pt', User::ROLE_COLABORADOR],
         ];
 
         //antes ve se os roles ja existem na BD

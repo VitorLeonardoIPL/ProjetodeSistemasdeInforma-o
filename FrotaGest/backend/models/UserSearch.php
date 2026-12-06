@@ -53,9 +53,17 @@ class UserSearch extends User
             ->andFilterWhere(['like', 'username', $this->username])
             ->andFilterWhere(['like', 'email', $this->email]);
 
-        //junta a tabela auth_assignment (RBAC) para poder filtrar pelo role
-        $query->leftJoin('auth_assignment', 'auth_assignment.user_id = {{%user}}.id');
-        $query->andFilterWhere(['like', 'auth_assignment.item_name', $this->role]);
+        //juntar a tabela auth_assignment usando a relacao assignments que esta no model User
+        $query->joinWith(['assignments']);
+
+        //so ficam os users que tem o role escolhido na lista
+        //(o item_name da auth_assignment e o nome do role)
+        $query->andFilterWhere([
+            'auth_assignment.item_name' => $this->role,
+        ]);
+
+        //se um user tivesse varios roles aparecia varias vezes, o groupBy deixa so uma linha por user
+        $query->groupBy('user.id');
 
         return $dataProvider;
     }

@@ -3,15 +3,26 @@
 
 namespace console\controllers;
 
+use common\models\User;
 use common\rbac\IsRequisicaoOwnerRule;
 use Yii;
 use yii\console\Controller;
+use yii\console\ExitCode;
 
 class RbacController extends Controller
 {
     // php yii rbac/init
-    public function actionInit()
+    //devolve um numero (o codigo de saida do comando), 0 quer dizer que correu bem
+    public function actionInit(): int
     {
+        //sem o authManager configurado nao da para continuar
+        if (!Yii::$app->has('authManager')) {
+            //escreve o erro no terminal e acaba com o codigo de erro
+            $this->stderr("O componente authManager nao esta configurado.\n");
+
+            return ExitCode::UNSPECIFIED_ERROR;
+        }
+
         //authManager e o componente do Yii que trata do RBAC
         $auth = Yii::$app->authManager;
 
@@ -227,7 +238,8 @@ class RbacController extends Controller
 
         //agora crio os roles e dou as permissoes (como esta na tabela do PDF)
         //o admin nao fica com as permissoes dos outros
-        $colaborador = $auth->createRole('colaborador');
+        //os nomes dos roles vem das constantes do model User
+        $colaborador = $auth->createRole(User::ROLE_COLABORADOR);
         $auth->add($colaborador);
         $auth->addChild($colaborador, $acederFrontoffice);
         $auth->addChild($colaborador, $acederApp);
@@ -239,7 +251,7 @@ class RbacController extends Controller
         $auth->addChild($colaborador, $anexarFatura);
         $auth->addChild($colaborador, $verNotificacoes);
 
-        $coordenador = $auth->createRole('coordenador');
+        $coordenador = $auth->createRole(User::ROLE_COORDENADOR);
         $auth->add($coordenador);
         $auth->addChild($coordenador, $acederBackoffice);
         $auth->addChild($coordenador, $acederApp);
@@ -267,7 +279,7 @@ class RbacController extends Controller
         $auth->addChild($coordenador, $verMapa);
         $auth->addChild($coordenador, $verNotificacoes);
 
-        $tecnico = $auth->createRole('tecnico');
+        $tecnico = $auth->createRole(User::ROLE_TECNICO);
         $auth->add($tecnico);
         $auth->addChild($tecnico, $acederBackoffice);
         //o tecnico pode ver e editar viaturas mas nao criar nem eliminar
@@ -279,7 +291,7 @@ class RbacController extends Controller
         $auth->addChild($tecnico, $verHistoricoManutencoes);
         $auth->addChild($tecnico, $verNotificacoes);
 
-        $administrador = $auth->createRole('administrador');
+        $administrador = $auth->createRole(User::ROLE_ADMINISTRADOR);
         $auth->add($administrador);
         $auth->addChild($administrador, $acederBackoffice);
         $auth->addChild($administrador, $acederApp);
@@ -304,5 +316,8 @@ class RbacController extends Controller
 
         echo "RBAC criado: 4 roles e 46 permissoes.\n";
         echo "Atribuicoes repostas: " . count($atribuicoes) . ".\n";
+
+        //correu tudo bem
+        return ExitCode::OK;
     }
 }

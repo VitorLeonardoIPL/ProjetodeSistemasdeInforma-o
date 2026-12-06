@@ -34,15 +34,34 @@ $this->params['breadcrumbs'][] = $this->title;
             ['class' => 'yii\grid\SerialColumn'],
 
             'id',
-            'username',
+            //mudar o titulo da coluna do username
+            [
+                'attribute' => 'username',
+                'label' => 'Utilizador',
+            ],
             'email',
+            //coluna do cargo: mostra os roles do user em badges
             [
                 'attribute' => 'role',
-                'label' => 'Role',
-                //o role vem do RBAC (metodo getRole do User)
+                'label' => 'Cargo',
+                //raw porque o value devolve html, senao o yii escrevia as tags como texto
+                'format' => 'raw',
+                //a funcao recebe o user da linha
                 'value' => function ($model) {
-                    return $model->getRole();
+                    //ir buscar ao RBAC os roles deste user (o array tem o nome do role e o objeto)
+                    $roles = Yii::$app->authManager->getRolesByUser($model->id);
+
+                    //por cada role faz um span (badge) com o nome
+                    $badges = array_map(function ($role) {
+                        return Html::tag('span', $role->name, [
+                            'class' => 'badge badge-primary',
+                        ]);
+                    }, $roles);
+
+                    //junta os badges numa string separados por espaco
+                    return implode(' ', $badges);
                 },
+                //a lista do filtro continua a ter todos os roles
                 'filter' => UserForm::roleList(),
             ],
             [

@@ -26,14 +26,14 @@ class SignupForm extends Model
         return [
             ['username', 'trim'],
             ['username', 'required'],
-            ['username', 'unique', 'targetClass' => User::class, 'message' => 'This username has already been taken.'],
+            ['username', 'unique', 'targetClass' => User::class, 'message' => 'Este nome de utilizador já está a ser usado.'],
             ['username', 'string', 'min' => 2, 'max' => 255],
 
             ['email', 'trim'],
             ['email', 'required'],
             ['email', 'email'],
             ['email', 'string', 'max' => 255],
-            ['email', 'unique', 'targetClass' => User::class, 'message' => 'This email address has already been taken.'],
+            ['email', 'unique', 'targetClass' => User::class, 'message' => 'Este email já está a ser usado.'],
 
             ['password', 'required'],
             ['password', 'string', 'min' => Yii::$app->params['user.passwordMinLength']],
@@ -73,9 +73,23 @@ class SignupForm extends Model
         $perfil->save();
 
         //quem se regista no site fica com o role colaborador (RBAC)
+        //primeiro ver se o authManager esta configurado, senao nao da para dar o role
+        if (!Yii::$app->has('authManager')) {
+            return null;
+        }
 
+        //o authManager e o componente que trata do RBAC
         $auth = Yii::$app->authManager;
-        $auth->assign($auth->getRole('colaborador'), $user->id);
+        //ir buscar o role colaborador a BD
+        $defaultRole = $auth->getRole(User::ROLE_COLABORADOR);
+
+        //se o role nao existe (ainda nao correram o rbac/init) nao da para atribuir
+        if ($defaultRole === null) {
+            return null;
+        }
+
+        //dar o role ao user novo, o (int) e para o id ser um numero
+        $auth->assign($defaultRole, (int) $user->getId());
 
         return $this->sendEmail($mailer, $user, $supportEmail, $appName);
     }
@@ -99,7 +113,7 @@ class SignupForm extends Model
             )
             ->setFrom([$supportEmail => $appName . ' robot'])
             ->setTo($this->email)
-            ->setSubject('Account registration at ' . $appName)
+            ->setSubject('Registo de conta em ' . $appName)
             ->send();
     }
 }
