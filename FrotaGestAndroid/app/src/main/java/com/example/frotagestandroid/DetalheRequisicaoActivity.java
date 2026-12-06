@@ -83,18 +83,18 @@ public class DetalheRequisicaoActivity extends AppCompatActivity {
         if(viatura!=null){
             binding.imgViatura.setImageResource(viatura.getFoto());
             binding.tvViatura.setText(viatura.getMarca()+" "+viatura.getModelo());
-            binding.tvMatricula.setText(viatura.getMatricula()+" · "+viatura.getCategoria());
+            binding.tvMatricula.setText(viatura.getMatricula()+" - "+viatura.getCategoria());
             //o +"" transforma o int em texto
             binding.tvKm.setText(viatura.getKm()+" km");
         }else{
             binding.tvViatura.setText(getString(R.string.sem_viatura));
             binding.tvMatricula.setText(requisicao.getCategoria());
-            binding.tvKm.setText("—");
+            binding.tvKm.setText("-");
         }
 
         //2º dados do pedido
-        binding.tvLevantamento.setText(getString(R.string.levantamento)+requisicao.getDataInicio()+" · "+requisicao.getHoraInicio());
-        binding.tvEntrega.setText(getString(R.string.entrega_dois_pontos)+requisicao.getDataFim()+" · "+requisicao.getHoraFim());
+        binding.tvLevantamento.setText(getString(R.string.levantamento)+requisicao.getDataInicio()+" - "+requisicao.getHoraInicio());
+        binding.tvEntrega.setText(getString(R.string.entrega_dois_pontos)+requisicao.getDataFim()+" - "+requisicao.getHoraFim());
         binding.tvDestino.setText(getString(R.string.destino)+requisicao.getDestino());
         binding.tvMotivo.setText(getString(R.string.motivo)+requisicao.getMotivo());
 

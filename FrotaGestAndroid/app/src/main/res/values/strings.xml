@@ -10,11 +10,8 @@
     <string name="nav_pedidos">Pedidos</string>
     <string name="nav_viagem">Viagem</string>
     <string name="nav_perfil">Perfil</string>
-    <string name="nav_notificacoes">Notificações</string>
     <string name="nav_historico">Histórico de requisições</string>
     <string name="nav_servidor">Configuração do servidor</string>
-    <string name="nav_pendentes">Pedidos pendentes</string>
-    <string name="nav_condutores">Condutores disponíveis</string>
     <string name="nav_logout">Terminar sessão</string>
     <!-- textos do ecrã das requisições -->
     <string name="filtro_ativas">Ativas</string>

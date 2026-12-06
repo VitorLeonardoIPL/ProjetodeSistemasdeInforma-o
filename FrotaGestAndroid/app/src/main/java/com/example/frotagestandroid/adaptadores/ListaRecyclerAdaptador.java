@@ -122,8 +122,8 @@ public class ListaRecyclerAdaptador extends RecyclerView.Adapter<ListaRecyclerAd
 
         //carrega os dados de uma requisição no layout da linha
         public void bind(Requisicao r, OnRequisicaoClickListener listener) {
-            //ex: #1042 · Lisboa
-            binding.tvNumero.setText("#"+r.getId()+" · "+r.getDestino());
+            //ex: #1042 - Lisboa
+            binding.tvNumero.setText("#"+r.getId()+" - "+r.getDestino());
             binding.tvEstado.setText(r.getEstado());
 
             //1º vou ao Singleton buscar a viatura desta requisição
@@ -134,7 +134,7 @@ public class ListaRecyclerAdaptador extends RecyclerView.Adapter<ListaRecyclerAd
             if(viatura!=null)
                 info=viatura.getMarca()+" "+viatura.getModelo()+" "+viatura.getMatricula();
             //3º junto as datas com a informação
-            binding.tvInfo.setText(r.getDataInicio()+" → "+r.getDataFim()+" · "+info);
+            binding.tvInfo.setText(r.getDataInicio()+" a "+r.getDataFim()+" - "+info);
 
             //quando se clica na linha, chama o onRequisicaoClick() com a requisição selecionada
             binding.getRoot().setOnClickListener(new View.OnClickListener() {

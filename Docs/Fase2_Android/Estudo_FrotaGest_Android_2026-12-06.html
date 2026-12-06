@@ -596,11 +596,8 @@ public class RequisicaoBDHelper extends SQLiteOpenHelper {
     &lt;string name=&quot;nav_pedidos&quot;&gt;Pedidos&lt;/string&gt;
     &lt;string name=&quot;nav_viagem&quot;&gt;Viagem&lt;/string&gt;
     &lt;string name=&quot;nav_perfil&quot;&gt;Perfil&lt;/string&gt;
-    &lt;string name=&quot;nav_notificacoes&quot;&gt;Notificações&lt;/string&gt;
     &lt;string name=&quot;nav_historico&quot;&gt;Histórico de requisições&lt;/string&gt;
     &lt;string name=&quot;nav_servidor&quot;&gt;Configuração do servidor&lt;/string&gt;
-    &lt;string name=&quot;nav_pendentes&quot;&gt;Pedidos pendentes&lt;/string&gt;
-    &lt;string name=&quot;nav_condutores&quot;&gt;Condutores disponíveis&lt;/string&gt;
     &lt;string name=&quot;nav_logout&quot;&gt;Terminar sessão&lt;/string&gt;
     &lt;!-- textos do ecrã das requisições --&gt;
     &lt;string name=&quot;filtro_ativas&quot;&gt;Ativas&lt;/string&gt;
@@ -844,8 +841,8 @@ public class ListaRecyclerAdaptador extends RecyclerView.Adapter&lt;ListaRecycle
 
         //carrega os dados de uma requisição no layout da linha
         public void bind(Requisicao r, OnRequisicaoClickListener listener) {
-            //ex: #1042 · Lisboa
-            binding.tvNumero.setText(&quot;#&quot;+r.getId()+&quot; · &quot;+r.getDestino());
+            //ex: #1042 - Lisboa
+            binding.tvNumero.setText(&quot;#&quot;+r.getId()+&quot; - &quot;+r.getDestino());
             binding.tvEstado.setText(r.getEstado());
 
             //1º vou ao Singleton buscar a viatura desta requisição
@@ -856,7 +853,7 @@ public class ListaRecyclerAdaptador extends RecyclerView.Adapter&lt;ListaRecycle
             if(viatura!=null)
                 info=viatura.getMarca()+&quot; &quot;+viatura.getModelo()+&quot; &quot;+viatura.getMatricula();
             //3º junto as datas com a informação
-            binding.tvInfo.setText(r.getDataInicio()+&quot; → &quot;+r.getDataFim()+&quot; · &quot;+info);
+            binding.tvInfo.setText(r.getDataInicio()+&quot; a &quot;+r.getDataFim()+&quot; - &quot;+info);
 
             //quando se clica na linha, chama o onRequisicaoClick() com a requisição selecionada
             binding.getRoot().setOnClickListener(new View.OnClickListener() {
@@ -1912,18 +1909,18 @@ public class DetalheRequisicaoActivity extends AppCompatActivity {
         if(viatura!=null){
             binding.imgViatura.setImageResource(viatura.getFoto());
             binding.tvViatura.setText(viatura.getMarca()+&quot; &quot;+viatura.getModelo());
-            binding.tvMatricula.setText(viatura.getMatricula()+&quot; · &quot;+viatura.getCategoria());
+            binding.tvMatricula.setText(viatura.getMatricula()+&quot; - &quot;+viatura.getCategoria());
             //o +&quot;&quot; transforma o int em texto
             binding.tvKm.setText(viatura.getKm()+&quot; km&quot;);
         }else{
             binding.tvViatura.setText(getString(R.string.sem_viatura));
             binding.tvMatricula.setText(requisicao.getCategoria());
-            binding.tvKm.setText(&quot;—&quot;);
+            binding.tvKm.setText(&quot;-&quot;);
         }
 
         //2º dados do pedido
-        binding.tvLevantamento.setText(getString(R.string.levantamento)+requisicao.getDataInicio()+&quot; · &quot;+requisicao.getHoraInicio());
-        binding.tvEntrega.setText(getString(R.string.entrega_dois_pontos)+requisicao.getDataFim()+&quot; · &quot;+requisicao.getHoraFim());
+        binding.tvLevantamento.setText(getString(R.string.levantamento)+requisicao.getDataInicio()+&quot; - &quot;+requisicao.getHoraInicio());
+        binding.tvEntrega.setText(getString(R.string.entrega_dois_pontos)+requisicao.getDataFim()+&quot; - &quot;+requisicao.getHoraFim());
         binding.tvDestino.setText(getString(R.string.destino)+requisicao.getDestino());
         binding.tvMotivo.setText(getString(R.string.motivo)+requisicao.getMotivo());
 
@@ -2746,11 +2743,8 @@ public class LoginActivity extends AppCompatActivity {
     &lt;string name=&quot;nav_pedidos&quot;&gt;Pedidos&lt;/string&gt;
     &lt;string name=&quot;nav_viagem&quot;&gt;Viagem&lt;/string&gt;
     &lt;string name=&quot;nav_perfil&quot;&gt;Perfil&lt;/string&gt;
-    &lt;string name=&quot;nav_notificacoes&quot;&gt;Notificações&lt;/string&gt;
     &lt;string name=&quot;nav_historico&quot;&gt;Histórico de requisições&lt;/string&gt;
     &lt;string name=&quot;nav_servidor&quot;&gt;Configuração do servidor&lt;/string&gt;
-    &lt;string name=&quot;nav_pendentes&quot;&gt;Pedidos pendentes&lt;/string&gt;
-    &lt;string name=&quot;nav_condutores&quot;&gt;Condutores disponíveis&lt;/string&gt;
     &lt;string name=&quot;nav_logout&quot;&gt;Terminar sessão&lt;/string&gt;
     &lt;!-- textos do ecrã das requisições --&gt;
     &lt;string name=&quot;filtro_ativas&quot;&gt;Ativas&lt;/string&gt;
