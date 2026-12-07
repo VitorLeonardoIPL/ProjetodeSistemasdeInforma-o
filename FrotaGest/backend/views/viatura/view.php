@@ -43,7 +43,12 @@ $this->params['breadcrumbs'][] = $this->title;
             'modelo',
             'combustivel',
             'caracteristicas:ntext',
-            'foto',
+            //mostrar a imagem em vez do caminho
+            [
+                'attribute' => 'foto',
+                'format' => 'raw',
+                'value' => $model->foto ? Html::img('@web/' . $model->foto, ['width' => 300, 'alt' => 'Foto da viatura']) : null,
+            ],
             'qr_code',
             [
                 'attribute' => 'estado',

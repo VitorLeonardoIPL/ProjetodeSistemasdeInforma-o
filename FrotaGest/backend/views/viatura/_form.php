@@ -12,7 +12,8 @@ use yii\widgets\ActiveForm;
 
 <div class="viatura-form">
 
-    <?php $form = ActiveForm::begin(); ?>
+    <?php //multipart para o form poder enviar ficheiros ?>
+    <?php $form = ActiveForm::begin(['options' => ['enctype' => 'multipart/form-data']]); ?>
 
     <?php //lista com as categorias da BD, mostra o nome e grava o id ?>
     <?= $form->field($model, 'categoria_id')->dropDownList(
@@ -26,11 +27,17 @@ use yii\widgets\ActiveForm;
 
     <?= $form->field($model, 'modelo')->textInput(['maxlength' => true]) ?>
 
-    <?= $form->field($model, 'combustivel')->textInput(['maxlength' => true]) ?>
+    <?php //combustivel escolhido de uma lista ?>
+    <?= $form->field($model, 'combustivel')->dropDownList(\common\models\viatura::combustivelList(), ['prompt' => 'Escolher combustível...']) ?>
 
     <?= $form->field($model, 'caracteristicas')->textarea(['rows' => 6]) ?>
 
-    <?= $form->field($model, 'foto')->textInput(['maxlength' => true]) ?>
+    <?php //mostrar a foto atual, se ja tiver ?>
+    <?php if ($model->foto): ?>
+        <p><?= Html::img('@web/' . $model->foto, ['width' => 200, 'alt' => 'Foto da viatura']) ?></p>
+    <?php endif; ?>
+
+    <?= $form->field($model, 'imageFile')->fileInput(['accept' => 'image/png, image/jpeg']) ?>
 
     <?= $form->field($model, 'qr_code')->textInput(['maxlength' => true]) ?>
 
@@ -44,6 +51,8 @@ use yii\widgets\ActiveForm;
     <?= $form->field($model, 'estado')->dropDownList($estados) ?>
 
     <?= $form->field($model, 'km_atual')->textInput() ?>
+
+    <?= $form->field($model, 'calendar_id')->textInput(['maxlength' => true]) ?>
 
     <div class="form-group">
         <?= Html::submitButton('Guardar', ['class' => 'btn btn-success']) ?>

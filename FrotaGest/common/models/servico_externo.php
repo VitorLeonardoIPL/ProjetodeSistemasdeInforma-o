@@ -38,7 +38,7 @@ class servico_externo extends \yii\db\ActiveRecord
             [['ativo'], 'default', 'value' => 0],
             [['atualizado_por', 'ativo'], 'integer'],
             [['nome', 'atualizado_em'], 'required'],
-            [['atualizado_em'], 'safe'],
+            [['atualizado_em'], 'date', 'format' => 'php:Y-m-d H:i:s'],
             [['nome', 'credenciais'], 'string', 'max' => 255],
             [['atualizado_por'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['atualizado_por' => 'id']],
         ];

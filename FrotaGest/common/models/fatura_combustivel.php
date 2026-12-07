@@ -38,7 +38,7 @@ class fatura_combustivel extends \yii\db\ActiveRecord
             [['atribuicao_id', 'fotografia', 'data_registo'], 'required'],
             [['atribuicao_id'], 'integer'],
             [['litros', 'valor'], 'number'],
-            [['data_registo'], 'safe'],
+            [['data_registo'], 'date', 'format' => 'php:Y-m-d H:i:s'],
             [['fotografia'], 'string', 'max' => 255],
             [['atribuicao_id'], 'exist', 'skipOnError' => true, 'targetClass' => atribuicao::class, 'targetAttribute' => ['atribuicao_id' => 'id']],
         ];

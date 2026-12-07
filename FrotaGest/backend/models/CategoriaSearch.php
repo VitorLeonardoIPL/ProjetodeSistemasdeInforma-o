@@ -19,7 +19,7 @@ class CategoriaSearch extends categoria
     {
         return [
             [['id'], 'integer'],
-            [['nome', 'descricao'], 'safe'],
+            [['nome', 'descricao'], 'string'],
         ];
     }
 

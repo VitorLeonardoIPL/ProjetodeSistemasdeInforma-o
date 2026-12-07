@@ -39,7 +39,7 @@ class atribuicao extends \yii\db\ActiveRecord
         return [
             [['requisicao_id', 'viatura_id', 'aprovada_por', 'data_atribuicao'], 'required'],
             [['requisicao_id', 'viatura_id', 'aprovada_por'], 'integer'],
-            [['data_atribuicao'], 'safe'],
+            [['data_atribuicao'], 'date', 'format' => 'php:Y-m-d H:i:s'],
             //ver outra vez a viatura antes de gravar
             [['viatura_id'], 'validarViatura'],
             [['aprovada_por'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['aprovada_por' => 'id']],

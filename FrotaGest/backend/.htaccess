@@ -1,0 +1,3 @@
+<FilesMatch "^(frotagest-e8eb45f37deb|client_secret_.*)\.json$">
+    Require all denied
+</FilesMatch>

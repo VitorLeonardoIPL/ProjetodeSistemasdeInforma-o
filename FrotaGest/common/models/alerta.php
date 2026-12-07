@@ -39,7 +39,8 @@ class alerta extends \yii\db\ActiveRecord
             [['descricao', 'data_limite'], 'default', 'value' => null],
             [['viatura_id', 'tipo', 'data_geracao', 'estado'], 'required'],
             [['viatura_id'], 'integer'],
-            [['data_limite', 'data_geracao'], 'safe'],
+            [['data_limite'], 'date', 'format' => 'php:Y-m-d'],
+            [['data_geracao'], 'date', 'format' => 'php:Y-m-d H:i:s'],
             [['tipo', 'descricao', 'estado'], 'string', 'max' => 255],
             [['viatura_id'], 'exist', 'skipOnError' => true, 'targetClass' => viatura::class, 'targetAttribute' => ['viatura_id' => 'id']],
         ];

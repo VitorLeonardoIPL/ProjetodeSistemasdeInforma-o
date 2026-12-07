@@ -1,2 +1,5 @@
 # ficheiros temporarios do Office (criados enquanto um documento esta aberto)
 ~$*
+
+# credenciais Google, nunca vao para o git
+client_secret_*.json

@@ -16,14 +16,43 @@ use Yii;
  * @property float|null $horas_trabalho
  * @property string|null $descricao
  * @property string $estado
+ * @property string|null $trabalho_feito
  *
- * @property peca[] $pecas
  * @property User $tecnico
  * @property viatura $viatura
  */
 class manutencao extends \yii\db\ActiveRecord
 {
+    public const ESTADO_EM_CURSO = 'em curso';
+    public const ESTADO_CONCLUIDA = 'concluida';
 
+    //nomes dos estados para mostrar no ecra
+    public static function estadoLabels()
+    {
+        return [
+            self::ESTADO_EM_CURSO => 'Em curso',
+            self::ESTADO_CONCLUIDA => 'Concluída',
+        ];
+    }
+
+    //tipos de intervencao que aparecem na lista
+    public static function tipoList()
+    {
+        return [
+            'Revisão' => 'Revisão',
+            'Reparação' => 'Reparação',
+            'Pneus' => 'Pneus',
+            'Inspeção' => 'Inspeção',
+        ];
+    }
+
+    //nao deixar registar intervencoes em viaturas removidas
+    public function validarViatura($attribute)
+    {
+        if ($this->viatura && $this->viatura->estado == viatura::ESTADO_APAGADA) {
+            $this->addError($attribute, 'A viatura foi removida.');
+        }
+    }
 
     /**
      * {@inheritdoc}
@@ -39,14 +68,22 @@ class manutencao extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['tecnico_id', 'km', 'horas_trabalho', 'descricao'], 'default', 'value' => null],
-            [['viatura_id', 'data', 'tipo', 'estado'], 'required'],
-            [['viatura_id', 'tecnico_id', 'km'], 'integer'],
-            [['data'], 'safe'],
-            [['horas_trabalho'], 'number'],
-            [['tipo', 'descricao', 'estado'], 'string', 'max' => 255],
+            [['tecnico_id', 'horas_trabalho', 'trabalho_feito'], 'default', 'value' => null],
+            //quando se regista fica logo em curso
+            [['estado'], 'default', 'value' => self::ESTADO_EM_CURSO],
+            [['viatura_id', 'data', 'tipo', 'km', 'descricao'], 'required'],
+            [['viatura_id', 'tecnico_id'], 'integer'],
+            //os km e as horas nao podem ser negativos
+            [['km'], 'integer', 'min' => 0],
+            [['horas_trabalho'], 'number', 'min' => 0],
+            [['data'], 'date', 'format' => 'php:Y-m-d'],
+            [['tipo'], 'in', 'range' => array_keys(self::tipoList())],
+            [['estado'], 'in', 'range' => array_keys(self::estadoLabels())],
+            [['descricao'], 'string', 'max' => 255],
+            [['trabalho_feito'], 'string'],
             [['tecnico_id'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['tecnico_id' => 'id']],
             [['viatura_id'], 'exist', 'skipOnError' => true, 'targetClass' => viatura::class, 'targetAttribute' => ['viatura_id' => 'id']],
+            [['viatura_id'], 'validarViatura'],
         ];
     }
 
@@ -57,25 +94,16 @@ class manutencao extends \yii\db\ActiveRecord
     {
         return [
             'id' => 'ID',
-            'viatura_id' => 'Viatura ID',
-            'tecnico_id' => 'Tecnico ID',
+            'viatura_id' => 'Viatura',
+            'tecnico_id' => 'Técnico',
             'data' => 'Data',
             'tipo' => 'Tipo',
-            'km' => 'Km',
-            'horas_trabalho' => 'Horas Trabalho',
-            'descricao' => 'Descricao',
+            'km' => 'Quilómetros',
+            'horas_trabalho' => 'Horas de trabalho',
+            'descricao' => 'Descrição',
             'estado' => 'Estado',
+            'trabalho_feito' => 'Trabalho feito',
         ];
-    }
-
-    /**
-     * Gets query for [[Pecas]].
-     *
-     * @return \yii\db\ActiveQuery
-     */
-    public function getPecas()
-    {
-        return $this->hasMany(peca::class, ['manutencao_id' => 'id']);
     }
 
     /**

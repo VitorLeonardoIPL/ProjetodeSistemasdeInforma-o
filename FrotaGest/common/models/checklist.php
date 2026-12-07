@@ -21,7 +21,9 @@ use Yii;
  */
 class checklist extends \yii\db\ActiveRecord
 {
-
+    //os dois tipos de checklist (os nomes da API)
+    public const TIPO_RECECAO = 'rececao';
+    public const TIPO_ENTREGA = 'entrega';
 
     /**
      * {@inheritdoc}
@@ -41,7 +43,7 @@ class checklist extends \yii\db\ActiveRecord
             [['docs_a_bordo'], 'default', 'value' => 0],
             [['atribuicao_id', 'tipo', 'km', 'data_hora', 'estado_geral'], 'required'],
             [['atribuicao_id', 'km', 'docs_a_bordo'], 'integer'],
-            [['data_hora'], 'safe'],
+            [['data_hora'], 'date', 'format' => 'php:Y-m-d H:i:s'],
             [['tipo', 'estado_geral', 'observacoes'], 'string', 'max' => 255],
             [['atribuicao_id'], 'exist', 'skipOnError' => true, 'targetClass' => atribuicao::class, 'targetAttribute' => ['atribuicao_id' => 'id']],
         ];

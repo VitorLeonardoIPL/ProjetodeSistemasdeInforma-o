@@ -67,8 +67,8 @@ $this->params['breadcrumbs'][] = $this->title;
             //'data_pedido',
             [
                 'class' => ActionColumn::className(),
-                //no backoffice nao se cria nem edita requisicoes, so se ve e aprova
-                'template' => '{view} {aprovar}',
+                //no backoffice nao se cria nem edita requisicoes, so se ve, aprova ou recusa
+                'template' => '{view} {aprovar} {recusar}',
                 'buttons' => [
                     //sem viaturas livres o botao fica desativado
                     'aprovar' => function ($url, $model) {
@@ -78,11 +78,17 @@ $this->params['breadcrumbs'][] = $this->title;
 
                         return Html::a('Aprovar', $url, ['class' => 'btn btn-sm btn-success']);
                     },
+                    'recusar' => function ($url) {
+                        return Html::a('Recusar', $url, ['class' => 'btn btn-sm btn-danger']);
+                    },
                 ],
                 //so nos pendentes e a quem tem a permissao
                 'visibleButtons' => [
                     'aprovar' => function ($model) {
-                        return $model->estado == requisicao::ESTADO_PENDENTE && Yii::$app->user->can('aprovarRequisicao');
+                        return $model->estado == requisicao::ESTADO_PENDENTE && Yii::$app->user->can('aprovarRequisicao') && Yii::$app->user->can('atribuirViatura');
+                    },
+                    'recusar' => function ($model) {
+                        return $model->estado == requisicao::ESTADO_PENDENTE && Yii::$app->user->can('recusarRequisicao');
                     },
                 ],
                 'urlCreator' => function ($action, requisicao $model, $key, $index, $column) {

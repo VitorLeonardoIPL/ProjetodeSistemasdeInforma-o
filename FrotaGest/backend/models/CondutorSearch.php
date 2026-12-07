@@ -19,7 +19,7 @@ class CondutorSearch extends condutor
     {
         return [
             [['id', 'ativo'], 'integer'],
-            [['nome', 'telefone'], 'safe'],
+            [['nome', 'telefone'], 'string'],
         ];
     }
 

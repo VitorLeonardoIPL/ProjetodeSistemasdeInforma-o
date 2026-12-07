@@ -36,7 +36,7 @@ class parametro extends \yii\db\ActiveRecord
             [['atualizado_por'], 'default', 'value' => null],
             [['atualizado_por'], 'integer'],
             [['chave', 'valor', 'atualizado_em'], 'required'],
-            [['atualizado_em'], 'safe'],
+            [['atualizado_em'], 'date', 'format' => 'php:Y-m-d H:i:s'],
             [['chave', 'valor'], 'string', 'max' => 255],
             [['chave'], 'unique'],
             [['atualizado_por'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['atualizado_por' => 'id']],

@@ -19,7 +19,7 @@ class UserSearch extends User
     {
         return [
             [['id', 'status'], 'integer'],
-            [['username', 'email', 'role'], 'safe'],
+            [['username', 'email', 'role'], 'string'],
         ];
     }
 
@@ -58,9 +58,7 @@ class UserSearch extends User
 
         //so ficam os users que tem o role escolhido na lista
         //(o item_name da auth_assignment e o nome do role)
-        $query->andFilterWhere([
-            'auth_assignment.item_name' => $this->role,
-        ]);
+        $query->andFilterWhere(['like', 'auth_assignment.item_name', $this->role]);
 
         //se um user tivesse varios roles aparecia varias vezes, o groupBy deixa so uma linha por user
         $query->groupBy('user.id');

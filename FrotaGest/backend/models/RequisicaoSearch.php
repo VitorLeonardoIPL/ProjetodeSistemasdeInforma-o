@@ -19,7 +19,7 @@ class RequisicaoSearch extends requisicao
     {
         return [
             [['id', 'utilizador_id', 'categoria_id'], 'integer'],
-            [['data_inicio', 'data_fim', 'destino', 'motivo', 'estado', 'motivo_recusa', 'data_pedido'], 'safe'],
+            [['data_inicio', 'data_fim', 'destino', 'motivo', 'estado', 'motivo_recusa', 'data_pedido'], 'string'],
         ];
     }
 
@@ -65,16 +65,17 @@ class RequisicaoSearch extends requisicao
             'id' => $this->id,
             'utilizador_id' => $this->utilizador_id,
             'categoria_id' => $this->categoria_id,
-            'data_inicio' => $this->data_inicio,
-            'data_fim' => $this->data_fim,
-            'data_pedido' => $this->data_pedido,
         ]);
 
         //andFilterWhere ignora os filtros que estao vazios
         $query->andFilterWhere(['like', 'destino', $this->destino])
             ->andFilterWhere(['like', 'motivo', $this->motivo])
             ->andFilterWhere(['like', 'estado', $this->estado])
-            ->andFilterWhere(['like', 'motivo_recusa', $this->motivo_recusa]);
+            ->andFilterWhere(['like', 'motivo_recusa', $this->motivo_recusa])
+            //com o like da para escrever so o mes, por exemplo 2026-12
+            ->andFilterWhere(['like', 'data_inicio', $this->data_inicio])
+            ->andFilterWhere(['like', 'data_fim', $this->data_fim])
+            ->andFilterWhere(['like', 'data_pedido', $this->data_pedido]);
 
         return $dataProvider;
     }

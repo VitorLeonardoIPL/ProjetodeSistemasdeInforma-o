@@ -10,6 +10,7 @@ use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
+use yii\web\UploadedFile;
 
 /**
  * ViaturaController implements the CRUD actions for viatura model.
@@ -103,8 +104,17 @@ class ViaturaController extends Controller
 
         //se veio do form carrega os dados e grava
         if ($this->request->isPost) {
-            if ($model->load($this->request->post()) && $model->save()) {
-                return $this->redirect(['view', 'id' => $model->id]);
+            if ($model->load($this->request->post())) {
+                //ir buscar a imagem que veio do form
+                $model->imageFile = UploadedFile::getInstance($model, 'imageFile');
+
+                //validar primeiro e so depois guardar a imagem
+                if ($model->validate()) {
+                    $model->guardarFoto();
+                    $model->save(false);
+
+                    return $this->redirect(['view', 'id' => $model->id]);
+                }
             }
         } else {
             $model->loadDefaultValues();
@@ -134,7 +144,19 @@ class ViaturaController extends Controller
             if ($mexeNoRemovida && !Yii::$app->user->can('eliminarViatura')) {
                 throw new ForbiddenHttpException('Nao tem permissao para eliminar ou repor viaturas.');
             }
-            if ($model->save()) {
+            //com pedidos futuros nao se remove, fica indisponivel
+            if ($model->estado == viatura::ESTADO_APAGADA && $estadoAnterior != viatura::ESTADO_APAGADA && $model->temPedidosFuturos()) {
+                $model->estado = viatura::ESTADO_INDISPONIVEL;
+                Yii::$app->session->setFlash('warning', 'A viatura tem pedidos futuros, ficou indisponível em vez de removida.');
+            }
+
+            //ir buscar a imagem que veio do form
+            $model->imageFile = UploadedFile::getInstance($model, 'imageFile');
+
+            if ($model->validate()) {
+                $model->guardarFoto();
+                $model->save(false);
+
                 return $this->redirect(['view', 'id' => $model->id]);
             }
         }
@@ -148,7 +170,15 @@ class ViaturaController extends Controller
     public function actionDelete($id)
     {
         $model = $this->findModel($id);
-        $model->estado = viatura::ESTADO_APAGADA;
+
+        //com pedidos futuros nao se remove, fica indisponivel
+        if ($model->temPedidosFuturos()) {
+            $model->estado = viatura::ESTADO_INDISPONIVEL;
+            Yii::$app->session->setFlash('warning', 'A viatura tem pedidos futuros, ficou indisponível em vez de removida.');
+        } else {
+            $model->estado = viatura::ESTADO_APAGADA;
+        }
+
         $model->save(false, ['estado']);
 
         return $this->redirect(['index']);

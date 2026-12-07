@@ -21,7 +21,55 @@ use Yii;
  */
 class log_auditoria extends \yii\db\ActiveRecord
 {
+    //niveis do log
+    public const NIVEL_INFO = 'info';
+    public const NIVEL_AVISO = 'aviso';
+    public const NIVEL_ERRO = 'erro';
 
+    public static function nivelLabels()
+    {
+        return [
+            self::NIVEL_INFO => 'Info',
+            self::NIVEL_AVISO => 'Aviso',
+            self::NIVEL_ERRO => 'Erro',
+        ];
+    }
+
+    //de onde veio o registo
+    public static function canalLabels()
+    {
+        return [
+            'backoffice' => 'Back-office',
+            'frontoffice' => 'Front-office',
+            'app' => 'App mobile',
+            'consola' => 'Consola',
+        ];
+    }
+
+    //escrever uma linha no log, usa-se assim: log_auditoria::registar('Aprovou pedido', 'requisicao', $id)
+    public static function registar($acao, $tabela = null, $registoId = null, $detalhe = null, $nivel = self::NIVEL_INFO)
+    {
+        //o canal sabe-se pelo id da aplicacao que esta a correr
+        $canais = [
+            'app-backend' => 'backoffice',
+            'app-frontend' => 'frontoffice',
+            'app-console' => 'consola',
+        ];
+
+        $log = new log_auditoria();
+        //na consola nao ha user com login
+        $log->utilizador_id = Yii::$app->has('user') && !Yii::$app->user->isGuest ? Yii::$app->user->id : null;
+        $log->canal = $canais[Yii::$app->id] ?? Yii::$app->id;
+        $log->nivel = $nivel;
+        $log->acao = $acao;
+        $log->tabela_afetada = $tabela;
+        $log->registo_id = $registoId;
+        //o campo so leva 255 caracteres
+        $log->detalhe = $detalhe === null ? null : mb_substr($detalhe, 0, 255);
+        $log->data_hora = date('Y-m-d H:i:s');
+
+        return $log->save();
+    }
 
     /**
      * {@inheritdoc}
@@ -40,7 +88,7 @@ class log_auditoria extends \yii\db\ActiveRecord
             [['utilizador_id', 'tabela_afetada', 'registo_id', 'detalhe'], 'default', 'value' => null],
             [['utilizador_id', 'registo_id'], 'integer'],
             [['canal', 'nivel', 'acao', 'data_hora'], 'required'],
-            [['data_hora'], 'safe'],
+            [['data_hora'], 'date', 'format' => 'php:Y-m-d H:i:s'],
             [['canal', 'nivel', 'acao', 'tabela_afetada', 'detalhe'], 'string', 'max' => 255],
             [['utilizador_id'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['utilizador_id' => 'id']],
         ];
@@ -53,14 +101,14 @@ class log_auditoria extends \yii\db\ActiveRecord
     {
         return [
             'id' => 'ID',
-            'utilizador_id' => 'Utilizador ID',
+            'utilizador_id' => 'Utilizador',
             'canal' => 'Canal',
-            'nivel' => 'Nivel',
-            'acao' => 'Acao',
-            'tabela_afetada' => 'Tabela Afetada',
-            'registo_id' => 'Registo ID',
+            'nivel' => 'Nível',
+            'acao' => 'Ação',
+            'tabela_afetada' => 'Tabela',
+            'registo_id' => 'Registo',
             'detalhe' => 'Detalhe',
-            'data_hora' => 'Data Hora',
+            'data_hora' => 'Data e hora',
         ];
     }
 

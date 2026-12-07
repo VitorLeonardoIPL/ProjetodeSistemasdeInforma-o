@@ -23,7 +23,43 @@ use Yii;
  */
 class notificacao extends \yii\db\ActiveRecord
 {
+    //tipos de notificacao
+    public const TIPO_PEDIDO = 'pedido';
+    public const TIPO_DOCUMENTO = 'documento';
+    public const TIPO_MANUTENCAO = 'manutencao';
 
+    //nomes dos tipos para mostrar no ecra
+    public static function tipoLabels()
+    {
+        return [
+            self::TIPO_PEDIDO => 'Pedidos',
+            self::TIPO_DOCUMENTO => 'Documentos',
+            self::TIPO_MANUTENCAO => 'Manutenção',
+        ];
+    }
+
+    //criar uma notificacao para um user, usa-se assim: notificacao::criar($id, notificacao::TIPO_PEDIDO, 'Titulo', 'Texto')
+    public static function criar($utilizadorId, $tipo, $titulo, $mensagem = null, $requisicaoId = null, $alertaId = null)
+    {
+        $notificacao = new notificacao();
+        $notificacao->utilizador_id = $utilizadorId;
+        $notificacao->tipo = $tipo;
+        $notificacao->titulo = $titulo;
+        $notificacao->mensagem = $mensagem;
+        $notificacao->requisicao_id = $requisicaoId;
+        $notificacao->alerta_id = $alertaId;
+        //comeca por ler
+        $notificacao->lida = 0;
+        $notificacao->data_envio = date('Y-m-d H:i:s');
+
+        return $notificacao->save();
+    }
+
+    //quantas notificacoes o user ainda nao leu
+    public static function contarPorLer($utilizadorId)
+    {
+        return self::find()->where(['utilizador_id' => $utilizadorId, 'lida' => 0])->count();
+    }
 
     /**
      * {@inheritdoc}
@@ -43,7 +79,7 @@ class notificacao extends \yii\db\ActiveRecord
             [['lida'], 'default', 'value' => 0],
             [['utilizador_id', 'tipo', 'titulo', 'data_envio'], 'required'],
             [['utilizador_id', 'requisicao_id', 'alerta_id', 'lida'], 'integer'],
-            [['data_envio'], 'safe'],
+            [['data_envio'], 'date', 'format' => 'php:Y-m-d H:i:s'],
             [['tipo', 'titulo', 'mensagem'], 'string', 'max' => 255],
             [['alerta_id'], 'exist', 'skipOnError' => true, 'targetClass' => alerta::class, 'targetAttribute' => ['alerta_id' => 'id']],
             [['requisicao_id'], 'exist', 'skipOnError' => true, 'targetClass' => requisicao::class, 'targetAttribute' => ['requisicao_id' => 'id']],
@@ -58,14 +94,14 @@ class notificacao extends \yii\db\ActiveRecord
     {
         return [
             'id' => 'ID',
-            'utilizador_id' => 'Utilizador ID',
-            'requisicao_id' => 'Requisicao ID',
-            'alerta_id' => 'Alerta ID',
+            'utilizador_id' => 'Utilizador',
+            'requisicao_id' => 'Requisição',
+            'alerta_id' => 'Alerta',
             'tipo' => 'Tipo',
-            'titulo' => 'Titulo',
+            'titulo' => 'Título',
             'mensagem' => 'Mensagem',
             'lida' => 'Lida',
-            'data_envio' => 'Data Envio',
+            'data_envio' => 'Data',
         ];
     }
 

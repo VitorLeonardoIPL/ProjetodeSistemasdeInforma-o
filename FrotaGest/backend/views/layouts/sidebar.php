@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 /** @var yii\web\View $this */
 
+use common\models\notificacao;
 use hail812\adminlte\widgets\Menu;
 use yii\helpers\Html;
 use yii\helpers\Url;
+
+//numero de notificacoes por ler para mostrar no menu
+$porLer = notificacao::contarPorLer(Yii::$app->user->id);
 
 ?>
 <aside class="main-sidebar sidebar-dark-primary elevation-4">
@@ -28,12 +32,14 @@ use yii\helpers\Url;
                     ['label' => 'Dashboard', 'icon' => 'tachometer-alt', 'url' => ['/site/index'], 'visible' => Yii::$app->user->can('acederBackoffice')],
                     ['label' => 'Categorias', 'icon' => 'tags', 'url' => ['/categoria/index'], 'visible' => Yii::$app->user->can('verCategoria')],
                     ['label' => 'Viaturas', 'icon' => 'car', 'url' => ['/viatura/index'], 'visible' => Yii::$app->user->can('verViatura')],
-                    //e a lista das viaturas mas ja com o filtro disponivel
-                    ['label' => 'Viaturas disponíveis', 'icon' => 'check', 'url' => ['/viatura/index', 'ViaturaSearch[estado]' => 'disponivel'], 'visible' => Yii::$app->user->can('verViatura')],
                     //lista das requisicoes ja filtrada pelas pendentes
                     ['label' => 'Requisições pendentes', 'icon' => 'clipboard-list', 'url' => ['/requisicao/index', 'RequisicaoSearch[estado]' => 'pendente'], 'visible' => Yii::$app->user->can('verRequisicao')],
+                    ['label' => 'Manutenções', 'icon' => 'wrench', 'url' => ['/manutencao/index'], 'visible' => Yii::$app->user->can('verHistoricoManutencoes')],
                     ['label' => 'Condutores', 'icon' => 'id-card', 'url' => ['/condutor/index'], 'visible' => Yii::$app->user->can('verCondutor')],
                     ['label' => 'Utilizadores', 'icon' => 'users', 'url' => ['/user/index'], 'visible' => Yii::$app->user->can('verUtilizador')],
+                    ['label' => 'Permissões', 'icon' => 'shield-alt', 'url' => ['/permissao/index'], 'visible' => Yii::$app->user->can('gerirPermissoes')],
+                    ['label' => $porLer ? "Notificações ($porLer)" : 'Notificações', 'icon' => 'bell', 'url' => ['/notificacao/index'], 'visible' => Yii::$app->user->can('verNotificacoes')],
+                    ['label' => 'Logs', 'icon' => 'history', 'url' => ['/log/index'], 'visible' => Yii::$app->user->can('verLogs')],
                 ],
             ]) ?>
         </nav>

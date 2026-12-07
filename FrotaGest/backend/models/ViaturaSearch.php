@@ -19,7 +19,7 @@ class ViaturaSearch extends viatura
     {
         return [
             [['id', 'categoria_id', 'km_atual'], 'integer'],
-            [['matricula', 'marca', 'modelo', 'combustivel', 'caracteristicas', 'foto', 'qr_code', 'estado'], 'safe'],
+            [['matricula', 'marca', 'modelo', 'combustivel', 'caracteristicas', 'foto', 'qr_code', 'estado'], 'string'],
         ];
     }
 

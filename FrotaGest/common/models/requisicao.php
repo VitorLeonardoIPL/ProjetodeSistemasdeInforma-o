@@ -69,6 +69,66 @@ class requisicao extends \yii\db\ActiveRecord
         return count($this->listaViaturasLivres());
     }
 
+    //linhas do log que sao deste pedido, da mais antiga para a mais recente
+    public function getTrilha()
+    {
+        return $this->hasMany(log_auditoria::class, ['registo_id' => 'id'])
+            ->andWhere(['tabela_afetada' => 'requisicao'])
+            ->orderBy(['data_hora' => SORT_ASC, 'id' => SORT_ASC]);
+    }
+
+    //a atribuicao deste pedido (cada pedido so tem uma)
+    public function getAtribuicao()
+    {
+        return $this->hasOne(atribuicao::class, ['requisicao_id' => 'id']);
+    }
+
+    //numero de dias do pedido, conta o primeiro e o ultimo
+    public function getDuracao()
+    {
+        $inicio = new \DateTime($this->data_inicio);
+        $fim = new \DateTime($this->data_fim);
+
+        return $inicio->diff($fim)->days + 1;
+    }
+
+    //km da entrega menos km da rececao, null se ainda faltar alguma checklist
+    public function getKmPercorridos()
+    {
+        if (!$this->atribuicao) {
+            return null;
+        }
+
+        $rececao = checklist::findOne(['atribuicao_id' => $this->atribuicao->id, 'tipo' => checklist::TIPO_RECECAO]);
+        $entrega = checklist::findOne(['atribuicao_id' => $this->atribuicao->id, 'tipo' => checklist::TIPO_ENTREGA]);
+
+        if (!$rececao || !$entrega) {
+            return null;
+        }
+
+        return $entrega->km - $rececao->km;
+    }
+
+    //somar os litros das faturas deste pedido
+    public function getLitros()
+    {
+        if (!$this->atribuicao) {
+            return 0;
+        }
+
+        return fatura_combustivel::find()->where(['atribuicao_id' => $this->atribuicao->id])->sum('litros');
+    }
+
+    //somar o valor das faturas deste pedido
+    public function getValorCombustivel()
+    {
+        if (!$this->atribuicao) {
+            return 0;
+        }
+
+        return fatura_combustivel::find()->where(['atribuicao_id' => $this->atribuicao->id])->sum('valor');
+    }
+
     /**
      * {@inheritdoc}
      */
@@ -91,7 +151,8 @@ class requisicao extends \yii\db\ActiveRecord
             [['link_trajeto'], 'string'],
             [['utilizador_id', 'categoria_id', 'data_inicio', 'data_fim', 'motivo', 'data_pedido'], 'required'],
             [['utilizador_id', 'categoria_id'], 'integer'],
-            [['data_inicio', 'data_fim', 'data_pedido'], 'safe'],
+            [['data_inicio', 'data_fim'], 'date', 'format' => 'php:Y-m-d'],
+            [['data_pedido'], 'date', 'format' => 'php:Y-m-d H:i:s'],
             [['destino', 'motivo', 'estado', 'motivo_recusa'], 'string', 'max' => 255],
             [['categoria_id'], 'exist', 'skipOnError' => true, 'targetClass' => categoria::class, 'targetAttribute' => ['categoria_id' => 'id']],
             [['utilizador_id'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['utilizador_id' => 'id']],

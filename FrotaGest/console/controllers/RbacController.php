@@ -50,59 +50,59 @@ class RbacController extends Controller
         $auth->add($acederBackoffice);
 
         $acederApp = $auth->createPermission('acederApp');
-        $acederApp->description = 'Login na app (API)';
+        $acederApp->description = 'Entrar na app';
         $auth->add($acederApp);
 
         //o que o colaborador pode fazer
         $verCatalogo = $auth->createPermission('verCatalogo');
-        $verCatalogo->description = 'Catalogo e calendario de disponibilidade';
+        $verCatalogo->description = 'Ver o catálogo e a disponibilidade';
         $auth->add($verCatalogo);
 
         $criarRequisicao = $auth->createPermission('criarRequisicao');
-        $criarRequisicao->description = 'Submeter pedido (inclui sugestao de periodo)';
+        $criarRequisicao->description = 'Submeter pedidos';
         $auth->add($criarRequisicao);
 
         //estas usam a regra do dono
         $verPropriaRequisicao = $auth->createPermission('verPropriaRequisicao');
-        $verPropriaRequisicao->description = 'Ver os proprios pedidos e o detalhe';
+        $verPropriaRequisicao->description = 'Ver os próprios pedidos';
         $verPropriaRequisicao->ruleName = $rule->name;
         $auth->add($verPropriaRequisicao);
 
         $cancelarRequisicao = $auth->createPermission('cancelarRequisicao');
-        $cancelarRequisicao->description = 'Cancelar um pedido proprio pendente';
+        $cancelarRequisicao->description = 'Cancelar um pedido próprio';
         $cancelarRequisicao->ruleName = $rule->name;
         $auth->add($cancelarRequisicao);
 
         $registarChecklist = $auth->createPermission('registarChecklist');
-        $registarChecklist->description = 'Check-in/out, km, fotos, QR';
+        $registarChecklist->description = 'Registar checklists';
         $registarChecklist->ruleName = $rule->name;
         $auth->add($registarChecklist);
 
         $anexarFatura = $auth->createPermission('anexarFatura');
-        $anexarFatura->description = 'Anexar fatura de combustivel';
+        $anexarFatura->description = 'Anexar faturas de combustível';
         $anexarFatura->ruleName = $rule->name;
         $auth->add($anexarFatura);
 
         //o que o coordenador de frota pode fazer
         $verRequisicao = $auth->createPermission('verRequisicao');
-        $verRequisicao->description = 'Lista e detalhe de todas as requisicoes';
+        $verRequisicao->description = 'Ver requisições';
         $auth->add($verRequisicao);
 
         $aprovarRequisicao = $auth->createPermission('aprovarRequisicao');
-        $aprovarRequisicao->description = 'Ver pendentes e aprovar';
+        $aprovarRequisicao->description = 'Aprovar requisições';
         $auth->add($aprovarRequisicao);
 
         $recusarRequisicao = $auth->createPermission('recusarRequisicao');
-        $recusarRequisicao->description = 'Recusar com motivo';
+        $recusarRequisicao->description = 'Recusar requisições';
         $auth->add($recusarRequisicao);
 
         $atribuirViatura = $auth->createPermission('atribuirViatura');
-        $atribuirViatura->description = 'Atribuir viatura e condutor';
+        $atribuirViatura->description = 'Atribuir viaturas';
         $auth->add($atribuirViatura);
 
         //categorias, viaturas e condutores, separei em ver, criar, editar e eliminar
         $verCategoria = $auth->createPermission('verCategoria');
-        $verCategoria->description = 'Lista e detalhe de categorias';
+        $verCategoria->description = 'Ver categorias';
         $auth->add($verCategoria);
 
         $criarCategoria = $auth->createPermission('criarCategoria');
@@ -118,7 +118,7 @@ class RbacController extends Controller
         $auth->add($eliminarCategoria);
 
         $verViatura = $auth->createPermission('verViatura');
-        $verViatura->description = 'Lista e detalhe de viaturas';
+        $verViatura->description = 'Ver viaturas';
         $auth->add($verViatura);
 
         $criarViatura = $auth->createPermission('criarViatura');
@@ -126,7 +126,7 @@ class RbacController extends Controller
         $auth->add($criarViatura);
 
         $editarViatura = $auth->createPermission('editarViatura');
-        $editarViatura->description = 'Editar viaturas e codigo QR';
+        $editarViatura->description = 'Editar viaturas';
         $auth->add($editarViatura);
 
         $eliminarViatura = $auth->createPermission('eliminarViatura');
@@ -134,7 +134,7 @@ class RbacController extends Controller
         $auth->add($eliminarViatura);
 
         $verCondutor = $auth->createPermission('verCondutor');
-        $verCondutor->description = 'Lista e detalhe de condutores';
+        $verCondutor->description = 'Ver condutores';
         $auth->add($verCondutor);
 
         $criarCondutor = $auth->createPermission('criarCondutor');
@@ -150,57 +150,57 @@ class RbacController extends Controller
         $auth->add($eliminarCondutor);
 
         $gerirDocumentos = $auth->createPermission('gerirDocumentos');
-        $gerirDocumentos->description = 'Seguro, inspecao, IUC e documentos a expirar';
+        $gerirDocumentos->description = 'Gerir documentos legais';
         $auth->add($gerirDocumentos);
 
         $configurarAlertas = $auth->createPermission('configurarAlertas');
-        $configurarAlertas->description = 'Antecedencia dos alertas';
+        $configurarAlertas->description = 'Configurar alertas';
         $auth->add($configurarAlertas);
 
         $verFaturas = $auth->createPermission('verFaturas');
-        $verFaturas->description = 'Faturas de combustivel';
+        $verFaturas->description = 'Ver faturas de combustível';
         $auth->add($verFaturas);
 
         $verDashboard = $auth->createPermission('verDashboard');
-        $verDashboard->description = 'Ocupacao e viaturas paradas';
+        $verDashboard->description = 'Ver o dashboard de ocupação';
         $auth->add($verDashboard);
 
         $verTrilhaAprovacoes = $auth->createPermission('verTrilhaAprovacoes');
-        $verTrilhaAprovacoes->description = 'Quem aprovou ou recusou cada pedido';
+        $verTrilhaAprovacoes->description = 'Ver quem aprovou ou recusou';
         $auth->add($verTrilhaAprovacoes);
 
         $verMapa = $auth->createPermission('verMapa');
-        $verMapa->description = 'Mapa e rotas';
+        $verMapa->description = 'Ver o mapa';
         $auth->add($verMapa);
 
         //o que o tecnico de manutencao pode fazer
         $registarManutencao = $auth->createPermission('registarManutencao');
-        $registarManutencao->description = 'Registar intervencao, pecas e custos';
+        $registarManutencao->description = 'Registar intervenções';
         $auth->add($registarManutencao);
 
         $editarManutencao = $auth->createPermission('editarManutencao');
-        $editarManutencao->description = 'Editar pecas e custos';
+        $editarManutencao->description = 'Escrever o trabalho feito';
         $auth->add($editarManutencao);
 
         $concluirManutencao = $auth->createPermission('concluirManutencao');
-        $concluirManutencao->description = 'Concluir manutencao (viatura fica disponivel)';
+        $concluirManutencao->description = 'Concluir intervenções';
         $auth->add($concluirManutencao);
 
         $verHistoricoManutencoes = $auth->createPermission('verHistoricoManutencoes');
-        $verHistoricoManutencoes->description = 'Historico por viatura';
+        $verHistoricoManutencoes->description = 'Ver o histórico de manutenções';
         $auth->add($verHistoricoManutencoes);
 
         //o que o administrador pode fazer
         $verUtilizador = $auth->createPermission('verUtilizador');
-        $verUtilizador->description = 'Lista e detalhe de contas';
+        $verUtilizador->description = 'Ver contas';
         $auth->add($verUtilizador);
 
         $criarUtilizador = $auth->createPermission('criarUtilizador');
-        $criarUtilizador->description = 'Criar contas e atribuir role';
+        $criarUtilizador->description = 'Criar contas';
         $auth->add($criarUtilizador);
 
         $editarUtilizador = $auth->createPermission('editarUtilizador');
-        $editarUtilizador->description = 'Editar, reativar contas e mudar role';
+        $editarUtilizador->description = 'Editar contas';
         $auth->add($editarUtilizador);
 
         $eliminarUtilizador = $auth->createPermission('eliminarUtilizador');
@@ -208,32 +208,32 @@ class RbacController extends Controller
         $auth->add($eliminarUtilizador);
 
         $redefinirPassword = $auth->createPermission('redefinirPassword');
-        $redefinirPassword->description = 'Enviar reset de palavra-passe';
+        $redefinirPassword->description = 'Redefinir palavras-passe';
         $auth->add($redefinirPassword);
 
         $gerirPermissoes = $auth->createPermission('gerirPermissoes');
-        $gerirPermissoes->description = 'Permissoes por role';
+        $gerirPermissoes->description = 'Gerir permissões';
         $auth->add($gerirPermissoes);
 
         $configurarParametros = $auth->createPermission('configurarParametros');
-        $configurarParametros->description = 'Parametros do sistema';
+        $configurarParametros->description = 'Configurar parâmetros';
         $auth->add($configurarParametros);
 
         $gerirServicosExternos = $auth->createPermission('gerirServicosExternos');
-        $gerirServicosExternos->description = 'Google Calendar e FCM, testar ligacao';
+        $gerirServicosExternos->description = 'Gerir serviços externos';
         $auth->add($gerirServicosExternos);
 
         $verLogs = $auth->createPermission('verLogs');
-        $verLogs->description = 'Logs de auditoria e erros';
+        $verLogs->description = 'Ver logs';
         $auth->add($verLogs);
 
         $verEstadoSistema = $auth->createPermission('verEstadoSistema');
-        $verEstadoSistema->description = 'Estado dos servicos';
+        $verEstadoSistema->description = 'Ver o estado do sistema';
         $auth->add($verEstadoSistema);
 
         //esta todos tem
         $verNotificacoes = $auth->createPermission('verNotificacoes');
-        $verNotificacoes->description = 'Proprias notificacoes';
+        $verNotificacoes->description = 'Ver as próprias notificações';
         $auth->add($verNotificacoes);
 
         //agora crio os roles e dou as permissoes (como esta na tabela do PDF)
