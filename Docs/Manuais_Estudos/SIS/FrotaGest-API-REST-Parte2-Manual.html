@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FrotaGest SIS - API REST (parte 2) completa</title>
+<style>:root{--bg:#f6f7f9;--card:#fff;--text:#1d2330;--muted:#5d6678;--line:#dfe3ea;--accent:#1f6feb;--code:#eef1f6;--ok:#e6f5ec;--warn:#fff4dc;--bad:#fde8e8}
+@media(prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1a1f28;--text:#e6e9ef;--muted:#9aa4b5;--line:#2b3240;--accent:#5b9bff;--code:#222a36;--ok:#14291f;--warn:#2e2614;--bad:#311a1a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,Segoe UI,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:24px 16px 80px}h2{margin-top:44px;border-top:1px solid var(--line);padding-top:14px}
+.passo{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 18px;margin:16px 0}
+code{font-family:Consolas,monospace;font-size:.86rem;background:var(--code);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+pre{background:var(--code);border-radius:8px;padding:12px;overflow-x:auto}pre code{padding:0;overflow-wrap:normal}
+.exp{background:var(--ok);border-radius:8px;padding:10px 12px}.aviso{background:var(--warn);border-radius:8px;padding:10px 12px}.erro{background:var(--bad);border-radius:8px;padding:10px 12px}
+a{color:var(--accent)}.muted{color:var(--muted)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--code)}</style>
+</head>
+<body>
+<div class="wrap">
+<h1>FrotaGest SIS: API REST, parte 2 (completa)</h1>
+<p>Continuação da <a href="FrotaGest-API-REST-Parte1-Manual.html">parte 1</a>. Aqui está tudo o que se fez para a API ficar a funcionar como o enunciado de SIS pede: login com token, 4 controladores com CRUD, master/detail, ações personalizadas e autorização. Cada ficheiro aparece inteiro, com os comentários, e a explicação de porquê e como funciona. Data: 14/12/2026.</p>
+<p class="muted">Tudo segue as fichas práticas de SIS: <b>Ficha 4</b> (Serviços REST e ações personalizadas) e <b>Ficha 5</b> (Autenticação e autorização). O enunciado diz que o projeto tem de usar "a tecnologia lecionada nas aulas".</p>
+
+<ul>
+<li><a href="#resumo">0. Resumo: o que o enunciado pede e o que ficou feito</a></li>
+<li><a href="#antes">A. Antes de começar: migrations e o URL com "2_Ano"</a></li>
+<li><a href="#b">B. URLs sem index.php (.htaccess)</a></li>
+<li><a href="#c">C. O módulo sem sessão (ModuleAPI)</a></li>
+<li><a href="#d">D. O token no modelo User</a></li>
+<li><a href="#e">E. Login da app (AuthController)</a></li>
+<li><a href="#f">F. Classe base de todos os controladores (ApiController)</a></li>
+<li><a href="#g">G. As rotas (urlManager)</a></li>
+<li><a href="#h">H. ViaturaController</a></li>
+<li><a href="#i">I. RequisicaoController (com o master/detail)</a></li>
+<li><a href="#j">J. FaturaController</a></li>
+<li><a href="#k">K. NotificacaoController</a></li>
+<li><a href="#l">L. Autorização: quem pode o quê</a></li>
+<li><a href="#m">M. Testes com cURL e resultados</a></li>
+<li><a href="#n">N. Glossário: variáveis e termos</a></li>
+<li><a href="#o">O. O que ainda falta</a></li>
+</ul>
+
+<h2 id="resumo">0. Resumo: o que o enunciado pede e o que ficou feito</h2>
+<div class="scroll"><table>
+<tr><th>Enunciado de SIS</th><th>O que ficou feito</th><th>Estado</th></tr>
+<tr><td><b>1.1</b> Pelo menos 3 controladores com todas as operações CRUD</td><td><b>4</b> controladores com GET, POST, PUT e DELETE: <code>viaturas</code>, <code>requisicoes</code>, <code>faturas</code> e <code>notificacoes</code></td><td>✅</td></tr>
+<tr><td><b>1.2</b> Pelo menos uma relação master/detail com controladores personalizados</td><td><code>GET /api/requisicoes/{id}/faturas</code>, <code>/checklists</code> e <code>/detalhe</code> (requisição → faturas e checklists)</td><td>✅</td></tr>
+<tr><td>Métodos "personalizados" alinhados com a app Android</td><td><code>disponibilidade</code> (calendário), <code>porler</code> (sino), <code>lidas</code> (marcar todas), cancelar pedido, login</td><td>✅</td></tr>
+<tr><td>Autenticação (Ficha 5)</td><td>Login com <code>HttpBasicAuth</code>, depois token com <code>QueryParamAuth</code></td><td>✅</td></tr>
+<tr><td>Autorização (Ficha 5)</td><td><code>checkAccess</code> com as permissões do RBAC que já existiam (incluindo a regra do dono)</td><td>✅</td></tr>
+<tr><td><b>1.3</b> API num servidor em produção</td><td>Por fazer (ver secção O)</td><td>❌</td></tr>
+<tr><td><b>2</b> Messaging (publish/subscribe)</td><td>Por fazer (ver secção O)</td><td>❌</td></tr>
+<tr><td><b>3</b> Relatório</td><td>Por fazer. Os comandos cURL da secção M servem para o ponto 3.2</td><td>❌</td></tr>
+</table></div>
+<p><b>Ficheiros mexidos</b> (só os necessários para a API):</p>
+<div class="scroll"><table>
+<tr><th>Ficheiro</th><th>O quê</th></tr>
+<tr><td><code>backend\web\.htaccess</code></td><td>Novo. URLs sem <code>index.php</code></td></tr>
+<tr><td><code>backend\config\main.php</code></td><td><code>showScriptName</code> a <code>false</code> e as rotas da API no <code>urlManager</code></td></tr>
+<tr><td><code>backend\modules\api\ModuleAPI.php</code></td><td>Sessão desligada na API</td></tr>
+<tr><td><code>common\models\User.php</code></td><td>Só o método <code>findIdentityByAccessToken</code> (antes dava erro)</td></tr>
+<tr><td><code>backend\modules\api\components\ApiController.php</code></td><td>Novo. Base dos controladores</td></tr>
+<tr><td><code>backend\modules\api\controllers\AuthController.php</code></td><td>Novo. Login</td></tr>
+<tr><td><code>backend\modules\api\controllers\ViaturaController.php</code></td><td>Reescrito para usar a base</td></tr>
+<tr><td><code>backend\modules\api\controllers\RequisicaoController.php</code></td><td>Novo</td></tr>
+<tr><td><code>backend\modules\api\controllers\FaturaController.php</code></td><td>Novo</td></tr>
+<tr><td><code>backend\modules\api\controllers\NotificacaoController.php</code></td><td>Novo</td></tr>
+<tr><td><code>backend\modules\api\controllers\DefaultController.php</code> e <code>views\default</code></td><td>Apagados (exemplo do Gii; a Ficha 4 também o tira)</td></tr>
+</table></div>
+<p class="exp">Os modelos (<code>requisicao</code>, <code>viatura</code>, <code>fatura_combustivel</code>, <code>notificacao</code>...), o RBAC, o backoffice e o front-office <b>não foram alterados</b>. A API usa o que já existia: as regras de validação dos modelos, os métodos como <code>estaLivre()</code> ou <code>contarPorLer()</code> e as permissões do RBAC.</p>
+
+<h2 id="antes">A. Antes de começar: migrations e o URL com "2_Ano"</h2>
+<div class="passo"><h3>Passo 1 - Correr as migrations dos colegas</h3>
+<p>Ao testar, criar uma viatura dava <code>500 Getting unknown property: viatura::calendar_id</code>. O modelo <code>viatura</code> já tinha a coluna do Google Calendar, mas a base de dados local ainda não. Havia <b>10 migrations por correr</b> (dos commits do Vitor de 30/11 a 07/12).</p>
+<pre><code>php yii migrate</code></pre>
+<p class="aviso">Antes de correr, foi feita uma cópia de segurança da base de dados: <code>C:\Users\xxdar\Documents\backup_frotagest_antes_migrate_20261214_1908.sql</code>. As migrations apagam algumas tabelas (<code>peca</code> e as "fora do âmbito") e criam utilizadores de demonstração (<code>admin.demo</code>, <code>gestor.demo</code>, <code>condutor.demo</code>, <code>utilizador.demo</code>, com a password <code>FrotaDemo2026!</code>).</p>
+<p class="exp"><b>Regra para o grupo:</b> depois de cada <code>git pull</code>, correr <code>php yii migrate</code> e <code>php yii rbac/init</code>. A base de dados não vai no git, por isso cada um tem de a atualizar no seu computador (e no servidor).</p></div>
+
+<div class="passo"><h3>Passo 2 - Escrever o URL com "2_Ano" (A maiúsculo)</h3>
+<p>Sem o <code>index.php</code> no URL, o Yii tem de "cortar" o início do URL (a pasta do projeto) para saber a rota. Ele compara com o caminho real da pasta, que é <code>2_Ano</code>. Se no browser se escrever <code>2_ano</code> (minúsculo), o Windows abre a pasta na mesma, mas o Yii não reconhece o início e manda para a página inicial ou para o login.</p>
+<pre><code>Certo:  http://localhost/2_Ano/Projeto/ProjetodeSistemasdeInforma-o/FrotaGest/backend/web/api/viaturas
+Errado: http://localhost/2_ano/Projeto/...   (dá 302 para o site/login)</code></pre>
+<p class="muted">No servidor de produção (Linux) isto não acontece, porque o Linux distingue maiúsculas de minúsculas e só há uma forma certa. Na app Android, o endereço da API escreve-se uma vez no ecrã de configuração do servidor: basta escrevê-lo bem.</p></div>
+
+<h2 id="b">B. URLs sem index.php (.htaccess)</h2>
+<div class="passo"><h3>Passo 3 - O ficheiro .htaccess</h3>
+<p><b>Ficheiro:</b> <code>FrotaGest\backend\web\.htaccess</code> (novo)</p>
+<pre><code>#URLs sem index.php (Ficha 4 de SIS)
+#o IfModule evita o erro 500 se o servidor nao tiver o mod_rewrite (nesse caso usa-se index.php no URL)
+&lt;IfModule mod_rewrite.c&gt;
+    RewriteEngine On
+    # If a directory or a file exists, use the request directly
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    # Otherwise forward the request to index.php
+    RewriteRule . index.php
+&lt;/IfModule&gt;</code></pre>
+<p><b>Porquê:</b> é o que a Ficha 4 manda fazer ("Tornar as URL bonitas"). Os URLs ficam iguais aos dos exemplos das aulas (<code>.../backend/web/api/pratos</code>), e em REST o URL deve nomear o recurso (<code>/api/viaturas/1</code>) e não o ficheiro PHP.</p>
+<p><b>Como funciona:</b> o Apache recebe <code>/api/viaturas</code>. Não há nenhum ficheiro nem pasta com esse nome (<code>!-f</code>, <code>!-d</code>), por isso a regra entrega o pedido ao <code>index.php</code>. O Yii lê o URL com o <code>urlManager</code> e escolhe o controlador. Os ficheiros que existem (CSS, imagens, <code>uploads</code>) continuam a abrir diretamente.</p>
+<p class="exp">O <code><p class="exp">Precisa do <code>mod_rewrite</code> do Apache.lt;IfModule mod_rewrite.c<p class="exp">Precisa do <code>mod_rewrite</code> do Apache.gt;</code> faz com que, num servidor sem <code>mod_rewrite</code>, o ficheiro seja ignorado em vez de dar erro 500 em todo o backoffice. Precisa do <code>mod_rewrite</code> do Apache. No WAMP já está ativo (<code>LoadModule rewrite_module</code> no <code>httpd.conf</code>). No servidor de produção tem de ser confirmado.</p></div>
+<div class="passo"><h3>Passo 4 - showScriptName</h3>
+<p><b>Ficheiro:</b> <code>backend\config\main.php</code>, no <code>urlManager</code>: <code>'showScriptName' =&gt; false</code> (estava <code>true</code>).</p>
+<p class="exp">Com <code>false</code>, o Yii deixa de pôr o <code>index.php</code> nos links que gera. Testado: o backoffice abre normalmente (login, Viaturas, Categorias, Requisições) e os links passaram a <code>.../backend/web/viatura/index</code>. Nenhum ficheiro do projeto tinha links escritos à mão com <code>index.php</code> ou <code>?r=</code>.</p></div>
+<div class="aviso"><b>Front-office:</b> o <code>frontend</code> já tinha <code>showScriptName =&gt; false</code> mas <b>não tem</b> <code>.htaccess</code>. Por isso, neste momento, <code>.../frontend/web/site/login</code> dá 404 (só a página inicial abre). Não foi corrigido porque não é da API. A correção é copiar este mesmo <code>.htaccess</code> para <code>frontend\web</code>.</div>
+
+<h2 id="c">C. O módulo sem sessão (ModuleAPI)</h2>
+<div class="passo"><h3>Passo 5 - Desligar a sessão</h3>
+<p><b>Ficheiro:</b> <code>backend\modules\api\ModuleAPI.php</code></p>
+<pre><code>&lt;?php
+
+namespace backend\modules\api;
+
+/**
+ * Modulo da API REST (UC de SIS) - e aqui que a app Android vai buscar e enviar os dados
+ */
+class ModuleAPI extends \yii\base\Module
+{
+    //pasta onde o modulo procura os controladores (api/viatura -&gt; controllers\ViaturaController)
+    public $controllerNamespace = &#039;backend\modules\api\controllers&#039;;
+
+    public function init()
+    {
+        parent::init();
+
+        //a API nao guarda sessao nem cookies (stateless): cada pedido tem de trazer o token (Ficha 5, passo 1)
+        //so corre nos pedidos /api/..., o backoffice continua com sessao
+        \Yii::$app-&gt;user-&gt;enableSession = false;
+    }
+}</code></pre>
+<div class="scroll"><table>
+<tr><th>Código</th><th>O que significa</th></tr>
+<tr><td><code>\Yii::$app-&gt;user</code></td><td>O componente que sabe quem é o utilizador autenticado.</td></tr>
+<tr><td><code>enableSession = false</code></td><td>Não usar sessão nem cookies. O utilizador fica conhecido só durante aquele pedido.</td></tr>
+</table></div>
+<p class="exp"><b>Porquê</b> (Ficha 5, passo 1): os serviços REST são <i>stateless</i>, ou seja, o servidor não guarda nada sobre o cliente entre pedidos. Cada pedido tem de trazer a sua identificação (o token). <b>Porque não estraga o backoffice:</b> o <code>init()</code> do módulo só corre quando o pedido é para <code>/api/...</code>. No resto do site, o login continua a ser por sessão.</p></div>
+
+<h2 id="d">D. O token no modelo User</h2>
+<div class="passo"><h3>Passo 6 - findIdentityByAccessToken</h3>
+<p><b>Ficheiro:</b> <code>common\models\User.php</code>. Antes, este método só lançava a exceção "is not implemented".</p>
+<pre><code>    public static function findIdentityByAccessToken($token, $type = null): User|null
+    {
+        //usado pela API (QueryParamAuth): o token e o auth_key do user, so serve se o user estiver ativo (Ficha 5)
+        return static::findOne([&#039;auth_key&#039; =&gt; $token, &#039;status&#039; =&gt; self::STATUS_ACTIVE]);
+    }</code></pre>
+<div class="scroll"><table>
+<tr><th>Código</th><th>O que significa</th></tr>
+<tr><td><code>$token</code></td><td>O texto que veio no URL em <code>?access-token=...</code></td></tr>
+<tr><td><code>$type</code></td><td>Tipo de token. Não é usado (vem da interface <code>IdentityInterface</code>).</td></tr>
+<tr><td><code>User|null</code></td><td>Devolve o utilizador, ou <code>null</code> se o token não existir.</td></tr>
+<tr><td><code>'auth_key' =&gt; $token</code></td><td>O token é a coluna <code>auth_key</code> da tabela <code>user</code>: um texto aleatório de 32 caracteres que cada utilizador já tinha.</td></tr>
+<tr><td><code>'status' =&gt; self::STATUS_ACTIVE</code></td><td>Só aceita utilizadores ativos (10). Um utilizador desativado deixa logo de conseguir usar a API.</td></tr>
+</table></div>
+<p class="exp">É exatamente o código da Ficha 5 ("Query parameter"). O <code>QueryParamAuth</code> do Yii chama este método em cada pedido.</p></div>
+
+<h2 id="e">E. Login da app (AuthController)</h2>
+<div class="passo"><h3>Passo 7 - Como a app obtém o token</h3>
+<p>A app não sabe o <code>auth_key</code>. Precisa de um pedido onde envia o email e a password e recebe o token de volta. Para isso usámos o <b>HttpBasicAuth</b> da Ficha 5, com o método <code>auth()</code>, que é a forma da ficha para validar a password.</p>
+<pre><code>1. App  → POST /api/auth/login   cabeçalho  Authorization: Basic base64(email:password)
+2. API  ← {"id":4, "role":"colaborador", "token":"JpCq...", ...}
+3. App guarda o token (SharedPreferences) e usa-o em todos os pedidos:
+   App  → GET /api/requisicoes?access-token=JpCq...</code></pre>
+<p><b>Ficheiro:</b> <code>backend\modules\api\controllers\AuthController.php</code> (novo)</p>
+<pre><code>&lt;?php
+
+namespace backend\modules\api\controllers;
+
+use common\models\User;
+use Yii;
+use yii\filters\auth\HttpBasicAuth;
+use yii\rest\Controller;
+use yii\web\ForbiddenHttpException;
+use yii\web\Response;
+
+/**
+ * Login da app: recebe email (ou username) e password e devolve o token
+ * Rota: POST /api/auth/login
+ * Usa HttpBasicAuth da Ficha 5: a app envia o cabecalho Authorization: Basic base64(email:password)
+ */
+class AuthController extends Controller
+{
+    //behaviors: filtros que correm antes de cada action
+    public function behaviors()
+    {
+        $behaviors = parent::behaviors();
+
+        //responder sempre em JSON
+        $behaviors[&#039;contentNegotiator&#039;][&#039;formats&#039;] = [
+            &#039;application/json&#039; =&gt; Response::FORMAT_JSON,
+        ];
+
+        //o login usa user e password; em vez do findIdentityByAccessToken o Yii chama o nosso metodo auth()
+        $behaviors[&#039;authenticator&#039;] = [
+            &#039;class&#039; =&gt; HttpBasicAuth::className(),
+            &#039;auth&#039; =&gt; [$this, &#039;auth&#039;],
+        ];
+
+        return $behaviors;
+    }
+
+    //verbos aceites em cada action (outro verbo da erro 405)
+    protected function verbs()
+    {
+        return [
+            &#039;login&#039; =&gt; [&#039;POST&#039;],
+        ];
+    }
+
+    //chamado pelo HttpBasicAuth em cada pedido com o user e a password que vieram no cabecalho
+    public function auth($username, $password)
+    {
+        //a app faz login com o email, mas tambem aceitamos o username
+        $user = User::findOne([&#039;email&#039; =&gt; $username, &#039;status&#039; =&gt; User::STATUS_ACTIVE])
+            ?? User::findByUsername($username);
+
+        if ($user &amp;&amp; $user-&gt;validatePassword($password)) {
+            return $user;
+        }
+
+        //credenciais erradas
+        throw new ForbiddenHttpException(&#039;Email ou password errados.&#039;);
+    }
+
+    //POST /api/auth/login -&gt; devolve o token e os dados basicos do user
+    public function actionLogin()
+    {
+        //aqui o HttpBasicAuth ja validou o user e a password
+        $user = Yii::$app-&gt;user-&gt;identity;
+
+        //o tecnico (e quem nao tem role) nao usa a app
+        if (!Yii::$app-&gt;user-&gt;can(&#039;acederApp&#039;)) {
+            throw new ForbiddenHttpException(&#039;Este utilizador não pode usar a app.&#039;);
+        }
+
+        //nunca devolver o $user inteiro: tinha o password_hash
+        return [
+            &#039;id&#039; =&gt; $user-&gt;id,
+            &#039;username&#039; =&gt; $user-&gt;username,
+            &#039;email&#039; =&gt; $user-&gt;email,
+            &#039;nome&#039; =&gt; $user-&gt;perfil ? $user-&gt;perfil-&gt;nome : $user-&gt;username,
+            &#039;role&#039; =&gt; $user-&gt;getRole(),
+            //token para enviar nos outros pedidos: ...?access-token=TOKEN
+            &#039;token&#039; =&gt; $user-&gt;auth_key,
+        ];
+    }
+}</code></pre>
+<div class="scroll"><table>
+<tr><th>Código</th><th>O que significa e para que serve</th></tr>
+<tr><td><code>extends Controller</code> (de <code>yii\rest</code>)</td><td>Controlador REST "simples", sem CRUD. O login não é um recurso com tabela, por isso não usa o <code>ActiveController</code>.</td></tr>
+<tr><td><code>HttpBasicAuth</code></td><td>Lê o cabeçalho <code>Authorization: Basic ...</code>, descodifica o base64 e separa o user da password.</td></tr>
+<tr><td><code>'auth' =&gt; [$this, 'auth']</code></td><td>Em vez do <code>findIdentityByAccessToken</code> (que só recebe um valor), o Yii chama o nosso <code>auth($username, $password)</code>, que pode validar a password (Ficha 5).</td></tr>
+<tr><td><code>verbs()</code></td><td>O login só aceita POST. Um GET dá <code>405 Method Not Allowed</code>.</td></tr>
+<tr><td><code>$username</code>, <code>$password</code></td><td>O que veio no cabeçalho. A app usa o email (RF-AM-01), mas também se aceita o username.</td></tr>
+<tr><td><code>?? User::findByUsername(...)</code></td><td>O <code>??</code> quer dizer: se não encontrou pelo email, tenta pelo username.</td></tr>
+<tr><td><code>validatePassword()</code></td><td>Método do <code>User</code> que compara com o <code>password_hash</code> (a password nunca está guardada em texto).</td></tr>
+<tr><td><code>ForbiddenHttpException</code></td><td>Erro <b>403</b> com mensagem. Usado quando a password está errada, como na ficha.</td></tr>
+<tr><td><code>Yii::$app-&gt;user-&gt;identity</code></td><td>O utilizador que o <code>HttpBasicAuth</code> acabou de validar.</td></tr>
+<tr><td><code>can('acederApp')</code></td><td>Permissão do RBAC que já existia ("Login na app (API)"). O colaborador, o coordenador e o administrador têm; o <b>técnico não</b>, por isso recebe 403.</td></tr>
+<tr><td><code>return [ ... ]</code></td><td>Escolhemos à mão os campos. <b>Nunca</b> se devolve o <code>$user</code> inteiro, porque levava o <code>password_hash</code> e o <code>password_reset_token</code>.</td></tr>
+</table></div></div>
+
+<h2 id="f">F. Classe base de todos os controladores (ApiController)</h2>
+<div class="passo"><h3>Passo 8 - O que é igual em todos fica num sítio só</h3>
+<p>Os 4 controladores precisam de responder em JSON, pedir o token e verificar a permissão <code>acederApp</code>. Em vez de copiar o mesmo <code>behaviors()</code> 4 vezes, criou-se uma classe base que estende o <code>ActiveController</code>. Cada controlador estende esta classe e só tem o que é seu. A pasta <code>components</code> dentro do módulo é a mesma que a Ficha 5 usa para o <code>CustomAuth</code>.</p>
+<p><b>Ficheiro:</b> <code>backend\modules\api\components\ApiController.php</code> (novo)</p>
+<pre><code>&lt;?php
+
+namespace backend\modules\api\components;
+
+use Yii;
+use yii\filters\auth\QueryParamAuth;
+use yii\rest\ActiveController;
+use yii\web\ForbiddenHttpException;
+use yii\web\NotFoundHttpException;
+use yii\web\Response;
+
+/**
+ * Classe base dos controladores da API
+ * Tem o que e igual em todos: resposta em JSON e autenticacao por token
+ * Os controladores (Viatura, Requisicao, Fatura, Notificacao) estendem esta classe em vez do ActiveController
+ */
+class ApiController extends ActiveController
+{
+    //behaviors: filtros que correm antes de cada action
+    public function behaviors()
+    {
+        //buscar os behaviors que o ActiveController ja traz
+        $behaviors = parent::behaviors();
+
+        //responder sempre em JSON (a app Android so usa JSON), sem isto o browser recebia XML
+        $behaviors[&#039;contentNegotiator&#039;][&#039;formats&#039;] = [
+            &#039;application/json&#039; =&gt; Response::FORMAT_JSON,
+        ];
+
+        //autenticacao por token no URL: ...?access-token=TOKEN (Ficha 5)
+        //o Yii chama o User::findIdentityByAccessToken($token); sem token ou com token errado da 401
+        $behaviors[&#039;authenticator&#039;] = [
+            &#039;class&#039; =&gt; QueryParamAuth::className(),
+        ];
+
+        return $behaviors;
+    }
+
+    //corre antes de cada action, ja com o user autenticado
+    public function beforeAction($action)
+    {
+        if (!parent::beforeAction($action)) {
+            return false;
+        }
+
+        //so entra na API quem tem a permissao do RBAC &#039;acederApp&#039; (o tecnico nao tem)
+        if (!Yii::$app-&gt;user-&gt;can(&#039;acederApp&#039;)) {
+            throw new ForbiddenHttpException(&#039;Sem permissão para usar a app.&#039;);
+        }
+
+        return true;
+    }
+
+    //verificar uma permissao do RBAC, se o user nao a tiver da erro 403
+    //$params serve para as regras, por exemplo [&#039;requisicao&#039; =&gt; $model] na regra do dono
+    protected function exigir($permissao, $params = [])
+    {
+        if (!Yii::$app-&gt;user-&gt;can($permissao, $params)) {
+            throw new ForbiddenHttpException(&#039;Sem permissão para esta operação.&#039;);
+        }
+    }
+
+    //ir buscar um registo pelo id para as actions personalizadas, se nao existir da 404
+    protected function encontrar($id)
+    {
+        $modelClass = $this-&gt;modelClass;
+        $model = $modelClass::findOne($id);
+
+        if ($model === null) {
+            throw new NotFoundHttpException(&#039;Registo não encontrado.&#039;);
+        }
+
+        return $model;
+    }
+}</code></pre>
+<div class="scroll"><table>
+<tr><th>Código</th><th>O que significa e para que serve</th></tr>
+<tr><td><code>$behaviors['contentNegotiator']['formats']</code></td><td>Responder sempre em JSON (já estava no ViaturaController da parte 1).</td></tr>
+<tr><td><code>QueryParamAuth::className()</code></td><td>Autenticação por token no URL: <code>?access-token=TOKEN</code> (Ficha 5). Sem token ou com token errado, o Yii responde <b>401 Unauthorized</b>.</td></tr>
+<tr><td><code>beforeAction($action)</code></td><td>Corre antes de qualquer action, já com o utilizador autenticado. É aqui que se recusa quem não tem <code>acederApp</code>.</td></tr>
+<tr><td><code>parent::beforeAction($action)</code></td><td>Tem de ser chamado primeiro: é lá que correm os behaviors (incluindo a autenticação).</td></tr>
+<tr><td><code>exigir($permissao, $params)</code></td><td>Atalho nosso: se o utilizador não tiver a permissão do RBAC, dá 403. <code>$params</code> serve para as regras, por exemplo <code>['requisicao' =&gt; $model]</code> na regra do dono.</td></tr>
+<tr><td><code>encontrar($id)</code></td><td>Atalho nosso para as actions personalizadas: vai buscar o registo pelo id, ou dá <b>404</b> se não existir.</td></tr>
+<tr><td><code>$modelClass::findOne($id)</code></td><td>Como na Ficha 4 (<code>new $this-&gt;modelClass</code>): usa o modelo definido em cada controlador.</td></tr>
+</table></div>
+<p class="exp"><b>Porque <code>QueryParamAuth</code> e não <code>HttpBasicAuth</code> em todos:</b> com o Basic, a app tinha de guardar a password e enviá-la em todos os pedidos. Com o token, a password só viaja uma vez (no login). As duas formas são da Ficha 5.</p></div>
+
+<h2 id="g">G. As rotas (urlManager)</h2>
+<div class="passo"><h3>Passo 9 - UrlRule, extraPatterns e o plural</h3>
+<p><b>Ficheiro:</b> <code>backend\config\main.php</code></p>
+<pre><code>        &#039;urlManager&#039; =&gt; [
+            &#039;enablePrettyUrl&#039; =&gt; true,
+            //URLs sem index.php, precisa do ficheiro web/.htaccess (Ficha 4)
+            &#039;showScriptName&#039; =&gt; false,
+            &#039;rules&#039; =&gt; [
+                //API REST (UC de SIS) - cada UrlRule cria o GET, POST, PUT e DELETE do controlador
+                //login da app: devolve o token
+                &#039;POST api/auth/login&#039; =&gt; &#039;api/auth/login&#039;,
+                //viaturas: /api/viaturas (o Yii poe o plural sozinho)
+                [
+                    &#039;class&#039; =&gt; &#039;yii\rest\UrlRule&#039;,
+                    &#039;controller&#039; =&gt; &#039;api/viatura&#039;,
+                    &#039;extraPatterns&#039; =&gt; [
+                        &#039;GET {id}/disponibilidade&#039; =&gt; &#039;disponibilidade&#039;, //actionDisponibilidade
+                    ],
+                ],
+                //requisicoes: o plural em portugues e dado a mao (o Yii fazia &#039;requisicaos&#039;)
+                [
+                    &#039;class&#039; =&gt; &#039;yii\rest\UrlRule&#039;,
+                    &#039;controller&#039; =&gt; [&#039;api/requisicoes&#039; =&gt; &#039;api/requisicao&#039;],
+                    &#039;extraPatterns&#039; =&gt; [
+                        &#039;GET {id}/detalhe&#039; =&gt; &#039;detalhe&#039;,       //actionDetalhe
+                        &#039;GET {id}/faturas&#039; =&gt; &#039;faturas&#039;,       //actionFaturas (master/detail)
+                        &#039;GET {id}/checklists&#039; =&gt; &#039;checklists&#039;, //actionChecklists (master/detail)
+                    ],
+                ],
+                //faturas de combustivel: /api/faturas
+                [&#039;class&#039; =&gt; &#039;yii\rest\UrlRule&#039;, &#039;controller&#039; =&gt; &#039;api/fatura&#039;],
+                //notificacoes: plural dado a mao
+                [
+                    &#039;class&#039; =&gt; &#039;yii\rest\UrlRule&#039;,
+                    &#039;controller&#039; =&gt; [&#039;api/notificacoes&#039; =&gt; &#039;api/notificacao&#039;],
+                    &#039;extraPatterns&#039; =&gt; [
+                        &#039;GET porler&#039; =&gt; &#039;porler&#039;, //actionPorler
+                        &#039;PUT lidas&#039; =&gt; &#039;lidas&#039;,   //actionLidas
+                    ],
+                ],
+            ],
+        ],</code></pre>
+<div class="scroll"><table>
+<tr><th>Código</th><th>O que significa</th></tr>
+<tr><td><code>'POST api/auth/login' =&gt; 'api/auth/login'</code></td><td>Regra simples: "verbo URL" =&gt; "módulo/controlador/action". O login não precisa do CRUD todo.</td></tr>
+<tr><td><code>'class' =&gt; 'yii\rest\UrlRule'</code></td><td>Cria de uma vez o GET (lista e um), POST, PUT/PATCH e DELETE do controlador (Ficha 4).</td></tr>
+<tr><td><code>'controller' =&gt; 'api/viatura'</code></td><td>O Yii põe o plural sozinho: <code>/api/viaturas</code>.</td></tr>
+<tr><td><code>['api/requisicoes' =&gt; 'api/requisicao']</code></td><td>O plural automático só funciona em inglês: dava <code>requisicaos</code> e <code>notificacaos</code>. Com a chave, escolhemos o nome do URL à mão. (A Ficha 4 mostra a outra opção, <code>'pluralize' =&gt; false</code>, mas aí o URL ficava no singular.)</td></tr>
+<tr><td><code>'extraPatterns'</code></td><td>Ações personalizadas (Ficha 4). <code>'GET {id}/faturas' =&gt; 'faturas'</code> quer dizer: um GET a <code>/api/requisicoes/5/faturas</code> corre o <code>actionFaturas($id)</code> com <code>$id = 5</code>.</td></tr>
+<tr><td><code>{id}</code></td><td>Token que já existe na <code>UrlRule</code>: só aceita números. Por isso <code>porler</code> e <code>lidas</code> não se confundem com um id.</td></tr>
+</table></div></div>
+
+<div class="passo"><h3>Passo 10 - Todas as rotas da API</h3>
+<p>Base: <code>http://localhost/2_Ano/Projeto/ProjetodeSistemasdeInforma-o/FrotaGest/backend/web</code>. Todas, menos o login, levam <code>?access-token=TOKEN</code>.</p>
+<div class="scroll"><table>
+<tr><th>Verbo</th><th>URL</th><th>Para quê (requisito da app)</th></tr>
+<tr><td>POST</td><td><code>/api/auth/login</code></td><td>Login, devolve o token (RF-AM-01)</td></tr>
+<tr><td>GET</td><td><code>/api/viaturas</code></td><td>Catálogo de viaturas (RF-AM-04)</td></tr>
+<tr><td>GET</td><td><code>/api/viaturas/{id}</code></td><td>Detalhe de uma viatura</td></tr>
+<tr><td>POST / PUT / DELETE</td><td><code>/api/viaturas</code>, <code>/api/viaturas/{id}</code></td><td>Gerir viaturas (só coordenador); o DELETE é soft delete</td></tr>
+<tr><td>GET</td><td><code>/api/viaturas/{id}/disponibilidade?inicio=&amp;fim=</code></td><td>Calendário: está livre nessas datas? (RF-AM-05)</td></tr>
+<tr><td>GET</td><td><code>/api/requisicoes</code> (e <code>?estado=pendente</code>)</td><td>As minhas requisições (RF-AM-07)</td></tr>
+<tr><td>GET</td><td><code>/api/requisicoes/{id}</code></td><td>Uma requisição</td></tr>
+<tr><td>POST</td><td><code>/api/requisicoes</code></td><td>Novo pedido (RF-AM-06)</td></tr>
+<tr><td>PUT</td><td><code>/api/requisicoes/{id}</code></td><td>Alterar um pedido pendente</td></tr>
+<tr><td>DELETE</td><td><code>/api/requisicoes/{id}</code></td><td>Cancelar um pedido pendente (RF-AM-08)</td></tr>
+<tr><td>GET</td><td><code>/api/requisicoes/{id}/detalhe</code></td><td>Ecrã de detalhe: viatura, km, combustível (RF-AM-07, RF-AM-16)</td></tr>
+<tr><td>GET</td><td><code>/api/requisicoes/{id}/faturas</code></td><td><b>Master/detail</b>: faturas da requisição</td></tr>
+<tr><td>GET</td><td><code>/api/requisicoes/{id}/checklists</code></td><td><b>Master/detail</b>: checklists de receção e entrega</td></tr>
+<tr><td>GET / POST / PUT / DELETE</td><td><code>/api/faturas</code>, <code>/api/faturas/{id}</code></td><td>Faturas de combustível (RF-AM-13)</td></tr>
+<tr><td>GET / POST / PUT / DELETE</td><td><code>/api/notificacoes</code>, <code>/api/notificacoes/{id}</code></td><td>Notificações (RF-AM-24)</td></tr>
+<tr><td>GET</td><td><code>/api/notificacoes/porler</code></td><td>Número para o sino</td></tr>
+<tr><td>PUT</td><td><code>/api/notificacoes/lidas</code></td><td>Marcar todas como lidas</td></tr>
+</table></div></div>
+
+<h2 id="h">H. ViaturaController</h2>
+<div class="passo"><h3>Passo 11 - Catálogo, gestão só para o coordenador e soft delete</h3>
+<p><b>Ficheiro:</b> <code>backend\modules\api\controllers\ViaturaController.php</code></p>
+<pre><code>&lt;?php
+
+namespace backend\modules\api\controllers;
+
+use backend\modules\api\components\ApiController;
+use common\models\viatura;
+use yii\data\ActiveDataProvider;
+use yii\web\BadRequestHttpException;
+
+//controlador da API para as viaturas (catalogo da app)
+//rotas criadas pela UrlRule no main.php (todas com ?access-token=TOKEN):
+//  GET    /api/viaturas                      -&gt; lista as viaturas que nao foram removidas (index)
+//  GET    /api/viaturas/1                    -&gt; mostra a viatura com id 1 (view)
+//  POST   /api/viaturas                      -&gt; cria uma viatura (create, so coordenador)
+//  PUT    /api/viaturas/1                    -&gt; altera a viatura 1 (update, so coordenador)
+//  DELETE /api/viaturas/1                    -&gt; remove a viatura 1 (soft delete, so coordenador)
+//  GET    /api/viaturas/1/disponibilidade?inicio=AAAA-MM-DD&amp;fim=AAAA-MM-DD -&gt; se esta livre nessas datas
+class ViaturaController extends ApiController
+{
+    //modelo que esta API usa (tabela viatura da base de dados)
+    public $modelClass = &#039;common\models\viatura&#039;;
+
+    //mudar as actions que o ActiveController ja traz
+    public function actions()
+    {
+        $actions = parent::actions();
+
+        //a lista nao mostra as viaturas removidas
+        $actions[&#039;index&#039;][&#039;prepareDataProvider&#039;] = [$this, &#039;listaViaturas&#039;];
+
+        //o delete e feito por nos (soft delete), como no backoffice
+        unset($actions[&#039;delete&#039;]);
+
+        return $actions;
+    }
+
+    //dados da lista (index): todas menos as removidas
+    public function listaViaturas()
+    {
+        return new ActiveDataProvider([
+            &#039;query&#039; =&gt; viatura::find()-&gt;where([&#039;&lt;&gt;&#039;, &#039;estado&#039;, viatura::ESTADO_APAGADA]),
+        ]);
+    }
+
+    //autorizacao: o Yii chama isto antes de cada action do CRUD (Ficha 5)
+    public function checkAccess($action, $model = null, $params = [])
+    {
+        //ver o catalogo: colaborador (verCatalogo) ou coordenador (verViatura)
+        if ($action === &#039;index&#039; || $action === &#039;view&#039;) {
+            if (!\Yii::$app-&gt;user-&gt;can(&#039;verCatalogo&#039;)) {
+                $this-&gt;exigir(&#039;verViatura&#039;);
+            }
+        }
+        //criar, alterar e remover viaturas e so para o coordenador, igual ao backoffice
+        if ($action === &#039;create&#039;) {
+            $this-&gt;exigir(&#039;criarViatura&#039;);
+        }
+        if ($action === &#039;update&#039;) {
+            $this-&gt;exigir(&#039;editarViatura&#039;);
+        }
+        if ($action === &#039;delete&#039;) {
+            $this-&gt;exigir(&#039;eliminarViatura&#039;);
+        }
+    }
+
+    //DELETE /api/viaturas/1 -&gt; soft delete: a viatura nao e apagada, so muda o estado (nao se perdem as atribuicoes)
+    public function actionDelete($id)
+    {
+        $model = $this-&gt;encontrar($id);
+        $this-&gt;checkAccess(&#039;delete&#039;, $model);
+
+        $model-&gt;estado = viatura::ESTADO_APAGADA;
+        $model-&gt;save(false, [&#039;estado&#039;]);
+
+        //204 = correu bem e nao ha nada para devolver
+        \Yii::$app-&gt;response-&gt;statusCode = 204;
+    }
+
+    //GET /api/viaturas/1/disponibilidade?inicio=2027-01-10&amp;fim=2027-01-12 (acao personalizada, Ficha 4)
+    //serve para o calendario da app nao deixar escolher datas ocupadas
+    public function actionDisponibilidade($id, $inicio, $fim)
+    {
+        $model = $this-&gt;encontrar($id);
+        $this-&gt;checkAccess(&#039;view&#039;, $model);
+
+        //as datas tem de vir no formato AAAA-MM-DD
+        if (!preg_match(&#039;/^\d{4}-\d{2}-\d{2}$/&#039;, $inicio) || !preg_match(&#039;/^\d{4}-\d{2}-\d{2}$/&#039;, $fim)) {
+            throw new BadRequestHttpException(&#039;As datas têm de estar no formato AAAA-MM-DD.&#039;);
+        }
+        if ($fim &lt; $inicio) {
+            throw new BadRequestHttpException(&#039;A data de fim tem de ser depois da data de início.&#039;);
+        }
+
+        return [
+            &#039;viatura_id&#039; =&gt; $model-&gt;id,
+            &#039;inicio&#039; =&gt; $inicio,
+            &#039;fim&#039; =&gt; $fim,
+            //usa o metodo que ja existe no modelo viatura
+            &#039;livre&#039; =&gt; $model-&gt;estaLivre($inicio, $fim),
+        ];
+    }
+}</code></pre>
+<div class="scroll"><table>
+<tr><th>Código</th><th>O que significa e para que serve</th></tr>
+<tr><td><code>extends ApiController</code></td><td>Herda o CRUD do <code>ActiveController</code> e o token/JSON da base.</td></tr>
+<tr><td><code>actions()</code></td><td>Devolve a lista das actions prontas do Yii. Mudamos algumas antes de a devolver.</td></tr>
+<tr><td><code>$actions['index']['prepareDataProvider']</code></td><td>Troca os dados da lista pelos do nosso método <code>listaViaturas()</code>.</td></tr>
+<tr><td><code>unset($actions['delete'])</code></td><td>Tira o delete do Yii (que apagava a linha). Assim o Yii usa o nosso <code>actionDelete</code>.</td></tr>
+<tr><td><code>ActiveDataProvider</code></td><td>"Fornecedor de dados" do Yii: faz a consulta e a paginação (20 por página, cabeçalhos <code>X-Pagination-*</code>).</td></tr>
+<tr><td><code>['&lt;&gt;', 'estado', viatura::ESTADO_APAGADA]</code></td><td>Condição SQL "estado diferente de apagada".</td></tr>
+<tr><td><code>checkAccess($action, $model, $params)</code></td><td><b>Autorização</b> (Ficha 5). O Yii chama-o antes de cada action do CRUD. <code>$action</code> é o nome da action (<code>'index'</code>, <code>'create'</code>...), <code>$model</code> é o registo (no view, update e delete).</td></tr>
+<tr><td><code>verCatalogo</code> / <code>verViatura</code> / <code>criarViatura</code>...</td><td>Permissões do RBAC que já existiam. Ver é para o colaborador e o coordenador; criar, editar e remover é só para o coordenador, igual ao backoffice.</td></tr>
+<tr><td><code>actionDelete</code></td><td>Soft delete, igual ao backoffice: muda o <code>estado</code> para <code>apagada</code> em vez de apagar, para não se perderem as atribuições e manutenções ligadas à viatura.</td></tr>
+<tr><td><code>statusCode = 204</code></td><td>"Correu bem, sem conteúdo", o código normal de um DELETE.</td></tr>
+<tr><td><code>actionDisponibilidade($id, $inicio, $fim)</code></td><td>Ação personalizada (Ficha 4). O Yii preenche <code>$id</code> a partir do URL e <code>$inicio</code>/<code>$fim</code> a partir da query string (<code>?inicio=...&amp;fim=...</code>).</td></tr>
+<tr><td><code>preg_match('/^\d{4}-\d{2}-\d{2}$/', ...)</code></td><td>Confirma que a data vem como <code>AAAA-MM-DD</code>. Senão, <b>400 Bad Request</b>.</td></tr>
+<tr><td><code>$model-&gt;estaLivre($inicio, $fim)</code></td><td>Método que <b>já existia</b> no modelo <code>viatura</code> (usado no backoffice para aprovar pedidos). A API reaproveita-o.</td></tr>
+</table></div></div>
+
+<h2 id="i">I. RequisicaoController (com o master/detail)</h2>
+<div class="passo"><h3>Passo 12 - Os pedidos do colaborador</h3>
+<p>É o controlador principal da app: o colaborador pede uma viatura, vê os seus pedidos, altera-os ou cancela-os enquanto estão pendentes, e vê o detalhe com as faturas e as checklists.</p>
+<p><b>Ficheiro:</b> <code>backend\modules\api\controllers\RequisicaoController.php</code> (novo)</p>
+<pre><code>&lt;?php
+
+namespace backend\modules\api\controllers;
+
+use backend\modules\api\components\ApiController;
+use common\models\checklist;
+use common\models\fatura_combustivel;
+use common\models\requisicao;
+use Yii;
+use yii\data\ActiveDataProvider;
+use yii\web\ConflictHttpException;
+
+//controlador da API para as requisicoes (pedidos de viatura do colaborador)
+//rotas no main.php (todas com ?access-token=TOKEN):
+//  GET    /api/requisicoes                 -&gt; lista as requisicoes do user (index)
+//  GET    /api/requisicoes/1               -&gt; mostra a requisicao 1 (view)
+//  POST   /api/requisicoes                 -&gt; faz um pedido novo (create)
+//  PUT    /api/requisicoes/1               -&gt; altera um pedido que ainda esta pendente (update)
+//  DELETE /api/requisicoes/1               -&gt; cancela um pedido pendente (fica &#039;cancelada&#039;, nao se apaga)
+//master/detail (acoes personalizadas, Ficha 4):
+//  GET    /api/requisicoes/1/detalhe       -&gt; requisicao + viatura atribuida + km + combustivel
+//  GET    /api/requisicoes/1/faturas       -&gt; faturas de combustivel desta requisicao
+//  GET    /api/requisicoes/1/checklists    -&gt; checklists de rececao e entrega desta requisicao
+class RequisicaoController extends ApiController
+{
+    //modelo que esta API usa (tabela requisicao)
+    public $modelClass = &#039;common\models\requisicao&#039;;
+
+    //campos que a app pode enviar no POST e no PUT (o resto e decidido pelo servidor)
+    private const CAMPOS_APP = [&#039;categoria_id&#039;, &#039;data_inicio&#039;, &#039;data_fim&#039;, &#039;destino&#039;, &#039;link_trajeto&#039;, &#039;motivo&#039;];
+
+    //mudar as actions que o ActiveController ja traz
+    public function actions()
+    {
+        $actions = parent::actions();
+
+        //a lista so tem as requisicoes que o user pode ver
+        $actions[&#039;index&#039;][&#039;prepareDataProvider&#039;] = [$this, &#039;listaRequisicoes&#039;];
+
+        //o create, update e delete tem regras proprias, sao feitos por nos (em baixo)
+        unset($actions[&#039;create&#039;], $actions[&#039;update&#039;], $actions[&#039;delete&#039;]);
+
+        return $actions;
+    }
+
+    //dados da lista (index): o coordenador ve todas, o colaborador so as dele
+    public function listaRequisicoes()
+    {
+        $query = requisicao::find()-&gt;orderBy([&#039;data_pedido&#039; =&gt; SORT_DESC]);
+
+        if (!Yii::$app-&gt;user-&gt;can(&#039;verRequisicao&#039;)) {
+            $query-&gt;where([&#039;utilizador_id&#039; =&gt; Yii::$app-&gt;user-&gt;id]);
+        }
+
+        //filtro opcional: /api/requisicoes?estado=pendente
+        $estado = Yii::$app-&gt;request-&gt;get(&#039;estado&#039;);
+        if ($estado !== null) {
+            $query-&gt;andWhere([&#039;estado&#039; =&gt; $estado]);
+        }
+
+        return new ActiveDataProvider([&#039;query&#039; =&gt; $query]);
+    }
+
+    //autorizacao: o Yii chama isto antes do index e do view (Ficha 5)
+    public function checkAccess($action, $model = null, $params = [])
+    {
+        //ver uma requisicao: o coordenador ve todas, o colaborador so as dele (regra do dono do RBAC)
+        if ($action === &#039;view&#039; &amp;&amp; $model !== null &amp;&amp; !Yii::$app-&gt;user-&gt;can(&#039;verRequisicao&#039;)) {
+            $this-&gt;exigir(&#039;verPropriaRequisicao&#039;, [&#039;requisicao&#039; =&gt; $model]);
+        }
+    }
+
+    //POST /api/requisicoes -&gt; pedido novo, fica pendente ate o coordenador aprovar no backoffice
+    public function actionCreate()
+    {
+        $this-&gt;exigir(&#039;criarRequisicao&#039;);
+
+        $model = new requisicao();
+        $this-&gt;copiarCampos($model);
+
+        //estes campos nao vem da app: o pedido e sempre do user do token e comeca pendente
+        $model-&gt;utilizador_id = Yii::$app-&gt;user-&gt;id;
+        $model-&gt;estado = requisicao::ESTADO_PENDENTE;
+        $model-&gt;data_pedido = date(&#039;Y-m-d H:i:s&#039;);
+
+        if ($this-&gt;validar($model)) {
+            $model-&gt;save(false);
+            //201 = criado
+            Yii::$app-&gt;response-&gt;statusCode = 201;
+        }
+
+        //se houver erros o Yii devolve 422 com a lista dos erros
+        return $model;
+    }
+
+    //PUT /api/requisicoes/1 -&gt; o colaborador altera o pedido dele enquanto esta pendente
+    public function actionUpdate($id)
+    {
+        $model = $this-&gt;encontrar($id);
+        $this-&gt;exigir(&#039;verPropriaRequisicao&#039;, [&#039;requisicao&#039; =&gt; $model]);
+        $this-&gt;exigirPendente($model);
+
+        $this-&gt;copiarCampos($model);
+
+        if ($this-&gt;validar($model)) {
+            $model-&gt;save(false);
+        }
+
+        return $model;
+    }
+
+    //DELETE /api/requisicoes/1 -&gt; cancelar o pedido (RF-AM-08); nao se apaga para ficar no historico
+    public function actionDelete($id)
+    {
+        $model = $this-&gt;encontrar($id);
+        //cancelarRequisicao usa a regra do dono: so cancela os seus pedidos
+        $this-&gt;exigir(&#039;cancelarRequisicao&#039;, [&#039;requisicao&#039; =&gt; $model]);
+        $this-&gt;exigirPendente($model);
+
+        $model-&gt;estado = requisicao::ESTADO_CANCELADA;
+        $model-&gt;save(false, [&#039;estado&#039;]);
+
+        //204 = correu bem e nao ha nada para devolver
+        Yii::$app-&gt;response-&gt;statusCode = 204;
+    }
+
+    //GET /api/requisicoes/1/detalhe -&gt; tudo o que o ecra de detalhe da app precisa (RF-AM-07)
+    public function actionDetalhe($id)
+    {
+        $model = $this-&gt;encontrar($id);
+        $this-&gt;checkAccess(&#039;view&#039;, $model);
+
+        $atribuicao = $model-&gt;atribuicao;
+
+        return [
+            &#039;requisicao&#039; =&gt; $model,
+            &#039;categoria&#039; =&gt; $model-&gt;categoria ? $model-&gt;categoria-&gt;nome : null,
+            &#039;duracao_dias&#039; =&gt; $model-&gt;duracao,
+            //so existe depois de o coordenador aprovar e escolher a viatura
+            &#039;viatura&#039; =&gt; $atribuicao ? $atribuicao-&gt;viatura : null,
+            &#039;km_percorridos&#039; =&gt; $model-&gt;kmPercorridos,
+            &#039;litros&#039; =&gt; (float)$model-&gt;litros,
+            &#039;valor_combustivel&#039; =&gt; (float)$model-&gt;valorCombustivel,
+        ];
+    }
+
+    //GET /api/requisicoes/1/faturas -&gt; master (requisicao) / detail (faturas de combustivel)
+    public function actionFaturas($id)
+    {
+        $model = $this-&gt;encontrar($id);
+        $this-&gt;checkAccess(&#039;view&#039;, $model);
+
+        //sem atribuicao (pedido ainda nao aprovado) nao ha faturas
+        if (!$model-&gt;atribuicao) {
+            return [];
+        }
+
+        return fatura_combustivel::find()
+            -&gt;where([&#039;atribuicao_id&#039; =&gt; $model-&gt;atribuicao-&gt;id])
+            -&gt;orderBy([&#039;data_registo&#039; =&gt; SORT_ASC])
+            -&gt;all();
+    }
+
+    //GET /api/requisicoes/1/checklists -&gt; master (requisicao) / detail (checklists de rececao e entrega)
+    public function actionChecklists($id)
+    {
+        $model = $this-&gt;encontrar($id);
+        $this-&gt;checkAccess(&#039;view&#039;, $model);
+
+        if (!$model-&gt;atribuicao) {
+            return [];
+        }
+
+        return checklist::find()
+            -&gt;where([&#039;atribuicao_id&#039; =&gt; $model-&gt;atribuicao-&gt;id])
+            -&gt;orderBy([&#039;data_hora&#039; =&gt; SORT_ASC])
+            -&gt;all();
+    }
+
+    //passar para o modelo so os campos que a app pode mudar (vem no corpo JSON do pedido)
+    private function copiarCampos($model)
+    {
+        $dados = Yii::$app-&gt;request-&gt;getBodyParams();
+
+        foreach (self::CAMPOS_APP as $campo) {
+            if (array_key_exists($campo, $dados)) {
+                $model-&gt;$campo = $dados[$campo];
+            }
+        }
+    }
+
+    //regras do modelo + a data de fim nao pode ser antes da data de inicio
+    private function validar($model)
+    {
+        $model-&gt;validate();
+
+        if (!$model-&gt;hasErrors(&#039;data_inicio&#039;) &amp;&amp; !$model-&gt;hasErrors(&#039;data_fim&#039;) &amp;&amp; $model-&gt;data_fim &lt; $model-&gt;data_inicio) {
+            $model-&gt;addError(&#039;data_fim&#039;, &#039;A data de fim tem de ser depois da data de início.&#039;);
+        }
+
+        return !$model-&gt;hasErrors();
+    }
+
+    //so se mexe em pedidos pendentes (depois de aprovado ou recusado ja nao)
+    private function exigirPendente($model)
+    {
+        if ($model-&gt;estado !== requisicao::ESTADO_PENDENTE) {
+            //409 = conflito com o estado atual do registo
+            throw new ConflictHttpException(&#039;Só é possível alterar ou cancelar pedidos pendentes.&#039;);
+        }
+    }
+}</code></pre>
+<div class="scroll"><table>
+<tr><th>Código</th><th>O que significa e para que serve</th></tr>
+<tr><td><code>CAMPOS_APP</code></td><td>Constante com os campos que a app pode enviar. <b>Segurança:</b> se a app (ou alguém com cURL) enviar <code>"estado":"aprovada"</code> ou <code>"utilizador_id":1</code>, isso é ignorado. Foi testado (secção M).</td></tr>
+<tr><td><code>unset($actions['create'], ...)</code></td><td>O create, update e delete do Yii não sabiam estas regras do negócio, por isso são feitos por nós.</td></tr>
+<tr><td><code>listaRequisicoes()</code></td><td>Quem tem <code>verRequisicao</code> (coordenador) vê todas; o colaborador só as suas (<code>utilizador_id</code> = o do token). Mais recentes primeiro.</td></tr>
+<tr><td><code>Yii::$app-&gt;request-&gt;get('estado')</code></td><td>Lê o filtro opcional <code>?estado=pendente</code> do URL.</td></tr>
+<tr><td><code>checkAccess</code> + <code>verPropriaRequisicao</code></td><td>A permissão do RBAC com a <b>regra do dono</b> (<code>IsRequisicaoOwnerRule</code>, que já existia): só é verdade se <code>$requisicao-&gt;utilizador_id</code> for o utilizador do token. Outro colaborador recebe 403.</td></tr>
+<tr><td><code>actionCreate()</code></td><td>Exige <code>criarRequisicao</code>. O <code>utilizador_id</code>, o <code>estado</code> (<code>pendente</code>) e a <code>data_pedido</code> são decididos pelo servidor. Responde <b>201</b>.</td></tr>
+<tr><td><code>return $model</code> com erros</td><td>Se o modelo tiver erros de validação, o Yii responde <b>422</b> com a lista: <code>[{"field":"data_fim","message":"..."}]</code>.</td></tr>
+<tr><td><code>actionUpdate($id)</code></td><td>Só o dono e só enquanto está <code>pendente</code>. Depois de aprovado, quem decide é o coordenador.</td></tr>
+<tr><td><code>actionDelete($id)</code></td><td><b>Cancelar</b> (RF-AM-08): exige <code>cancelarRequisicao</code> (regra do dono) e muda o estado para <code>cancelada</code>. Não se apaga, para ficar no histórico do backoffice.</td></tr>
+<tr><td><code>actionDetalhe($id)</code></td><td>Junta num só pedido o que o ecrã de detalhe da app precisa. Usa getters que já existiam no modelo: <code>duracao</code>, <code>kmPercorridos</code>, <code>litros</code>, <code>valorCombustivel</code>, <code>atribuicao</code>.</td></tr>
+<tr><td><code>actionFaturas($id)</code>, <code>actionChecklists($id)</code></td><td><b>Master/detail</b> (requisito 1.2): o "master" é a requisição; o "detail" são as faturas e as checklists. Ligação: requisição → atribuição → faturas/checklists. Sem atribuição (ainda não aprovada) devolve <code>[]</code>.</td></tr>
+<tr><td><code>copiarCampos($model)</code></td><td><code>getBodyParams()</code> é o corpo JSON já convertido em array pelo <code>JsonParser</code>. Só se copiam os campos de <code>CAMPOS_APP</code> que vieram.</td></tr>
+<tr><td><code>validar($model)</code></td><td>Corre as <code>rules()</code> do modelo (datas <code>AAAA-MM-DD</code>, categoria existe...) e acrescenta uma regra que o modelo não tinha: o fim não pode ser antes do início.</td></tr>
+<tr><td><code>ConflictHttpException</code></td><td>Erro <b>409 Conflict</b>: o pedido está bem feito mas não é possível no estado atual do registo (a Ficha 3 lista o 409).</td></tr>
+</table></div></div>
+
+<h2 id="j">J. FaturaController</h2>
+<div class="passo"><h3>Passo 13 - Faturas de combustível</h3>
+<p><b>Ficheiro:</b> <code>backend\modules\api\controllers\FaturaController.php</code> (novo)</p>
+<pre><code>&lt;?php
+
+namespace backend\modules\api\controllers;
+
+use backend\modules\api\components\ApiController;
+use common\models\fatura_combustivel;
+use common\models\requisicao;
+use Yii;
+use yii\data\ActiveDataProvider;
+use yii\web\ConflictHttpException;
+
+//controlador da API para as faturas de combustivel (RF-AM-13 e RF-AM-16)
+//rotas no main.php (todas com ?access-token=TOKEN):
+//  GET    /api/faturas        -&gt; lista as faturas das requisicoes do user (index)
+//  GET    /api/faturas/1      -&gt; mostra a fatura 1 (view)
+//  POST   /api/faturas        -&gt; regista uma fatura numa requisicao aprovada ou em curso (create)
+//  PUT    /api/faturas/1      -&gt; corrige os valores lidos da foto (update)
+//  DELETE /api/faturas/1      -&gt; apaga uma fatura registada por engano (delete)
+class FaturaController extends ApiController
+{
+    //modelo que esta API usa (tabela fatura_combustivel)
+    public $modelClass = &#039;common\models\fatura_combustivel&#039;;
+
+    //campos que a app pode enviar (a data e a atribuicao sao decididas pelo servidor)
+    private const CAMPOS_APP = [&#039;fotografia&#039;, &#039;litros&#039;, &#039;valor&#039;];
+
+    //mudar as actions que o ActiveController ja traz
+    public function actions()
+    {
+        $actions = parent::actions();
+
+        //a lista so tem as faturas que o user pode ver
+        $actions[&#039;index&#039;][&#039;prepareDataProvider&#039;] = [$this, &#039;listaFaturas&#039;];
+
+        //o create e o update tem regras proprias, sao feitos por nos (em baixo)
+        unset($actions[&#039;create&#039;], $actions[&#039;update&#039;]);
+
+        return $actions;
+    }
+
+    //dados da lista (index): o coordenador ve todas, o colaborador so as das suas requisicoes
+    public function listaFaturas()
+    {
+        $query = fatura_combustivel::find()-&gt;orderBy([&#039;fatura_combustivel.data_registo&#039; =&gt; SORT_DESC]);
+
+        if (!Yii::$app-&gt;user-&gt;can(&#039;verFaturas&#039;)) {
+            //fatura -&gt; atribuicao -&gt; requisicao -&gt; utilizador
+            $query-&gt;joinWith(&#039;atribuicao.requisicao&#039;)
+                -&gt;where([&#039;requisicao.utilizador_id&#039; =&gt; Yii::$app-&gt;user-&gt;id]);
+        }
+
+        return new ActiveDataProvider([&#039;query&#039; =&gt; $query]);
+    }
+
+    //autorizacao: o Yii chama isto antes do index, view e delete (Ficha 5)
+    public function checkAccess($action, $model = null, $params = [])
+    {
+        if ($model === null) {
+            return;
+        }
+
+        //o coordenador pode ver todas as faturas
+        if ($action === &#039;view&#039; &amp;&amp; Yii::$app-&gt;user-&gt;can(&#039;verFaturas&#039;)) {
+            return;
+        }
+
+        //anexarFatura usa a regra do dono: so mexe nas faturas das suas requisicoes
+        $this-&gt;exigir(&#039;anexarFatura&#039;, [&#039;requisicao&#039; =&gt; $model-&gt;atribuicao-&gt;requisicao]);
+    }
+
+    //POST /api/faturas -&gt; a app envia {&quot;requisicao_id&quot;:1,&quot;fotografia&quot;:&quot;...&quot;,&quot;litros&quot;:40,&quot;valor&quot;:70.5}
+    public function actionCreate()
+    {
+        $dados = Yii::$app-&gt;request-&gt;getBodyParams();
+
+        //a app conhece a requisicao; a fatura fica ligada a atribuicao dessa requisicao
+        $requisicao = requisicao::findOne($dados[&#039;requisicao_id&#039;] ?? null);
+        if ($requisicao === null) {
+            throw new \yii\web\NotFoundHttpException(&#039;Requisição não encontrada.&#039;);
+        }
+        $this-&gt;exigir(&#039;anexarFatura&#039;, [&#039;requisicao&#039; =&gt; $requisicao]);
+
+        //so ha viatura (e combustivel) depois de o pedido ser aprovado
+        if (!$requisicao-&gt;atribuicao || !in_array($requisicao-&gt;estado, [requisicao::ESTADO_APROVADA, requisicao::ESTADO_EM_CURSO])) {
+            throw new ConflictHttpException(&#039;Só é possível registar faturas em requisições aprovadas ou em curso.&#039;);
+        }
+
+        $model = new fatura_combustivel();
+        $this-&gt;copiarCampos($model, $dados);
+        $model-&gt;atribuicao_id = $requisicao-&gt;atribuicao-&gt;id;
+        $model-&gt;data_registo = date(&#039;Y-m-d H:i:s&#039;);
+
+        if ($model-&gt;save()) {
+            //201 = criado
+            Yii::$app-&gt;response-&gt;statusCode = 201;
+        }
+
+        //se houver erros o Yii devolve 422 com a lista dos erros
+        return $model;
+    }
+
+    //PUT /api/faturas/1 -&gt; corrigir os litros, o valor ou a foto
+    public function actionUpdate($id)
+    {
+        $model = $this-&gt;encontrar($id);
+        $this-&gt;checkAccess(&#039;update&#039;, $model);
+
+        $this-&gt;copiarCampos($model, Yii::$app-&gt;request-&gt;getBodyParams());
+        $model-&gt;save();
+
+        return $model;
+    }
+
+    //passar para o modelo so os campos que a app pode mudar
+    private function copiarCampos($model, $dados)
+    {
+        foreach (self::CAMPOS_APP as $campo) {
+            if (array_key_exists($campo, $dados)) {
+                $model-&gt;$campo = $dados[$campo];
+            }
+        }
+    }
+}</code></pre>
+<div class="scroll"><table>
+<tr><th>Código</th><th>O que significa e para que serve</th></tr>
+<tr><td><code>$modelClass = 'common\models\fatura_combustivel'</code></td><td>A tabela chama-se <code>fatura_combustivel</code>, mas o controlador chama-se <code>Fatura</code>, por isso o URL fica <code>/api/faturas</code>.</td></tr>
+<tr><td><code>joinWith('atribuicao.requisicao')</code></td><td>Junta as tabelas fatura → atribuição → requisição, para filtrar pelas requisições do utilizador. Usa as relações <code>getAtribuicao()</code> e <code>getRequisicao()</code> que já existiam.</td></tr>
+<tr><td><code>verFaturas</code></td><td>Permissão do coordenador: vê todas as faturas.</td></tr>
+<tr><td><code>anexarFatura</code></td><td>Permissão do colaborador com a regra do dono: só mexe nas faturas das suas requisições.</td></tr>
+<tr><td><code>actionCreate()</code></td><td>A app envia o <code>requisicao_id</code> (que conhece) e o servidor encontra a atribuição. Só é possível com a requisição <code>aprovada</code> ou <code>em curso</code> (antes disso não há viatura). A <code>data_registo</code> é a de agora.</td></tr>
+<tr><td><code>$dados['requisicao_id'] ?? null</code></td><td>Se o campo não vier, fica <code>null</code> e dá 404 em vez de um erro do PHP.</td></tr>
+<tr><td><code>fotografia</code></td><td>Obrigatória no modelo. Por agora é o nome ou caminho do ficheiro (texto). O envio da imagem em si é da parte do Android (AMSI).</td></tr>
+<tr><td>delete</td><td>É o do Yii (apaga a linha), depois do <code>checkAccess</code>: uma fatura registada por engano pode ser apagada pelo dono.</td></tr>
+</table></div></div>
+
+<h2 id="k">K. NotificacaoController</h2>
+<div class="passo"><h3>Passo 14 - Notificações e o sino da app</h3>
+<p><b>Ficheiro:</b> <code>backend\modules\api\controllers\NotificacaoController.php</code> (novo)</p>
+<pre><code>&lt;?php
+
+namespace backend\modules\api\controllers;
+
+use backend\modules\api\components\ApiController;
+use common\models\notificacao;
+use Yii;
+use yii\data\ActiveDataProvider;
+use yii\web\ForbiddenHttpException;
+
+//controlador da API para as notificacoes do user (RF-AM-24)
+//rotas no main.php (todas com ?access-token=TOKEN):
+//  GET    /api/notificacoes          -&gt; lista as notificacoes do user, as mais recentes primeiro (index)
+//  GET    /api/notificacoes/1        -&gt; mostra a notificacao 1 (view)
+//  POST   /api/notificacoes          -&gt; envia uma notificacao a um user (create, so coordenador)
+//  PUT    /api/notificacoes/1        -&gt; marcar como lida: {&quot;lida&quot;:1} (update)
+//  DELETE /api/notificacoes/1        -&gt; apaga a notificacao 1 (delete)
+//acoes personalizadas (Ficha 4):
+//  GET    /api/notificacoes/porler   -&gt; quantas estao por ler (para o sino da app)
+//  PUT    /api/notificacoes/lidas    -&gt; marca todas como lidas
+class NotificacaoController extends ApiController
+{
+    //modelo que esta API usa (tabela notificacao)
+    public $modelClass = &#039;common\models\notificacao&#039;;
+
+    //mudar as actions que o ActiveController ja traz
+    public function actions()
+    {
+        $actions = parent::actions();
+
+        //a lista so tem as notificacoes do user
+        $actions[&#039;index&#039;][&#039;prepareDataProvider&#039;] = [$this, &#039;listaNotificacoes&#039;];
+
+        //o create e o update tem regras proprias, sao feitos por nos (em baixo)
+        unset($actions[&#039;create&#039;], $actions[&#039;update&#039;]);
+
+        return $actions;
+    }
+
+    //dados da lista (index): so as do user do token
+    public function listaNotificacoes()
+    {
+        $query = notificacao::find()
+            -&gt;where([&#039;utilizador_id&#039; =&gt; Yii::$app-&gt;user-&gt;id])
+            -&gt;orderBy([&#039;data_envio&#039; =&gt; SORT_DESC, &#039;id&#039; =&gt; SORT_DESC]);
+
+        //filtro opcional: /api/notificacoes?lida=0 so as por ler
+        $lida = Yii::$app-&gt;request-&gt;get(&#039;lida&#039;);
+        if ($lida !== null) {
+            $query-&gt;andWhere([&#039;lida&#039; =&gt; $lida]);
+        }
+
+        return new ActiveDataProvider([&#039;query&#039; =&gt; $query]);
+    }
+
+    //autorizacao: o Yii chama isto antes de cada action do CRUD (Ficha 5)
+    public function checkAccess($action, $model = null, $params = [])
+    {
+        $this-&gt;exigir(&#039;verNotificacoes&#039;);
+
+        //cada user so ve e mexe nas suas notificacoes
+        if ($model !== null &amp;&amp; $model-&gt;utilizador_id != Yii::$app-&gt;user-&gt;id) {
+            throw new ForbiddenHttpException(&#039;Esta notificação não é sua.&#039;);
+        }
+    }
+
+    //POST /api/notificacoes -&gt; {&quot;utilizador_id&quot;:4,&quot;tipo&quot;:&quot;pedido&quot;,&quot;titulo&quot;:&quot;...&quot;,&quot;mensagem&quot;:&quot;...&quot;}
+    public function actionCreate()
+    {
+        //quem gere os pedidos (coordenador) e que envia avisos aos colaboradores
+        $this-&gt;exigir(&#039;verRequisicao&#039;);
+
+        $dados = Yii::$app-&gt;request-&gt;getBodyParams();
+
+        $model = new notificacao();
+        $model-&gt;utilizador_id = $dados[&#039;utilizador_id&#039;] ?? null;
+        $model-&gt;requisicao_id = $dados[&#039;requisicao_id&#039;] ?? null;
+        $model-&gt;tipo = $dados[&#039;tipo&#039;] ?? notificacao::TIPO_PEDIDO;
+        $model-&gt;titulo = $dados[&#039;titulo&#039;] ?? null;
+        $model-&gt;mensagem = $dados[&#039;mensagem&#039;] ?? null;
+        //comeca por ler, com a data de agora (igual ao notificacao::criar)
+        $model-&gt;lida = 0;
+        $model-&gt;data_envio = date(&#039;Y-m-d H:i:s&#039;);
+
+        if ($model-&gt;save()) {
+            //201 = criado
+            Yii::$app-&gt;response-&gt;statusCode = 201;
+        }
+
+        //se houver erros o Yii devolve 422 com a lista dos erros
+        return $model;
+    }
+
+    //PUT /api/notificacoes/1 -&gt; so se pode mudar o &#039;lida&#039; (0 = por ler, 1 = lida)
+    public function actionUpdate($id)
+    {
+        $model = $this-&gt;encontrar($id);
+        $this-&gt;checkAccess(&#039;update&#039;, $model);
+
+        $dados = Yii::$app-&gt;request-&gt;getBodyParams();
+        if (array_key_exists(&#039;lida&#039;, $dados)) {
+            $model-&gt;lida = $dados[&#039;lida&#039;] ? 1 : 0;
+        }
+        $model-&gt;save();
+
+        return $model;
+    }
+
+    //GET /api/notificacoes/porler -&gt; {&quot;por_ler&quot;:3}
+    public function actionPorler()
+    {
+        $this-&gt;checkAccess(&#039;porler&#039;);
+
+        //usa o metodo que ja existe no modelo notificacao
+        return [&#039;por_ler&#039; =&gt; (int)notificacao::contarPorLer(Yii::$app-&gt;user-&gt;id)];
+    }
+
+    //PUT /api/notificacoes/lidas -&gt; marca todas as do user como lidas, devolve quantas mudaram
+    public function actionLidas()
+    {
+        $this-&gt;checkAccess(&#039;lidas&#039;);
+
+        $total = notificacao::updateAll([&#039;lida&#039; =&gt; 1], [&#039;utilizador_id&#039; =&gt; Yii::$app-&gt;user-&gt;id, &#039;lida&#039; =&gt; 0]);
+
+        return [&#039;marcadas&#039; =&gt; $total];
+    }
+}</code></pre>
+<div class="scroll"><table>
+<tr><th>Código</th><th>O que significa e para que serve</th></tr>
+<tr><td><code>listaNotificacoes()</code></td><td>Só as do utilizador do token, mais recentes primeiro. Filtro opcional <code>?lida=0</code>.</td></tr>
+<tr><td><code>checkAccess</code></td><td>Exige <code>verNotificacoes</code> (todos os roles da app têm) e que a notificação seja do utilizador. Senão, 403 "Esta notificação não é sua".</td></tr>
+<tr><td><code>actionCreate()</code></td><td>Para o CRUD ficar completo. Só quem gere pedidos (<code>verRequisicao</code>, coordenador) envia avisos. Faz o mesmo que o <code>notificacao::criar()</code> que já existia (<code>lida = 0</code>, data de agora).</td></tr>
+<tr><td><code>actionUpdate($id)</code></td><td>Só muda o campo <code>lida</code>: <code>{"lida":1}</code> marca como lida.</td></tr>
+<tr><td><code>actionPorler()</code></td><td>Ação personalizada: <code>{"por_ler":3}</code> para o número no sino. Usa o <code>notificacao::contarPorLer()</code> que já existia.</td></tr>
+<tr><td><code>actionLidas()</code></td><td>Ação personalizada: marca todas como lidas de uma vez. <code>updateAll()</code> faz um só <code>UPDATE</code> na base de dados e devolve quantas linhas mudou.</td></tr>
+<tr><td><code>(int)</code></td><td>Converte para número, para o JSON levar <code>3</code> e não <code>"3"</code>.</td></tr>
+</table></div></div>
+
+<h2 id="l">L. Autorização: quem pode o quê</h2>
+<p>Tudo usa as permissões do RBAC que o grupo já tinha no <code>RbacController</code>. Não se criou nem mudou nenhuma.</p>
+<div class="scroll"><table>
+<tr><th>Operação</th><th>Colaborador</th><th>Coordenador</th><th>Técnico</th><th>Permissão RBAC</th></tr>
+<tr><td>Login na API</td><td>✅</td><td>✅</td><td>❌ 403</td><td><code>acederApp</code></td></tr>
+<tr><td>Ver viaturas</td><td>✅</td><td>✅</td><td>-</td><td><code>verCatalogo</code> / <code>verViatura</code></td></tr>
+<tr><td>Criar / editar / remover viaturas</td><td>❌ 403</td><td>✅</td><td>-</td><td><code>criarViatura</code>, <code>editarViatura</code>, <code>eliminarViatura</code></td></tr>
+<tr><td>Ver requisições</td><td>só as suas</td><td>todas</td><td>-</td><td><code>verPropriaRequisicao</code> (regra do dono) / <code>verRequisicao</code></td></tr>
+<tr><td>Criar requisição</td><td>✅</td><td>-</td><td>-</td><td><code>criarRequisicao</code></td></tr>
+<tr><td>Alterar / cancelar requisição</td><td>só as suas e pendentes</td><td>-</td><td>-</td><td><code>verPropriaRequisicao</code> / <code>cancelarRequisicao</code></td></tr>
+<tr><td>Faturas</td><td>só das suas requisições</td><td>ver todas</td><td>-</td><td><code>anexarFatura</code> (regra do dono) / <code>verFaturas</code></td></tr>
+<tr><td>Notificações</td><td>só as suas</td><td>só as suas + criar</td><td>-</td><td><code>verNotificacoes</code> / <code>verRequisicao</code></td></tr>
+</table></div>
+<p class="muted">"-" quer dizer que o role não tem essa permissão no RBAC (recebe 403).</p>
+
+<h2 id="m">M. Testes com cURL e resultados</h2>
+<p>Comandos para o <b>CMD</b> do Windows. No relatório (ponto 3.2 do enunciado) podem escrever-se com aspas simples à volta do JSON. Primeiro, guarda-se o endereço numa variável:</p>
+<pre><code>set B=http://localhost/2_Ano/Projeto/ProjetodeSistemasdeInforma-o/FrotaGest/backend/web/api</code></pre>
+
+<div class="passo"><h3>Login</h3>
+<pre><code>curl -i -X POST -u colaborador@ulo.pt:12345678 %B%/auth/login</code></pre>
+<pre><code>HTTP/1.1 200 OK
+{"id":4,"username":"colaborador","email":"colaborador@ulo.pt","nome":"colaborador","role":"colaborador","token":"JpCq..."}</code></pre>
+<p>O <code>-u user:password</code> do cURL cria sozinho o cabeçalho <code>Authorization: Basic ...</code> em base64. Copiar o token: <code>set T=JpCq...</code> (o token de cada utilizador é o seu <code>auth_key</code> e não muda).</p>
+<div class="scroll"><table>
+<tr><th>Teste</th><th>Resultado</th></tr>
+<tr><td>Password errada</td><td><code>403 {"message":"Email ou password errados."}</code></td></tr>
+<tr><td>Login do <code>tecnico</code></td><td><code>403 {"message":"Este utilizador não pode usar a app."}</code></td></tr>
+<tr><td>GET em vez de POST</td><td><code>405 Method Not Allowed</code></td></tr>
+<tr><td><code>%B%/viaturas</code> sem token</td><td><code>401 Your request was made with invalid credentials.</code></td></tr>
+<tr><td><code>%B%/viaturas?access-token=xxx</code></td><td><code>401</code></td></tr>
+</table></div></div>
+
+<div class="passo"><h3>Viaturas</h3>
+<pre><code>curl -i "%B%/viaturas?access-token=%T%"
+curl -i "%B%/viaturas/1/disponibilidade?inicio=2027-01-10&amp;fim=2027-01-12&amp;access-token=%T%"
+curl -i -X POST -H "Content-Type: application/json" -d "{\"categoria_id\":1,\"matricula\":\"ZZ-99-ZZ\",\"marca\":\"Teste\",\"modelo\":\"T\",\"combustivel\":\"Gasolina\"}" "%B%/viaturas?access-token=%T%"
+curl -i -X PUT -H "Content-Type: application/json" -d "{\"modelo\":\"T2\"}" "%B%/viaturas/2?access-token=%T%"
+curl -i -X DELETE "%B%/viaturas/2?access-token=%T%"</code></pre>
+<div class="scroll"><table>
+<tr><th>Teste</th><th>Resultado</th></tr>
+<tr><td>Lista (colaborador)</td><td><code>200</code> com as viaturas, sem as removidas</td></tr>
+<tr><td>Disponibilidade, viatura livre</td><td><code>200 {"viatura_id":1,"inicio":"2027-01-10","fim":"2027-01-12","livre":true}</code></td></tr>
+<tr><td>Disponibilidade com um pedido aprovado nessas datas</td><td><code>"livre":false</code></td></tr>
+<tr><td>Disponibilidade com <code>inicio=ontem</code></td><td><code>400 As datas têm de estar no formato AAAA-MM-DD.</code></td></tr>
+<tr><td>POST com token do colaborador</td><td><code>403 Sem permissão para esta operação.</code></td></tr>
+<tr><td>POST / PUT com token do coordenador</td><td><code>201</code> / <code>200</code></td></tr>
+<tr><td>DELETE com token do coordenador</td><td><code>204</code>, e na base de dados o <code>estado</code> ficou <code>apagada</code></td></tr>
+</table></div></div>
+
+<div class="passo"><h3>Requisições e master/detail</h3>
+<pre><code>curl -i -X POST -H "Content-Type: application/json" -d "{\"categoria_id\":1,\"data_inicio\":\"2027-01-10\",\"data_fim\":\"2027-01-12\",\"motivo\":\"Reuniao em Lisboa\",\"destino\":\"Lisboa\"}" "%B%/requisicoes?access-token=%T%"
+curl -i "%B%/requisicoes?access-token=%T%"
+curl -i "%B%/requisicoes?estado=pendente&amp;access-token=%T%"
+curl -i "%B%/requisicoes/1?access-token=%T%"
+curl -i -X PUT -H "Content-Type: application/json" -d "{\"motivo\":\"Reuniao no Porto\",\"destino\":\"Porto\"}" "%B%/requisicoes/1?access-token=%T%"
+curl -i -X DELETE "%B%/requisicoes/1?access-token=%T%"
+curl -i "%B%/requisicoes/1/detalhe?access-token=%T%"
+curl -i "%B%/requisicoes/1/faturas?access-token=%T%"
+curl -i "%B%/requisicoes/1/checklists?access-token=%T%"</code></pre>
+<div class="scroll"><table>
+<tr><th>Teste</th><th>Resultado</th></tr>
+<tr><td>POST com <code>data_fim</code> antes de <code>data_inicio</code></td><td><code>422 [{"field":"data_fim","message":"A data de fim tem de ser depois da data de início."}]</code></td></tr>
+<tr><td>POST a tentar enviar <code>"estado":"aprovada","utilizador_id":1</code></td><td><code>201</code>, mas ficou <code>"estado":"pendente","utilizador_id":4</code> (ignorados)</td></tr>
+<tr><td>Outro colaborador (<code>utilizador.demo</code>) abre a requisição</td><td><code>403</code>; a lista dele vem <code>[]</code>; cancelar dá <code>403</code></td></tr>
+<tr><td>Coordenador abre a requisição</td><td><code>200</code></td></tr>
+<tr><td>PUT com o pedido pendente</td><td><code>200</code></td></tr>
+<tr><td>PUT depois de aprovado</td><td><code>409 Só é possível alterar ou cancelar pedidos pendentes.</code></td></tr>
+<tr><td>DELETE de um pendente</td><td><code>204</code>, e o estado ficou <code>cancelada</code>; repetir dá <code>409</code></td></tr>
+<tr><td><code>/requisicoes/999</code></td><td><code>404 Object not found: 999</code></td></tr>
+<tr><td><code>/faturas</code> de uma requisição não aprovada</td><td><code>200 []</code></td></tr>
+<tr><td><code>/detalhe</code> depois de aprovada, com 2 checklists e 1 fatura</td><td><code>{"requisicao":{...},"categoria":"Ligeiro","duracao_dias":3,"viatura":{...},"km_percorridos":250,"litros":41.5,"valor_combustivel":70.5}</code></td></tr>
+<tr><td><code>/checklists</code></td><td><code>[{"tipo":"rececao","km":1000,...},{"tipo":"entrega","km":1250,...}]</code></td></tr>
+</table></div>
+<p class="muted">Para testar o master/detail foi preciso simular a aprovação do coordenador (que é feita no backoffice), inserindo a atribuição e as checklists diretamente na base de dados. No fim, todos os dados de teste foram apagados.</p></div>
+
+<div class="passo"><h3>Faturas</h3>
+<pre><code>curl -i -X POST -H "Content-Type: application/json" -d "{\"requisicao_id\":1,\"fotografia\":\"fatura1.jpg\",\"litros\":40,\"valor\":70.5}" "%B%/faturas?access-token=%T%"
+curl -i "%B%/faturas?access-token=%T%"
+curl -i -X PUT -H "Content-Type: application/json" -d "{\"litros\":41.5}" "%B%/faturas/1?access-token=%T%"
+curl -i -X DELETE "%B%/faturas/1?access-token=%T%"</code></pre>
+<div class="scroll"><table>
+<tr><th>Teste</th><th>Resultado</th></tr>
+<tr><td>POST com a requisição ainda pendente</td><td><code>409 Só é possível registar faturas em requisições aprovadas ou em curso.</code></td></tr>
+<tr><td>POST com a requisição aprovada</td><td><code>201 {"fotografia":"fatura1.jpg","litros":40,"valor":70.5,"atribuicao_id":1,...}</code></td></tr>
+<tr><td>POST sem <code>fotografia</code></td><td><code>422 “Fotografia” não pode ficar em branco.</code></td></tr>
+<tr><td>PUT / lista / DELETE (dono)</td><td><code>200</code> / <code>200</code> / <code>204</code></td></tr>
+<tr><td>Outro colaborador abre a fatura</td><td><code>403</code>; a lista dele vem <code>[]</code></td></tr>
+<tr><td>Coordenador abre a fatura</td><td><code>200</code></td></tr>
+</table></div></div>
+
+<div class="passo"><h3>Notificações</h3>
+<pre><code>curl -i -X POST -H "Content-Type: application/json" -d "{\"utilizador_id\":4,\"requisicao_id\":1,\"tipo\":\"pedido\",\"titulo\":\"Pedido aprovado\",\"mensagem\":\"Viatura AA-11-BB\"}" "%B%/notificacoes?access-token=%TOKEN_COORDENADOR%"
+curl -i "%B%/notificacoes?access-token=%T%"
+curl -i "%B%/notificacoes/porler?access-token=%T%"
+curl -i -X PUT -H "Content-Type: application/json" -d "{\"lida\":1}" "%B%/notificacoes/1?access-token=%T%"
+curl -i -X PUT "%B%/notificacoes/lidas?access-token=%T%"
+curl -i -X DELETE "%B%/notificacoes/1?access-token=%T%"</code></pre>
+<div class="scroll"><table>
+<tr><th>Teste</th><th>Resultado</th></tr>
+<tr><td>POST pelo colaborador</td><td><code>403</code></td></tr>
+<tr><td>POST pelo coordenador</td><td><code>201</code>; sem <code>titulo</code> dá <code>422</code></td></tr>
+<tr><td><code>porler</code> com 2 novas</td><td><code>{"por_ler":2}</code></td></tr>
+<tr><td>PUT <code>{"lida":1}</code>, depois <code>?lida=0</code></td><td>Só aparece a outra</td></tr>
+<tr><td><code>PUT lidas</code></td><td><code>{"marcadas":1}</code>, e depois <code>{"por_ler":0}</code></td></tr>
+<tr><td>Outro utilizador abre a notificação</td><td><code>403 Esta notificação não é sua.</code></td></tr>
+<tr><td>DELETE (dono)</td><td><code>204</code></td></tr>
+</table></div></div>
+
+<div class="passo"><h3>Backoffice depois das mudanças</h3>
+<p>Login como <code>coordenador</code> e abrir <code>viatura/index</code>, <code>categoria/index</code>, <code>requisicao/index</code> e <code>viatura/view?id=1</code>: tudo <code>200</code>, com os links já sem <code>index.php</code>.</p></div>
+
+<h2 id="n">N. Glossário: variáveis e termos</h2>
+<div class="scroll"><table>
+<tr><th>Nome</th><th>Onde</th><th>Significado</th></tr>
+<tr><td><code>access-token</code></td><td>URL</td><td>Parâmetro com o token, lido pelo <code>QueryParamAuth</code>.</td></tr>
+<tr><td><code>auth_key</code></td><td>tabela <code>user</code></td><td>Texto aleatório de 32 caracteres de cada utilizador. É o token da API.</td></tr>
+<tr><td><code>enableSession</code></td><td><code>ModuleAPI</code></td><td><code>false</code> = a API não usa sessão nem cookies (stateless).</td></tr>
+<tr><td><code>$behaviors['authenticator']</code></td><td>controladores</td><td>O behavior que identifica o utilizador antes de cada action.</td></tr>
+<tr><td><code>HttpBasicAuth</code></td><td><code>AuthController</code></td><td>Autenticação com user e password no cabeçalho <code>Authorization: Basic</code>.</td></tr>
+<tr><td><code>QueryParamAuth</code></td><td><code>ApiController</code></td><td>Autenticação com token no URL.</td></tr>
+<tr><td><code>auth($username, $password)</code></td><td><code>AuthController</code></td><td>Método que o <code>HttpBasicAuth</code> chama para validar a password.</td></tr>
+<tr><td><code>checkAccess($action, $model, $params)</code></td><td>controladores</td><td>Autorização: o Yii chama-o antes de cada action do CRUD. Dá erro se o utilizador não puder.</td></tr>
+<tr><td><code>$action</code></td><td><code>checkAccess</code></td><td>Nome da action: <code>index</code>, <code>view</code>, <code>create</code>, <code>update</code>, <code>delete</code>.</td></tr>
+<tr><td><code>$model</code></td><td><code>checkAccess</code>, actions</td><td>O registo em causa (uma requisição, uma fatura...). No <code>index</code> e no <code>create</code> é <code>null</code>.</td></tr>
+<tr><td><code>exigir($permissao, $params)</code></td><td><code>ApiController</code></td><td>Atalho para <code>Yii::$app-&gt;user-&gt;can()</code> que dá 403 se falhar.</td></tr>
+<tr><td><code>encontrar($id)</code></td><td><code>ApiController</code></td><td>Atalho para ir buscar um registo pelo id, ou 404.</td></tr>
+<tr><td><code>prepareDataProvider</code></td><td><code>actions()</code></td><td>Função que dá os dados da lista (<code>index</code>).</td></tr>
+<tr><td><code>ActiveDataProvider</code></td><td>listas</td><td>Faz a consulta e a paginação (20 por página).</td></tr>
+<tr><td><code>CAMPOS_APP</code></td><td>Requisicao, Fatura</td><td>Lista dos campos que a app pode enviar.</td></tr>
+<tr><td><code>getBodyParams()</code></td><td>actions</td><td>O corpo do pedido (o JSON) já convertido num array PHP.</td></tr>
+<tr><td><code>extraPatterns</code></td><td><code>main.php</code></td><td>Rotas das ações personalizadas (Ficha 4).</td></tr>
+<tr><td><code>{id}</code></td><td><code>main.php</code></td><td>Parte do URL que é o id (só números) e que passa para o <code>$id</code> da action.</td></tr>
+<tr><td>Master/detail</td><td>conceito</td><td>Um registo "pai" (a requisição) e os seus "filhos" (faturas, checklists), num URL como <code>/requisicoes/1/faturas</code>.</td></tr>
+<tr><td>Regra do dono</td><td>RBAC</td><td><code>IsRequisicaoOwnerRule</code>: a permissão só vale se a requisição for do utilizador.</td></tr>
+<tr><td>Stateless</td><td>conceito</td><td>O servidor não se lembra do cliente entre pedidos; cada pedido leva o token.</td></tr>
+</table></div>
+<div class="scroll"><table>
+<tr><th>Código HTTP</th><th>Quando aparece nesta API</th></tr>
+<tr><td><code>200 OK</code></td><td>GET e PUT que correram bem</td></tr>
+<tr><td><code>201 Created</code></td><td>POST que criou um registo</td></tr>
+<tr><td><code>204 No Content</code></td><td>DELETE que correu bem</td></tr>
+<tr><td><code>400 Bad Request</code></td><td>Dados mal formados (JSON inválido, data no formato errado)</td></tr>
+<tr><td><code>401 Unauthorized</code></td><td>Sem token, ou token errado</td></tr>
+<tr><td><code>403 Forbidden</code></td><td>Autenticado mas sem permissão (ou password errada no login)</td></tr>
+<tr><td><code>404 Not Found</code></td><td>O registo não existe</td></tr>
+<tr><td><code>405 Method Not Allowed</code></td><td>Verbo errado (por exemplo, GET no login)</td></tr>
+<tr><td><code>409 Conflict</code></td><td>Não é possível no estado atual (alterar um pedido já aprovado)</td></tr>
+<tr><td><code>422 Data Validation Failed</code></td><td>Falhou uma regra de validação; a resposta diz qual o campo</td></tr>
+</table></div>
+
+<h2 id="o">O. O que ainda falta</h2>
+<div class="scroll"><table>
+<tr><th>#</th><th>O quê</th><th>Requisito</th><th>Notas</th></tr>
+<tr><td>1</td><td><b>Messaging (MQTT)</b>: quando o coordenador aprova ou recusa um pedido no backoffice, publicar num tópico (por exemplo <code>frotagest/requisicao/{utilizador_id}</code>); a app subscreve e mostra o aviso.</td><td>2 (30%)</td><td>Ficha 6: broker Mosquitto e cliente Eclipse Paho. Precisa de instalar o Mosquitto e uma biblioteca PHP de MQTT (o Composer descarrega-a).</td></tr>
+<tr><td>2</td><td><b>Pôr no servidor</b>: copiar o código, correr <code>php yii migrate</code> e <code>php yii rbac/init</code>, e confirmar que o <code>mod_rewrite</code> está ativo (por causa do <code>.htaccess</code>).</td><td>1.3</td><td>Usar o manual do servidor que já existe em <code>Docs\Manual_Servidor</code>.</td></tr>
+<tr><td>3</td><td><b>Relatório</b>: contexto, os endpoints da secção G com os cURL da secção M, os tópicos MQTT, o endereço do servidor e credenciais, e os elementos do grupo. Mais o <code>estudantes.txt</code>.</td><td>3 (20%)</td><td></td></tr>
+<tr><td>4</td><td><b>HTTPS no servidor</b>: a Ficha 5 recomenda HTTPS, porque o token e a password (no login) viajam no pedido.</td><td>segurança</td><td>Depende do servidor.</td></tr>
+<tr><td>5</td><td><b>Android</b>: ligar a app à API com Volley (login, guardar o token, listas).</td><td>AMSI</td><td>A API já tem tudo o que o documento da app (secção 9) pede.</td></tr>
+<tr><td>6</td><td><b>Front-office</b>: copiar o <code>.htaccess</code> para <code>frontend\web</code> (os links dão 404).</td><td>não é da API</td><td>Ver secção B.</td></tr>
+</table></div>
+</div>
+</body>
+</html>
