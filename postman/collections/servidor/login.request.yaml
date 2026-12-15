@@ -1,0 +1,13 @@
+$kind: http-request
+description: ""
+url: http://172.22.21.231/servidor/FrotaGest/backend/web/api/auth/login
+method: POST
+body:
+  type: json
+  content: ""
+auth:
+  type: basic
+  credentials:
+    username: gestor.demo
+    password: FrotaDemo2026!
+order: 1000

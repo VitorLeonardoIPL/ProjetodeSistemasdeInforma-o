@@ -1,0 +1,14 @@
+$kind: http-request
+description: ""
+url: http://172.22.21.231/servidor/FrotaGest/backend/web/api/viaturas?access-token=_2YWw2G5CTDd88m5T346-hbXH4HQyDHt
+method: GET
+headers:
+  - key: Authorization
+    value: "{{bearer_token_00sf}}"
+    disabled: true
+    description: ""
+queryParams:
+  access-token: _2YWw2G5CTDd88m5T346-hbXH4HQyDHt
+auth:
+  type: noauth
+order: 2000

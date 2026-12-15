@@ -34,7 +34,7 @@ import java.util.ArrayList;
 //       atual: Requisicao -> java\com\example\frotagestandroid\modelo\Requisicao.java
 //       para viaturas: a Viatura já existe -> java\com\example\frotagestandroid\modelo\Viatura.java
 //       (se fosse outra coisa, criava a classe nova na mesma pasta modelo)
-//  2º Singleton: criar um método que devolve a lista
+//  2º Singleton: criar um mé_todo que devolve a lista
 //       atual: getRequisicoesBD() -> java\com\example\frotagestandroid\modelo\SingletonGestorRequisicoes.java
 //       fazer no MESMO ficheiro um getViaturas() igual: return new ArrayList<>(viaturas);  (só há um Singleton)
 //  3º Layout da linha: o desenho de uma linha
@@ -50,7 +50,7 @@ import java.util.ArrayList;
 //       atual: res\layout\fragment_lista_requisicoes.xml (RecyclerView com id rvRequisicoes)
 //       no ecrã novo (ex: res\layout\fragment_lista_viaturas.xml) pôr uma RecyclerView com outro id (ex: rvViaturas)
 //  6º Fragmento (ou Activity): onde se liga tudo
-//       atual: java\com\example\frotagestandroid\ListaRequisicoesFragment.java -> método configurarRecyclerView()
+//       atual: java\com\example\frotagestandroid\ListaRequisicoesFragment.java -> mé_todo configurarRecyclerView()
 //       copiar para java\com\example\frotagestandroid\ListaViaturasFragment.java e repetir os passos:
 //         lista (Singleton) -> listener do clique -> new Adaptador(lista, listener) -> setLayoutManager -> setAdapter
 //       para abrir o ecrã novo pelo menu: item novo em res\menu\menu_drawer.xml e um else if no MenuMainActivity.java
