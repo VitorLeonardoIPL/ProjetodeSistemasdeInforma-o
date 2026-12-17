@@ -5,6 +5,7 @@ namespace backend\modules\api\controllers;
 use backend\modules\api\components\ApiController;
 use common\models\checklist;
 use common\models\fatura_combustivel;
+use common\models\log_auditoria;
 use common\models\requisicao;
 use Yii;
 use yii\data\ActiveDataProvider;
@@ -85,6 +86,8 @@ class RequisicaoController extends ApiController
 
         if ($this->validar($model)) {
             $model->save(false);
+            //fica no log o pedido feito pela app
+            log_auditoria::registar('Criou o pedido', 'requisicao', $model->id, 'Destino ' . $model->destino);
             //201 = criado
             Yii::$app->response->statusCode = 201;
         }
@@ -119,6 +122,8 @@ class RequisicaoController extends ApiController
 
         $model->estado = requisicao::ESTADO_CANCELADA;
         $model->save(false, ['estado']);
+        //fica no log o cancelamento feito pela app
+        log_auditoria::registar('Cancelou o pedido', 'requisicao', $model->id);
 
         //204 = correu bem e nao ha nada para devolver
         Yii::$app->response->statusCode = 204;

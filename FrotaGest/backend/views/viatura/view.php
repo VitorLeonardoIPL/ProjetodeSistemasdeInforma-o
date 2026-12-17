@@ -1,10 +1,13 @@
 <?php
 
+use common\models\anexo;
+use yii\grid\GridView;
 use yii\helpers\Html;
 use yii\widgets\DetailView;
 
 /** @var yii\web\View $this */
 /** @var common\models\viatura $model */
+/** @var yii\data\ActiveDataProvider $documentos */
 
 $this->title = $model->id;
 $this->params['breadcrumbs'][] = ['label' => 'Viaturas', 'url' => ['index']];
@@ -55,6 +58,57 @@ $this->params['breadcrumbs'][] = $this->title;
                 'value' => \common\models\viatura::estadoLabels()[$model->estado] ?? $model->estado,
             ],
             'km_atual',
+        ],
+    ]) ?>
+
+    <h3>Documentos legais</h3>
+
+    <?php if (Yii::$app->user->can('gerirDocumentos')): ?>
+        <p>
+            <?= Html::a('Registar documento', ['documento/create', 'viatura' => $model->id], ['class' => 'btn btn-success']) ?>
+        </p>
+    <?php endif; ?>
+
+    <?= GridView::widget([
+        'dataProvider' => $documentos,
+        'summary' => '',
+        'emptyText' => 'Ainda não há documentos registados.',
+        'columns' => [
+            [
+                'attribute' => 'tipo',
+                'value' => function ($doc) {
+                    return anexo::tipoLabels()[$doc->tipo] ?? $doc->tipo;
+                },
+            ],
+            //a validade que ja passou aparece a vermelho
+            [
+                'attribute' => 'data_validade',
+                'format' => 'raw',
+                'value' => function ($doc) {
+                    if ($doc->expirou()) {
+                        return Html::tag('span', Html::encode($doc->data_validade) . ' (expirado)', ['class' => 'text-danger font-weight-bold']);
+                    }
+
+                    return Html::encode($doc->data_validade);
+                },
+            ],
+            [
+                'attribute' => 'ficheiro',
+                'format' => 'raw',
+                'value' => function ($doc) {
+                    return Html::a('Abrir', '@web/' . $doc->ficheiro, ['target' => '_blank']);
+                },
+            ],
+            'data_registo',
+            [
+                'class' => 'yii\grid\ActionColumn',
+                //so da para remover
+                'template' => '{delete}',
+                'visible' => Yii::$app->user->can('gerirDocumentos'),
+                'urlCreator' => function ($action, $doc, $key, $index) {
+                    return \yii\helpers\Url::toRoute(['documento/delete', 'id' => $doc->id]);
+                },
+            ],
         ],
     ]) ?>
 

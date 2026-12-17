@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace backend\controllers;
 
 use common\models\LoginForm;
+use common\models\parametro;
+use common\models\requisicao;
+use common\models\viatura;
 use Yii;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
@@ -71,7 +74,39 @@ class SiteController extends Controller
      */
     public function actionIndex(): string
     {
-        return $this->render('index');
+        $ocupacao = [];
+        $departamentos = [];
+        $paradas = [];
+
+        //o dashboard de ocupacao so e calculado para quem tem a permissao
+        if (Yii::$app->user->can('verDashboard')) {
+            $diasParada = (int) parametro::valor('viatura_parada_dias', 30);
+            $limite = date('Y-m-d', strtotime("-$diasParada days"));
+
+            foreach (viatura::find()->where(['<>', 'estado', viatura::ESTADO_APAGADA])->orderBy('matricula')->all() as $viatura) {
+                //taxa de ocupacao dos ultimos 30 dias
+                $ocupacao[] = ['matricula' => $viatura->matricula, 'taxa' => $viatura->taxaOcupacao(30)];
+
+                //parada: nunca foi usada ou a ultima utilizacao e anterior ao limite
+                $ultima = $viatura->ultimaUtilizacao();
+                if ($ultima === null || $ultima < $limite) {
+                    $paradas[] = [
+                        'matricula' => $viatura->matricula,
+                        'ultima' => $ultima,
+                        'dias' => $ultima === null ? null : (int) floor((time() - strtotime($ultima)) / 86400),
+                    ];
+                }
+            }
+
+            $departamentos = requisicao::ocupacaoPorDepartamento(30);
+        }
+
+        return $this->render('index', [
+            'ocupacao' => $ocupacao,
+            'departamentos' => $departamentos,
+            'paradas' => $paradas,
+            'diasParada' => $diasParada ?? 30,
+        ]);
     }
 
     /**

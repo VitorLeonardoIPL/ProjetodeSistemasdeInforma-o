@@ -19,6 +19,19 @@ class parametro extends \yii\db\ActiveRecord
 {
 
 
+    //ir buscar o valor de um parametro pela chave, se nao existir devolve o $padrao
+    //usa-se assim: parametro::valor('requisicao_duracao_max_dias', 15)
+    public static function valor($chave, $padrao = null)
+    {
+        $parametro = self::findOne(['chave' => $chave]);
+
+        if ($parametro === null) {
+            return $padrao;
+        }
+
+        return $parametro->valor;
+    }
+
     /**
      * {@inheritdoc}
      */

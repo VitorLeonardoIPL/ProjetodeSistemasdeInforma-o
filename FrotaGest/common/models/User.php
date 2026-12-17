@@ -256,4 +256,22 @@ class User extends ActiveRecord implements IdentityInterface
     {
         $this->password_reset_token = null;
     }
+
+    //gerar um token novo e enviar por email a ligacao para o user escolher a palavra-passe nova
+    //$siteUrl e o endereco do front-office, que e onde esta a pagina site/reset-password
+    public function enviarRedefinicaoPassword($siteUrl)
+    {
+        //token novo, assim a ligacao dura 60 minutos a partir de agora
+        $this->generatePasswordResetToken();
+        $this->save(false, ['password_reset_token', 'updated_at']);
+
+        $ligacao = $siteUrl . '/index.php?r=site/reset-password&token=' . $this->password_reset_token;
+
+        return Yii::$app->mailer->compose()
+            ->setFrom([Yii::$app->params['senderEmail'] => 'FrotaGest'])
+            ->setTo($this->email)
+            ->setSubject('Redefinição da palavra-passe')
+            ->setTextBody("Olá {$this->username},\n\nO administrador pediu a redefinição da tua palavra-passe. Abre a ligação para escolheres a nova (válida durante 60 minutos):\n\n" . $ligacao)
+            ->send();
+    }
 }

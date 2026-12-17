@@ -21,7 +21,40 @@ use Yii;
  */
 class anexo extends \yii\db\ActiveRecord
 {
+    //categoria dos anexos que sao documentos legais (os outros sao fotografias das checklists)
+    const CATEGORIA_DOCUMENTO = 'documento';
 
+    //ficheiro escolhido no formulario, nao e uma coluna da tabela
+    public $ficheiroUpload;
+
+    //tipos de documento que aparecem na lista
+    public static function tipoLabels()
+    {
+        return [
+            'seguro' => 'Seguro',
+            'inspecao' => 'Inspeção',
+            'iuc' => 'IUC',
+        ];
+    }
+
+    //ver se o documento ja passou da validade
+    public function expirou()
+    {
+        return $this->data_validade !== null && $this->data_validade < date('Y-m-d');
+    }
+
+    //guardar o ficheiro na pasta uploads e ficar com o caminho no campo ficheiro
+    public function guardarFicheiro()
+    {
+        if ($this->ficheiroUpload) {
+            //nome novo para nao haver dois ficheiros com o mesmo nome
+            $caminho = 'uploads/documentos/' . uniqid() . '.' . $this->ficheiroUpload->extension;
+
+            if ($this->ficheiroUpload->saveAs('@webroot/' . $caminho)) {
+                $this->ficheiro = $caminho;
+            }
+        }
+    }
 
     /**
      * {@inheritdoc}
@@ -43,6 +76,17 @@ class anexo extends \yii\db\ActiveRecord
             [['data_validade'], 'date', 'format' => 'php:Y-m-d'],
             [['data_registo'], 'date', 'format' => 'php:Y-m-d H:i:s'],
             [['categoria', 'tipo', 'ficheiro'], 'string', 'max' => 255],
+            //so nos documentos legais: tipo da lista, validade e ficheiro (pdf ou imagem ate 5MB) obrigatorios
+            [['tipo'], 'in', 'range' => array_keys(self::tipoLabels()), 'message' => 'Escolhe o tipo de documento.', 'when' => function ($model) {
+                return $model->categoria == self::CATEGORIA_DOCUMENTO;
+            }],
+            [['data_validade'], 'required', 'message' => 'Escreve a data de validade.', 'when' => function ($model) {
+                return $model->categoria == self::CATEGORIA_DOCUMENTO;
+            }],
+            [['ficheiroUpload'], 'file', 'skipOnEmpty' => false, 'extensions' => 'pdf, png, jpg, jpeg', 'maxSize' => 5 * 1024 * 1024,
+                'uploadRequired' => 'Escolhe o ficheiro do documento.', 'when' => function ($model) {
+                    return $model->categoria == self::CATEGORIA_DOCUMENTO;
+                }],
             [['checklist_id'], 'exist', 'skipOnError' => true, 'targetClass' => checklist::class, 'targetAttribute' => ['checklist_id' => 'id']],
             [['viatura_id'], 'exist', 'skipOnError' => true, 'targetClass' => viatura::class, 'targetAttribute' => ['viatura_id' => 'id']],
         ];
@@ -59,9 +103,10 @@ class anexo extends \yii\db\ActiveRecord
             'checklist_id' => 'Checklist ID',
             'categoria' => 'Categoria',
             'tipo' => 'Tipo',
+            'ficheiroUpload' => 'Ficheiro (PDF, JPG ou PNG)',
             'ficheiro' => 'Ficheiro',
-            'data_validade' => 'Data Validade',
-            'data_registo' => 'Data Registo',
+            'data_validade' => 'Validade',
+            'data_registo' => 'Registado em',
         ];
     }
 

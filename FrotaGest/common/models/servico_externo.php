@@ -18,6 +18,11 @@ use Yii;
  */
 class servico_externo extends \yii\db\ActiveRecord
 {
+    //nome do servico do Google Calendar na tabela
+    const NOME_CALENDAR = 'Google Calendar';
+
+    //pasta (dentro do runtime do backend) onde fica o ficheiro de credenciais
+    const PASTA_CREDENCIAIS = 'credenciais';
 
 
     /**

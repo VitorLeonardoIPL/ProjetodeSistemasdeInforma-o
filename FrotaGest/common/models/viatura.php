@@ -61,6 +61,59 @@ class viatura extends \yii\db\ActiveRecord
         }
     }
 
+    //endereco da foto para o front-office (a foto fica em backend/web, noutra aplicacao)
+    //troca /frontend/web por /backend/web, por isso serve em qualquer pasta e no servidor
+    public function urlFoto()
+    {
+        if (!$this->foto) {
+            return null;
+        }
+
+        $backend = Yii::$app->params['backendUrl'] ?? str_replace('/frontend/web', '/backend/web', Yii::$app->request->baseUrl);
+
+        return $backend . '/' . $this->foto;
+    }
+
+    //percentagem dos ultimos $dias dias em que a viatura esteve reservada (pedidos aprovados ou em curso)
+    public function taxaOcupacao($dias = 30)
+    {
+        $fim = date('Y-m-d');
+        $inicio = date('Y-m-d', strtotime('-' . ($dias - 1) . ' days'));
+
+        //pedidos desta viatura que tocam no periodo
+        $pedidos = requisicao::find()
+            ->joinWith('atribuicao')
+            ->where(['atribuicao.viatura_id' => $this->id])
+            ->andWhere(['requisicao.estado' => [requisicao::ESTADO_APROVADA, requisicao::ESTADO_EM_CURSO]])
+            ->andWhere(['<=', 'requisicao.data_inicio', $fim])
+            ->andWhere(['>=', 'requisicao.data_fim', $inicio])
+            ->all();
+
+        //marcar os dias ocupados, cada dia conta uma vez so
+        $ocupados = [];
+        foreach ($pedidos as $pedido) {
+            //so os dias do pedido que estao dentro do periodo
+            $dia = max($pedido->data_inicio, $inicio);
+            $ultimo = min($pedido->data_fim, $fim);
+            while ($dia <= $ultimo) {
+                $ocupados[$dia] = true;
+                $dia = date('Y-m-d', strtotime($dia . ' +1 day'));
+            }
+        }
+
+        return round(count($ocupados) * 100 / $dias);
+    }
+
+    //ultimo dia em que a viatura foi usada ou ficou reservada, null se nunca teve pedidos
+    public function ultimaUtilizacao()
+    {
+        return requisicao::find()
+            ->joinWith('atribuicao')
+            ->where(['atribuicao.viatura_id' => $this->id])
+            ->andWhere(['requisicao.estado' => [requisicao::ESTADO_APROVADA, requisicao::ESTADO_EM_CURSO, requisicao::ESTADO_CONCLUIDA]])
+            ->max('requisicao.data_fim');
+    }
+
     //ver se a viatura tem pedidos aprovados ou em curso de hoje para a frente
     public function temPedidosFuturos()
     {

@@ -2,6 +2,7 @@
 
 namespace backend\modules\api\controllers;
 
+use common\models\log_auditoria;
 use common\models\User;
 use Yii;
 use yii\filters\auth\HttpBasicAuth;
@@ -68,6 +69,9 @@ class AuthController extends Controller
         if (!Yii::$app->user->can('acederApp')) {
             throw new ForbiddenHttpException('Este utilizador não pode usar a app.');
         }
+
+        //fica no log que este user entrou na app
+        log_auditoria::registar('Iniciou sessão na app', 'user', $user->id, $user->username);
 
         //nunca devolver o $user inteiro: tinha o password_hash
         return [

@@ -161,6 +161,8 @@ class RequisicaoController extends Controller
             return true;
         } catch (\Exception $e) {
             Yii::error($e->getMessage(), __METHOD__);
+            //fica no log a falha do servico externo
+            log_auditoria::registar('Falha no Google Calendar', 'atribuicao', $atribuicao->id, $e->getMessage(), log_auditoria::NIVEL_ERRO);
             Yii::$app->session->setFlash('warning', 'Evento não criado no calendário: ' . $e->getMessage());
 
             return false;

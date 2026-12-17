@@ -19,6 +19,15 @@ $this->params['breadcrumbs'][] = $this->title;
         <?php if (Yii::$app->user->can('editarUtilizador')): ?>
             <?= Html::a('Editar', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
         <?php endif; ?>
+        <?php if (Yii::$app->user->can('redefinirPassword') && $model->status == User::STATUS_ACTIVE): ?>
+            <?= Html::a('Enviar redefinição da palavra-passe', ['redefinir-password', 'id' => $model->id], [
+                'class' => 'btn btn-warning',
+                'data' => [
+                    'confirm' => 'Enviar um email a ' . $model->email . ' para escolher uma palavra-passe nova?',
+                    'method' => 'post',
+                ],
+            ]) ?>
+        <?php endif; ?>
         <?php if (Yii::$app->user->can('eliminarUtilizador') && $model->status != User::STATUS_DELETED): ?>
             <?= Html::a('Remover', ['delete', 'id' => $model->id], [
                 'class' => 'btn btn-danger',

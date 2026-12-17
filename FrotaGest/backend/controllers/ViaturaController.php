@@ -2,6 +2,7 @@
 
 namespace backend\controllers;
 
+use common\models\anexo;
 use common\models\viatura;
 use backend\models\ViaturaSearch;
 use Yii;
@@ -87,9 +88,19 @@ class ViaturaController extends Controller
      */
     public function actionView($id)
     {
+        $model = $this->findModel($id);
+
+        //documentos legais desta viatura, os que acabam mais cedo primeiro
+        $documentos = new \yii\data\ActiveDataProvider([
+            'query' => anexo::find()
+                ->where(['viatura_id' => $model->id, 'categoria' => anexo::CATEGORIA_DOCUMENTO])
+                ->orderBy('data_validade'),
+        ]);
+
         //mostra o detalhe do registo com este id
         return $this->render('view', [
-            'model' => $this->findModel($id),
+            'model' => $model,
+            'documentos' => $documentos,
         ]);
     }
 

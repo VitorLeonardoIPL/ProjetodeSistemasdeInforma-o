@@ -59,6 +59,27 @@ class GoogleCalendar extends Model
         return $eventoId;
     }
 
+    //testar a ligacao: pede o token ao Google, se falhar da erro (usa-se no ecra Servicos externos)
+    public function testarLigacao()
+    {
+        $this->obterToken();
+
+        return true;
+    }
+
+    //caminho do ficheiro com a chave da conta de servico
+    //primeiro o que o administrador guardou no ecra Servicos externos
+    private function ficheiroCredenciais()
+    {
+        $servico = servico_externo::findOne(['nome' => servico_externo::NOME_CALENDAR]);
+        if ($servico && $servico->credenciais) {
+            return \Yii::getAlias('@backend/runtime/') . $servico->credenciais;
+        }
+
+        return getenv('GOOGLE_APPLICATION_CREDENTIALS')
+            ?: dirname(__DIR__, 2) . '/backend/frotagest-e8eb45f37deb.json';
+    }
+
     private function dataReserva($valor)
     {
         $data = DateTimeImmutable::createFromFormat('!Y-m-d', $valor);
@@ -71,11 +92,10 @@ class GoogleCalendar extends Model
     // Codigo exemplo do google
     private function obterToken()
     {
-        $ficheiro = getenv('GOOGLE_APPLICATION_CREDENTIALS')
-            ?: dirname(__DIR__, 2) . '/backend/frotagest-e8eb45f37deb.json';
+        $ficheiro = $this->ficheiroCredenciais();
         $conteudo = is_file($ficheiro) ? @file_get_contents($ficheiro) : false;
         if ($conteudo === false) {
-            throw new RuntimeException('Configura GOOGLE_APPLICATION_CREDENTIALS com um ficheiro legível.');
+            throw new RuntimeException('Não há credenciais do Google. Carrega o ficheiro no ecrã Serviços externos.');
         }
         $conta = json_decode($conteudo, true);
         if (($conta['type'] ?? null) !== 'service_account' || empty($conta['client_email']) || empty($conta['private_key'])) {

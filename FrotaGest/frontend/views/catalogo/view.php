@@ -34,8 +34,8 @@ $estados = [
     <div class="row g-4 mb-4">
         <div class="col-md-4">
             <?php if ($model->foto): ?>
-                <!-- a foto fica em backend/web, por isso o endereco do backend vem do params.php -->
-                <?= Html::img(Yii::$app->params['backendUrl'] . '/' . $model->foto, ['class' => 'img-fluid rounded', 'alt' => 'Foto da viatura']) ?>
+                <!-- a foto fica em backend/web, o endereco vem do urlFoto() da viatura -->
+                <?= Html::img($model->urlFoto(), ['class' => 'img-fluid rounded', 'alt' => 'Foto da viatura']) ?>
             <?php else: ?>
                 <?= Html::img('@web/img/sem-foto.svg', ['class' => 'img-fluid rounded', 'alt' => 'Sem foto']) ?>
             <?php endif ?>

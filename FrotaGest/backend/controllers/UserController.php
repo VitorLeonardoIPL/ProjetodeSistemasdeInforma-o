@@ -4,6 +4,7 @@ namespace backend\controllers;
 
 use backend\models\UserForm;
 use backend\models\UserSearch;
+use common\models\log_auditoria;
 use common\models\User;
 use Yii;
 use yii\filters\AccessControl;
@@ -45,6 +46,11 @@ class UserController extends Controller
                             'actions' => ['delete'],
                             'roles' => ['eliminarUtilizador'],
                         ],
+                        [
+                            'allow' => true,
+                            'actions' => ['redefinir-password'],
+                            'roles' => ['redefinirPassword'],
+                        ],
                     ],
                 ],
                 //o delete so pode ser feito por POST
@@ -52,6 +58,7 @@ class UserController extends Controller
                     'class' => VerbFilter::className(),
                     'actions' => [
                         'delete' => ['POST'],
+                        'redefinir-password' => ['POST'],
                     ],
                 ],
             ]
@@ -83,6 +90,9 @@ class UserController extends Controller
         //utilizador novo: o UserForm valida e grava
         $model = new UserForm();
         if ($model->load($this->request->post()) && ($user = $model->save())) {
+            //fica no log quem criou a conta e com que role
+            log_auditoria::registar('Criou o utilizador', 'user', $user->id, $user->username . ' (' . $model->role . ')');
+
             return $this->redirect(['view', 'id' => $user->id]);
         }
 
@@ -94,8 +104,20 @@ class UserController extends Controller
     public function actionUpdate($id)
     {
         //editar: o form ja vem preenchido com os dados do user
-        $model = new UserForm($this->findModel($id));
+        $userAntes = $this->findModel($id);
+        //guardar o estado antes de editar para saber se foi desativado ou reativado
+        $statusAntes = $userAntes->status;
+        $model = new UserForm($userAntes);
         if ($model->load($this->request->post()) && ($user = $model->save())) {
+            //escolher o que fica escrito no log
+            $acao = 'Editou o utilizador';
+            if ($statusAntes == User::STATUS_ACTIVE && $user->status != User::STATUS_ACTIVE) {
+                $acao = 'Desativou o utilizador';
+            } elseif ($statusAntes != User::STATUS_ACTIVE && $user->status == User::STATUS_ACTIVE) {
+                $acao = 'Reativou o utilizador';
+            }
+            log_auditoria::registar($acao, 'user', $user->id, $user->username . ' (' . $model->role . ')');
+
             return $this->redirect(['view', 'id' => $user->id]);
         }
 
@@ -117,8 +139,33 @@ class UserController extends Controller
         $user = $this->findModel($id);
         $user->status = User::STATUS_DELETED;
         $user->save(false, ['status', 'updated_at']);
+        //fica no log quem removeu a conta
+        log_auditoria::registar('Removeu o utilizador', 'user', $user->id, $user->username);
 
         return $this->redirect(['index']);
+    }
+
+    //o administrador envia ao utilizador o email para redefinir a palavra-passe
+    public function actionRedefinirPassword($id)
+    {
+        $user = $this->findModel($id);
+
+        //so as contas ativas podem redefinir a palavra-passe
+        if ($user->status != User::STATUS_ACTIVE) {
+            Yii::$app->session->setFlash('error', 'Só se envia a redefinição a contas ativas.');
+
+            return $this->redirect(['view', 'id' => $user->id]);
+        }
+
+        if ($user->enviarRedefinicaoPassword(Yii::$app->params['frontendUrl'])) {
+            //fica no log quem pediu a redefinicao
+            log_auditoria::registar('Enviou a redefinição da palavra-passe', 'user', $user->id, $user->username);
+            Yii::$app->session->setFlash('success', 'Email de redefinição enviado para ' . $user->email . '.');
+        } else {
+            Yii::$app->session->setFlash('error', 'Não foi possível enviar o email.');
+        }
+
+        return $this->redirect(['view', 'id' => $user->id]);
     }
 
     protected function findModel($id)

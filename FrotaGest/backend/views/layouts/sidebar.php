@@ -38,6 +38,8 @@ $porLer = notificacao::contarPorLer(Yii::$app->user->id);
                     ['label' => 'Condutores', 'icon' => 'id-card', 'url' => ['/condutor/index'], 'visible' => Yii::$app->user->can('verCondutor')],
                     ['label' => 'Utilizadores', 'icon' => 'users', 'url' => ['/user/index'], 'visible' => Yii::$app->user->can('verUtilizador')],
                     ['label' => 'Permissões', 'icon' => 'shield-alt', 'url' => ['/permissao/index'], 'visible' => Yii::$app->user->can('gerirPermissoes')],
+                    ['label' => 'Serviços externos', 'icon' => 'plug', 'url' => ['/servico-externo/index'], 'visible' => Yii::$app->user->can('gerirServicosExternos')],
+                    ['label' => 'Parâmetros', 'icon' => 'sliders-h', 'url' => ['/parametro/index'], 'visible' => Yii::$app->user->can('configurarParametros')],
                     ['label' => $porLer ? "Notificações ($porLer)" : 'Notificações', 'icon' => 'bell', 'url' => ['/notificacao/index'], 'visible' => Yii::$app->user->can('verNotificacoes')],
                     ['label' => 'Logs', 'icon' => 'history', 'url' => ['/log/index'], 'visible' => Yii::$app->user->can('verLogs')],
                 ],

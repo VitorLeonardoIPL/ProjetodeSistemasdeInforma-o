@@ -9,8 +9,8 @@ use yii\helpers\Html;
 <div class="card h-100 shadow-sm">
 
     <?php if ($model->foto): ?>
-        <!-- a foto fica em backend/web, por isso o endereco do backend vem do params.php -->
-        <?= Html::img(Yii::$app->params['backendUrl'] . '/' . $model->foto, [
+        <!-- a foto fica em backend/web, o endereco vem do urlFoto() da viatura -->
+        <?= Html::img($model->urlFoto(), [
             'class' => 'card-img-top',
             'alt' => 'Foto da viatura',
         ]) ?>

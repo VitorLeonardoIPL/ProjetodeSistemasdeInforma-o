@@ -141,8 +141,16 @@ class SeedController extends Controller
 
         foreach ($viaturas as $matricula => $dados) {
             //se a viatura ja existe nao cria outra nem muda o que la esta
-            if (viatura::findOne(['matricula' => $matricula])) {
-                echo "$matricula: ja existia\n";
+            $existente = viatura::findOne(['matricula' => $matricula]);
+            if ($existente) {
+                //so se nao tiver foto e que fica com a de demonstracao
+                if (!$existente->foto && is_file(Yii::getAlias('@backend/web/img/viaturas/') . $matricula . '.jpg')) {
+                    $existente->foto = 'img/viaturas/' . $matricula . '.jpg';
+                    $existente->save(false);
+                    echo "$matricula: ja existia, ficou com a foto de demonstracao\n";
+                } else {
+                    echo "$matricula: ja existia\n";
+                }
                 continue;
             }
 
@@ -162,6 +170,8 @@ class SeedController extends Controller
             $viatura->caracteristicas = $dados[4];
             $viatura->calendar_id = $dados[5];
             $viatura->estado = viatura::ESTADO_DISPONIVEL;
+            //fotos de demonstracao versionadas em backend/web/img/viaturas (ver CREDITOS.txt)
+            $viatura->foto = 'img/viaturas/' . $matricula . '.jpg';
 
             if ($viatura->save()) {
                 echo "$matricula: criada ({$dados[0]} {$dados[1]}, categoria {$categoria->nome})\n";

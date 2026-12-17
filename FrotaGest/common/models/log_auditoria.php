@@ -60,6 +60,10 @@ class log_auditoria extends \yii\db\ActiveRecord
         //na consola nao ha user com login
         $log->utilizador_id = Yii::$app->has('user') && !Yii::$app->user->isGuest ? Yii::$app->user->id : null;
         $log->canal = $canais[Yii::$app->id] ?? Yii::$app->id;
+        //os pedidos da app Android entram pelo modulo api do backend, por isso o canal e a app
+        if (Yii::$app->controller && Yii::$app->controller->module->id == 'api') {
+            $log->canal = 'app';
+        }
         $log->nivel = $nivel;
         $log->acao = $acao;
         $log->tabela_afetada = $tabela;

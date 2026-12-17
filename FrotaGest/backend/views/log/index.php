@@ -22,7 +22,11 @@ $this->params['breadcrumbs'][] = $this->title;
         'dataProvider' => $dataProvider,
         'filterModel' => $searchModel,
         'columns' => [
-            'data_hora',
+            //no filtro da data ha dois campos: de (inicio) e ate (fim)
+            [
+                'attribute' => 'data_hora',
+                'filter' => Html::activeInput('date', $searchModel, 'data_de') . Html::activeInput('date', $searchModel, 'data_ate'),
+            ],
             //mostrar o username, os registos da consola nao tem user
             [
                 'attribute' => 'utilizador_id',

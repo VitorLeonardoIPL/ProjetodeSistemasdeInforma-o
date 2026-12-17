@@ -25,6 +25,23 @@ class checklist extends \yii\db\ActiveRecord
     public const TIPO_RECECAO = 'rececao';
     public const TIPO_ENTREGA = 'entrega';
 
+    //as quatro posicoes das fotografias (o tipo do anexo)
+    public static function posicaoLabels()
+    {
+        return [
+            'frente' => 'Frente',
+            'tras' => 'Trás',
+            'esquerda' => 'Esquerda',
+            'direita' => 'Direita',
+        ];
+    }
+
+    //a fotografia desta checklist numa posicao, null se a app ainda nao a enviou
+    public function fotoDaPosicao($posicao)
+    {
+        return anexo::findOne(['checklist_id' => $this->id, 'tipo' => $posicao]);
+    }
+
     /**
      * {@inheritdoc}
      */
