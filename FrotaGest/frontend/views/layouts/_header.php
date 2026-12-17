@@ -12,6 +12,14 @@ use yii\helpers\Html;
 $items = [
         ['label' => 'Início','url' => ['/site/index'],
         ],
+        //so aparece a quem tem a permissao verCatalogo no RBAC (sem login nao aparece)
+        ['label' => 'Catálogo','url' => ['/catalogo/index'],
+            'visible' => Yii::$app->user->can('verCatalogo'),
+        ],
+        //so aparece a quem tem a permissao criarRequisicao no RBAC
+        ['label' => 'Novo pedido','url' => ['/requisicao/create'],
+            'visible' => Yii::$app->user->can('criarRequisicao'),
+        ],
         ['label' => 'Sobre','url' => ['/site/about'],
         ],
         ['label' => 'Contacto','url' => ['/site/contact'],

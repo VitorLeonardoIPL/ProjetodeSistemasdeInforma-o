@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Viatura sem fotografia">
+  <!-- imagem neutra para as viaturas que ainda nao tem foto -->
+  <rect width="800" height="450" fill="#eef0f3"/>
+  <!-- silhueta simples de uma viatura -->
+  <g fill="#b5bcc7">
+    <path d="M190 280 L240 195 Q252 175 278 175 L500 175 Q530 175 548 198 L596 262 L626 270 Q650 276 650 300 L650 320 L150 320 L150 300 Q150 286 170 282 Z"/>
+    <circle cx="260" cy="322" r="46"/>
+    <circle cx="540" cy="322" r="46"/>
+  </g>
+  <!-- vidros -->
+  <g fill="#eef0f3">
+    <path d="M262 204 L238 262 L370 262 L370 204 Z"/>
+    <path d="M392 204 L392 262 L560 262 L520 204 Z"/>
+  </g>
+  <!-- rodas -->
+  <g fill="#eef0f3">
+    <circle cx="260" cy="322" r="22"/>
+    <circle cx="540" cy="322" r="22"/>
+  </g>
+  <text x="400" y="398" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="30" fill="#8a929e">Sem fotografia</text>
+</svg>

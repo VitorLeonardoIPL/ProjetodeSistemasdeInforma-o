@@ -6,6 +6,7 @@ use common\models\categoria;
 use common\models\perfil;
 use common\models\requisicao;
 use common\models\User;
+use common\models\viatura;
 use Yii;
 use yii\console\Controller;
 
@@ -121,6 +122,51 @@ class SeedController extends Controller
                 echo "Pedido para $destino criado na categoria {$categoria->nome}\n";
             } else {
                 echo "Erro no pedido para $destino\n";
+            }
+        }
+    }
+
+    // php yii seed/viaturas (as 5 viaturas da frota, ligadas aos calendarios Google que ja existem)
+    // os dados (marca, modelo, combustivel, categoria) sao de teste, a matricula e o calendario sao os reais
+    public function actionViaturas()
+    {
+        //matricula => [marca, modelo, combustivel, categoria, caracteristicas, id do calendario Google]
+        $viaturas = [
+            '07-SO-68' => ['Renault', 'Clio', 'Gasolina', 'Ligeiro', '5 lugares, ar condicionado', '2d3d36d55c63fbb4f22f4796a59a4a61b486cc8b95c8d3e6089eaf657e38633c@group.calendar.google.com'],
+            '10-GV-74' => ['Peugeot', '208', 'Diesel', 'Ligeiro', '5 lugares, ar condicionado', '73cfe21160d67242cf24342f39f1f60df1602fd2f70739b7354327e1e7b0153d@group.calendar.google.com'],
+            '19-30-VV' => ['Toyota', 'Yaris', 'Híbrido', 'Ligeiro', '5 lugares, ar condicionado', '52006c96a0ce71e3b0ccbd426ea7af4e72ab41fea229241b8182420994b150c9@group.calendar.google.com'],
+            '78-DE-68' => ['Renault', 'Master', 'Diesel', 'Mercadorias', 'Carrinha de carga, 3 lugares', 'd1b06e719b7a17e0f70dffe7ff97cbfe3b55d1b64924d43cf8385c00b0ecfd8e@group.calendar.google.com'],
+            '80-DE-87' => ['Ford', 'Transit', 'Diesel', 'Mercadorias', 'Carrinha de carga, 3 lugares', '453e0f7c3ebb8c84f80f295d50e4b770ed7f8f063300cdbf14e0701cbb065bd8@group.calendar.google.com'],
+        ];
+
+        foreach ($viaturas as $matricula => $dados) {
+            //se a viatura ja existe nao cria outra nem muda o que la esta
+            if (viatura::findOne(['matricula' => $matricula])) {
+                echo "$matricula: ja existia\n";
+                continue;
+            }
+
+            //a categoria e criada se ainda nao existir (Ligeiro e Mercadorias)
+            $categoria = categoria::findOne(['nome' => $dados[3]]);
+            if (!$categoria) {
+                $categoria = new categoria(['nome' => $dados[3]]);
+                $categoria->save();
+            }
+
+            $viatura = new viatura();
+            $viatura->matricula = $matricula;
+            $viatura->marca = $dados[0];
+            $viatura->modelo = $dados[1];
+            $viatura->combustivel = $dados[2];
+            $viatura->categoria_id = $categoria->id;
+            $viatura->caracteristicas = $dados[4];
+            $viatura->calendar_id = $dados[5];
+            $viatura->estado = viatura::ESTADO_DISPONIVEL;
+
+            if ($viatura->save()) {
+                echo "$matricula: criada ({$dados[0]} {$dados[1]}, categoria {$categoria->nome})\n";
+            } else {
+                echo "$matricula: erro (" . json_encode($viatura->getErrors(), JSON_UNESCAPED_UNICODE) . ")\n";
             }
         }
     }
