@@ -14,7 +14,8 @@ return [
     'language' => 'pt',
     'basePath' => dirname(__DIR__),
     'controllerNamespace' => 'backend\controllers',
-    'bootstrap' => ['log'],
+    //a SessaoBootstrap poe no authTimeout o tempo de expiracao da sessao que esta nos Parametros
+    'bootstrap' => ['log', \backend\components\SessaoBootstrap::class],
     'modules' => [
         'api' => [
             'class' => 'backend\modules\api\ModuleAPI',

@@ -6,6 +6,8 @@ namespace backend\tests\Functional;
 
 use backend\tests\Support\FunctionalTester;
 use common\fixtures\UserFixture;
+use common\models\User;
+use Yii;
 
 final class LoginCest
 {
@@ -21,13 +23,20 @@ final class LoginCest
 
     public function loginUser(FunctionalTester $I): void
     {
-        $I->amOnRoute('/site/login');
-        $I->fillField('Your Username', 'erau');
-        $I->fillField('Your Password', 'password_0');
-        $I->click('login-button');
+        //o erau precisa do role coordenador para entrar no back-office
+        $utilizador = User::findByUsername('erau');
+        $auth = Yii::$app->authManager;
+        //tirar roles que tenham ficado de outros testes e dar so o de coordenador
+        $auth->revokeAll($utilizador->id);
+        $auth->assign($auth->getRole('coordenador'), $utilizador->id);
 
-        $I->seeLink('Logout (erau)');
-        $I->dontSeeLink('Login');
-        $I->dontSeeLink('Signup');
+        $I->amOnRoute('/site/login');
+        $I->submitForm('#login-form', [
+            'LoginForm[username]' => 'erau',
+            'LoginForm[password]' => 'password_0',
+        ]);
+
+        //o link de sair do layout do FrotaGest chama-se Terminar sessao
+        $I->seeLink('Terminar sessão');
     }
 }
