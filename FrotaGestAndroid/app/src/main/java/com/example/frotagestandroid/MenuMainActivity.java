@@ -97,6 +97,16 @@ public class MenuMainActivity extends AppCompatActivity {
             binding.toolbar.setTitle(menuItem.getTitle());
             carregarFragmento(new PerfilFragment());
             binding.bottomNavigation.getMenu().findItem(R.id.navPerfil).setChecked(true);
+        } else if (id == R.id.navHistorico) {
+            //o Histórico é um atalho: a mesma lista dos pedidos, já no filtro Histórico
+            binding.toolbar.setTitle(menuItem.getTitle());
+            ListaRequisicoesFragment fragmento = new ListaRequisicoesFragment();
+            //o Bundle leva ao fragmento o filtro com que deve abrir
+            Bundle argumentos = new Bundle();
+            argumentos.putString("FILTRO", "Historico");
+            fragmento.setArguments(argumentos);
+            carregarFragmento(fragmento);
+            binding.bottomNavigation.getMenu().findItem(R.id.navPedidos).setChecked(true);
         } else if (id == R.id.navViaturas) {
             //as Viaturas só existem na barra lateral, por isso não há nada para marcar na barra de baixo
             binding.toolbar.setTitle(menuItem.getTitle());
@@ -110,7 +120,6 @@ public class MenuMainActivity extends AppCompatActivity {
         } else if (id == R.id.navLogout) {
             terminarSessao();
         }
-        //o Histórico ainda não tem ecrã
         menuItem.setChecked(true);
         binding.drawerLayout.closeDrawer(GravityCompat.START);
         return true;

@@ -79,6 +79,7 @@ public class ListaRequisicoesFragment extends Fragment implements RequisicoesLis
         binding.btnAtivas.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                requireActivity().setTitle(R.string.nav_pedidos);
                 filtro="Ativas";
                 filtrarRequisicoes();
             }
@@ -86,6 +87,7 @@ public class ListaRequisicoesFragment extends Fragment implements RequisicoesLis
         binding.btnPendentes.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                requireActivity().setTitle(R.string.nav_pedidos);
                 filtro="Pendentes";
                 filtrarRequisicoes();
             }
@@ -107,7 +109,10 @@ public class ListaRequisicoesFragment extends Fragment implements RequisicoesLis
             }
         });
 
-        //mostra logo as ativas quando o ecrã abre
+        //se vim do item Histórico da barra lateral, o filtro vem no Bundle
+        if(getArguments()!=null)
+            filtro=getArguments().getString("FILTRO", filtro);
+        //mostra logo os pedidos do filtro (normalmente as ativas)
         filtrarRequisicoes();
         //primeiro mostra o que está na BD local, depois pede os pedidos à API
         SingletonGestorRequisicoes.getInstance(requireContext()).getAllRequisicoesAPI(requireContext(), this);
