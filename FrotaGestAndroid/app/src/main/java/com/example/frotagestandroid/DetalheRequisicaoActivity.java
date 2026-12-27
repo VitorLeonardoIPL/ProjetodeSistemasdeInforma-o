@@ -25,7 +25,8 @@ import com.example.frotagestandroid.modelo.Viatura;
 //ecrã de detalhe de uma requisição
 //É aberto pela lista quando se clica numa linha, e recebe pelo Intent o IDREQUISICAO.
 //Mostra a viatura, os km, as datas e o estado das checklists, e tem o botão para a receção/entrega.
-//Na barra de cima aparece o icone de cancelar, mas só se o pedido estiver Pendente.
+//Na barra de cima aparecem o lápis (editar) e o icone de cancelar, mas só se o pedido estiver Pendente.
+//O lápis abre o NovoPedidoActivity com o IDREQUISICAO, que assim passa a ser o ecrã de editar.
 //Depende de: activity_detalhe_requisicao.xml, menu_remover.xml e SingletonGestorRequisicoes.
 //Para reciclar: o icone na barra funciona sempre igual: menu xml + onCreateOptionsMenu + onOptionsItemSelected.
 public class DetalheRequisicaoActivity extends AppCompatActivity {
@@ -73,7 +74,7 @@ public class DetalheRequisicaoActivity extends AppCompatActivity {
     }
 
     //usa o atributo requisicao para preencher o ecrã
-    //é chamado no onCreate e outra vez quando se volta da checklist (para mostrar "Preenchida")
+    //é chamado no onCreate e outra vez quando se volta da checklist ou do editar
     private void ApresentarRequisicao() {
         setTitle(getString(R.string.titulo_pedido)+requisicao.getId());
         binding.tvEstado.setText(requisicao.getEstado());
@@ -117,10 +118,12 @@ public class DetalheRequisicaoActivity extends AppCompatActivity {
         }
     }
 
-    //volta aqui quando se fecha o ecra da checklist
+    //volta aqui quando se fecha o ecra da checklist ou o de editar
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
-        if(requestCode==CHECKLIST && resultCode==RESULT_OK){
+        if((requestCode==CHECKLIST || requestCode==MenuMainActivity.EDIT) && resultCode==RESULT_OK){
+            //vou buscar outra vez o pedido ao Singleton, já com as alterações
+            requisicao=SingletonGestorRequisicoes.getInstance(getApplicationContext()).getRequisicao(requisicao.getId());
             //atualizo este ecra
             ApresentarRequisicao();
             //e passo o OK para a lista tambem se atualizar
@@ -133,7 +136,7 @@ public class DetalheRequisicaoActivity extends AppCompatActivity {
     //é chamado pelo android depois do onCreate. Se devolver false, a barra fica sem icones
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        //so se pode cancelar um pedido pendente, por isso so nesse caso o icone aparece
+        //so se pode editar ou cancelar um pedido pendente, por isso so nesse caso os icones aparecem
         if(requisicao!=null && requisicao.getEstado().equals("Pendente")){
             getMenuInflater().inflate(R.menu.menu_remover, menu);
             return super.onCreateOptionsMenu(menu);
@@ -142,9 +145,16 @@ public class DetalheRequisicaoActivity extends AppCompatActivity {
     }
 
     //chamado quando se clica num icone da barra de cima
-    //o id do item (itemRemover) vem do menu_remover.xml, se houvesse mais icones era um if para cada
+    //os ids (itemEditar e itemRemover) vêm do menu_remover.xml, há um if para cada icone
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if(item.getItemId()==R.id.itemEditar){
+            //EDITAR: abro o ecrã do pedido e envio o id, é o id que o faz abrir em modo editar
+            Intent intent=new Intent(this, NovoPedidoActivity.class);
+            intent.putExtra("IDREQUISICAO", requisicao.getId());
+            startActivityForResult(intent, MenuMainActivity.EDIT);
+            return true;
+        }
         if(item.getItemId()==R.id.itemRemover){
             confirmarCancelamento();
             return true;

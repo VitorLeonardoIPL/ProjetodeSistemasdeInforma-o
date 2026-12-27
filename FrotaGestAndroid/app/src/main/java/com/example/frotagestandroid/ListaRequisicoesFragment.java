@@ -31,7 +31,7 @@ import java.util.ArrayList;
 //Depende de: ListaRecyclerAdaptador (desenha as linhas), SingletonGestorRequisicoes (os dados)
 //e do layout fragment_lista_requisicoes.xml.
 //Para reciclar: para listar outra coisa uso a mesma receita (lista -> adaptador -> LayoutManager -> setAdapter)
-//e o filtrarRequisicoes() muda para filtrar os novos dados.
+//Os passos todos para fazer uma cópia estão no comentário do ListaRecyclerAdaptador.java
 //FICHEIROS LIGADOS À RECYCLERVIEW (todos a partir de FrotaGestAndroid\app\src\main\):
 //  1. res\layout\fragment_lista_requisicoes.xml  -> tem a RecyclerView (id rvRequisicoes) e os botões de filtro
 //  2. res\layout\item_lista_requisicao.xml       -> o desenho de UMA linha da lista
@@ -40,38 +40,8 @@ import java.util.ArrayList;
 //  5. java\com\example\frotagestandroid\modelo\Requisicao.java -> os dados de cada linha
 //  6. java\com\example\frotagestandroid\modelo\SingletonGestorRequisicoes.java -> dá a lista (getRequisicoesBD())
 //
-//SE QUISER COPIAR ESTA RECYCLERVIEW PARA OUTROS DADOS (ex: Viaturas), O QUE TENHO DE FAZER
-//(os caminhos são a partir de FrotaGestAndroid\app\src\main\ e "atual" é o ficheiro que existe agora):
-//  1º Modelo: a classe com os dados de cada linha
-//       atual: Requisicao -> java\com\example\frotagestandroid\modelo\Requisicao.java
-//       para viaturas: a Viatura já existe -> java\com\example\frotagestandroid\modelo\Viatura.java
-//       (se fosse outra coisa, criava a classe nova na mesma pasta modelo)
-//  2º Singleton: criar um método que devolve a lista
-//       atual: getRequisicoesBD() -> java\com\example\frotagestandroid\modelo\SingletonGestorRequisicoes.java
-//       fazer no MESMO ficheiro um getViaturas() igual: return new ArrayList<>(viaturas);  (só há um Singleton)
-//  3º Layout da linha: o desenho de uma linha
-//       atual: res\layout\item_lista_requisicao.xml
-//       copiar para res\layout\item_lista_viatura.xml e trocar os TextView e os ids pelos campos da viatura
-//  4º Adaptador: liga os dados às linhas
-//       atual: java\com\example\frotagestandroid\adaptadores\ListaRecyclerAdaptador.java
-//       copiar para java\com\example\frotagestandroid\adaptadores\ListaViaturasAdaptador.java e mudar:
-//         - Requisicao por Viatura (na lista, na interface do clique e no bind)
-//         - ItemListaRequisicaoBinding por ItemListaViaturaBinding (o nome sai do nome do xml novo)
-//         - os setText do bind() para os campos da viatura
-//  5º Layout do ecrã: onde está a RecyclerView
-//       atual: res\layout\fragment_lista_requisicoes.xml (RecyclerView com id rvRequisicoes)
-//       no ecrã novo (ex: res\layout\fragment_lista_viaturas.xml) pôr uma RecyclerView com outro id (ex: rvViaturas)
-//  6º Fragmento (ou Activity): onde se liga tudo
-//       atual: java\com\example\frotagestandroid\ListaRequisicoesFragment.java -> método configurarRecyclerView()
-//       copiar para java\com\example\frotagestandroid\ListaViaturasFragment.java e repetir os passos:
-//         lista (Singleton) -> listener do clique -> new Adaptador(lista, listener) -> setLayoutManager -> setAdapter
-//       para abrir o ecrã novo pelo menu: item novo em res\menu\menu_drawer.xml e um else if no MenuMainActivity.java
-//  O resto (ViewHolder, onCreateViewHolder, getItemCount, atualizarLista) fica igual.
 
 public class ListaRequisicoesFragment extends Fragment {
-
-    //servem para saber de que ecrã se está a voltar (o onActivityResult recebe este número de volta)
-    private static final int CRIAR = 10, DETALHE = 20;
 
     //class binding gerada pelo layout fragment_lista_requisicoes
     private FragmentListaRequisicoesBinding binding;
@@ -83,10 +53,10 @@ public class ListaRequisicoesFragment extends Fragment {
 
     private SearchView searchView;
 
-    //guardam o botão de filtro escolhido e o texto escrito na pesquisa
-    //estão fora dos métodos para o filtrarRequisicoes() poder usá-los sempre que é chamado
+    //FILTROS: guarda o botão escolhido ("Ativas", "Pendentes" ou "Historico")
+    //está fora dos métodos para o filtrarRequisicoes() o poder usar sempre que é chamado
+    //começa em "Ativas", que é o que aparece quando o ecrã abre
     private String filtro="Ativas";
-    private String textoPesquisa="";
 
     public ListaRequisicoesFragment() {
         // Required empty public constructor
@@ -101,7 +71,10 @@ public class ListaRequisicoesFragment extends Fragment {
         setHasOptionsMenu(true);
         configurarRecyclerView();
 
-        //cada botão muda o filtro e volta a mostrar a lista
+        //FILTROS: cada botão faz 2 coisas: 1º guarda o seu nome em filtro  2º manda filtrar a lista
+        //Os botões (btnAtivas, btnPendentes, btnHistorico) estão no fragment_lista_requisicoes.xml
+        //e o texto deles no strings.xml (filtro_ativas, filtro_pendentes, filtro_historico)
+        //Para ter outro botão: criar no xml, copiar um bloco destes e acrescentar um else if no filtrarRequisicoes()
         binding.btnAtivas.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -129,7 +102,7 @@ public class ListaRequisicoesFragment extends Fragment {
             @Override
             public void onClick(View v) {
                 Intent intent=new Intent(requireActivity(), NovoPedidoActivity.class);
-                startActivityForResult(intent,CRIAR);
+                startActivityForResult(intent,MenuMainActivity.CREATE);
             }
         });
 
@@ -152,7 +125,7 @@ public class ListaRequisicoesFragment extends Fragment {
                 //envio o id do pedido clicado para o ecrã de detalhe
                 Intent intent=new Intent(requireActivity(), DetalheRequisicaoActivity.class);
                 intent.putExtra("IDREQUISICAO", r.getId());
-                startActivityForResult(intent,DETALHE);
+                startActivityForResult(intent,MenuMainActivity.EDIT);
             }
         };
 
@@ -166,26 +139,26 @@ public class ListaRequisicoesFragment extends Fragment {
         binding.rvRequisicoes.setAdapter(adaptador);
     }
 
-    //cria uma lista temporaria só com as requisições do filtro e da pesquisa
+    //FILTROS: cria uma lista temporaria só com as requisições do botão escolhido
     //Obs: nao alterar o modelo que está no Singleton, por isso copio para uma lista nova
-    //é chamado: ao abrir o ecrã, ao clicar num botão de filtro, ao escrever na pesquisa e ao voltar de outro ecrã
-    //no fim o adaptador recebe a lista nova e a RecyclerView volta a desenhar
+    //é chamado: ao abrir o ecrã, ao clicar num botão de filtro e ao voltar de outro ecrã
+    //no fim o adaptador recebe a lista nova (atualizarLista) e a RecyclerView volta a desenhar
+    //  Pendentes -> estado Pendente
+    //  Historico -> estado Concluída ou Recusada (os pedidos que já acabaram)
+    //  Ativas    -> todos os outros (Pendente, Aprovada e Em curso)
     private void filtrarRequisicoes() {
         ArrayList<Requisicao> tempRequisicoes=new ArrayList<>();
         for(Requisicao r:SingletonGestorRequisicoes.getInstance(requireContext()).getRequisicoesBD()){
-            //o destino tem de conter o texto pesquisado
-            if(r.getDestino().toLowerCase().contains(textoPesquisa.toLowerCase())){
-                if(filtro.equals("Pendentes")){
-                    if(r.getEstado().equals("Pendente"))
-                        tempRequisicoes.add(r);
-                }else if(filtro.equals("Historico")){
-                    if(r.getEstado().equals("Concluída") || r.getEstado().equals("Recusada"))
-                        tempRequisicoes.add(r);
-                }else{
-                    //ativas: todas menos as que já foram concluidas (como no mockup)
-                    if(!r.getEstado().equals("Concluída"))
-                        tempRequisicoes.add(r);
-                }
+            if(filtro.equals("Pendentes")){
+                if(r.getEstado().equals("Pendente"))
+                    tempRequisicoes.add(r);
+            }else if(filtro.equals("Historico")){
+                if(r.getEstado().equals("Concluída") || r.getEstado().equals("Recusada"))
+                    tempRequisicoes.add(r);
+            }else{
+                //ativas: tiro as concluidas e as recusadas (o ! quer dizer "nao")
+                if(!r.getEstado().equals("Concluída") && !r.getEstado().equals("Recusada"))
+                    tempRequisicoes.add(r);
             }
         }
         adaptador.atualizarLista(tempRequisicoes);
@@ -195,7 +168,8 @@ public class ListaRequisicoesFragment extends Fragment {
     //RESULT_OK quer dizer que houve alterações (é definido no setResult())
     @Override
     public void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
-        if(requestCode==CRIAR || requestCode==DETALHE){
+        //CREATE e EDIT estão declarados no MenuMainActivity
+        if(requestCode==MenuMainActivity.CREATE || requestCode==MenuMainActivity.EDIT){
             if(resultCode== Activity.RESULT_OK){
                 //volto a filtrar para a lista mostrar os dados atualizados
                 filtrarRequisicoes();
@@ -205,6 +179,9 @@ public class ListaRequisicoesFragment extends Fragment {
         super.onActivityResult(requestCode, resultCode, data);
     }
 
+    //PESQUISA (igual à do Books_Login): a lupa vem do res\menu\menu_pesquisa.xml
+    //e só aparece porque no onCreateView está o setHasOptionsMenu(true)
+    //Procura pelo destino em TODOS os pedidos, não liga ao botão de filtro escolhido
     @Override
     public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
         super.onCreateOptionsMenu(menu, inflater);
@@ -216,8 +193,16 @@ public class ListaRequisicoesFragment extends Fragment {
             @Override
             public boolean onQueryTextChange(String newText) {
                 //sempre que ha alteraçoes no texto do SearchView executa este metodo
-                textoPesquisa=newText;
-                filtrarRequisicoes();
+                //Crio uma lista temporaria com os pedidos filtrados
+                //Obs: nao alterar o modelo que está no Singleton
+                ArrayList<Requisicao> tempRequisicoes=new ArrayList<>();
+                for(Requisicao r:SingletonGestorRequisicoes.getInstance(requireContext()).getRequisicoesBD()){
+                    //passo os 2 textos para minusculas para "lisboa" encontrar "Lisboa"
+                    //para procurar por outro campo troco o r.getDestino()
+                    if(r.getDestino().toLowerCase().contains(newText.toLowerCase()))
+                        tempRequisicoes.add(r);
+                }
+                adaptador.atualizarLista(tempRequisicoes);
                 return true;
             }
 

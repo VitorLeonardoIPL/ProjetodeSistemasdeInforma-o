@@ -14,15 +14,21 @@ import com.example.frotagestandroid.databinding.ActivityNovoPedidoBinding;
 import com.example.frotagestandroid.modelo.Requisicao;
 import com.example.frotagestandroid.modelo.SingletonGestorRequisicoes;
 
-//ecrã "Novo pedido": o colaborador preenche os dados e submete
-//É aberto pela lista (botão +). Valida o que foi escrito e, se estiver certo, grava na base de dados
-//através do Singleton e volta à lista com setResult(RESULT_OK) para ela se atualizar.
+//ecrã "Novo pedido" e "Editar pedido": é a MESMA janela para os dois (como o DetalhesLivroActivity do Books)
+//Como sabe qual é? Pelo que vem no Intent:
+//  - sem IDREQUISICAO (botão + da lista)     -> campos vazios, INSERE um pedido novo
+//  - com IDREQUISICAO (lápis do detalhe)     -> campos preenchidos, EDITA esse pedido
+//Valida o que foi escrito e, se estiver certo, grava na base de dados através do Singleton
+//e volta ao ecrã anterior com setResult(RESULT_OK) para ele se atualizar.
 //Depende de: activity_novo_pedido.xml (os campos), Requisicao e SingletonGestorRequisicoes.
 //Para reciclar: para outro formulário troco os campos do layout, o isPedidoValido() e o objeto que se cria.
 public class NovoPedidoActivity extends AppCompatActivity {
 
     //class binding gerada pelo layout activity_novo_pedido
     private ActivityNovoPedidoBinding binding;
+
+    //EDITAR: o pedido que está a ser editado. Fica null quando é um pedido novo
+    private Requisicao requisicao;
 
     //guardam o que foi escrito nas EditText (ficam fora dos métodos para o isPedidoValido() preencher
     //e o onClickSubmeter() usar na criação do pedido)
@@ -44,22 +50,58 @@ public class NovoPedidoActivity extends AppCompatActivity {
             return insets;
         });
 
-        //2º título da ActionBar
-        setTitle(R.string.novo_pedido);
+        //2º EDITAR: ver se veio um id no Intent (quem o envia é o DetalheRequisicaoActivity)
+        //se não vier nada fica 0, não existe pedido 0 e por isso requisicao fica null
+        int id=getIntent().getIntExtra("IDREQUISICAO", 0);
+        requisicao=SingletonGestorRequisicoes.getInstance(getApplicationContext()).getRequisicao(id);
+        if(requisicao!=null){
+            //editar: mudo o título, o texto do botão e preencho os campos
+            setTitle(R.string.editar_pedido);
+            binding.btnSubmeter.setText(R.string.guardar);
+            ApresentarRequisicao();
+        }else{
+            //novo: fica tudo como está no layout
+            setTitle(R.string.novo_pedido);
+        }
 
         //3º botão up (seta para voltar)
         if(getSupportActionBar()!=null)
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
     }
 
+    //EDITAR: escreve nas EditText os dados do pedido que se vai editar
+    private void ApresentarRequisicao() {
+        binding.etDataInicio.setText(requisicao.getDataInicio());
+        binding.etHoraInicio.setText(requisicao.getHoraInicio());
+        binding.etDataFim.setText(requisicao.getDataFim());
+        binding.etHoraFim.setText(requisicao.getHoraFim());
+        binding.etCategoria.setText(requisicao.getCategoria());
+        binding.etDestino.setText(requisicao.getDestino());
+        binding.etMotivo.setText(requisicao.getMotivo());
+    }
+
     //chamado pelo android:onClick do botão Submeter (esta no xml: android:onClick="onClickSubmeter")
     public void onClickSubmeter(View view) {
         if(isPedidoValido()){
-            //id 0 porque quem dá o número é a base de dados, idViatura 0 porque ainda não há viatura
-            Requisicao requisicao=new Requisicao(0, 0, destino, dataInicio, horaInicio, dataFim, horaFim,
-                    categoria, motivo, "Pendente");
-            SingletonGestorRequisicoes.getInstance(getApplicationContext()).adicionarRequisicaoBD(requisicao);
-            //marco que houve alterações para a lista se atualizar quando voltar
+            if(requisicao==null){
+                //INSERIR
+                //id 0 porque quem dá o número é a base de dados, idViatura 0 porque ainda não há viatura
+                Requisicao novaRequisicao=new Requisicao(0, 0, destino, dataInicio, horaInicio, dataFim, horaFim,
+                        categoria, motivo, "Pendente");
+                SingletonGestorRequisicoes.getInstance(getApplicationContext()).adicionarRequisicaoBD(novaRequisicao);
+            }else{
+                //EDITAR: 1º altero o objeto com os set (o id, a viatura e o estado não mudam)
+                requisicao.setDataInicio(dataInicio);
+                requisicao.setHoraInicio(horaInicio);
+                requisicao.setDataFim(dataFim);
+                requisicao.setHoraFim(horaFim);
+                requisicao.setCategoria(categoria);
+                requisicao.setDestino(destino);
+                requisicao.setMotivo(motivo);
+                //2º gravo as alterações na base de dados
+                SingletonGestorRequisicoes.getInstance(getApplicationContext()).editarRequisicaoBD(requisicao);
+            }
+            //marco que houve alterações para o ecrã anterior se atualizar quando voltar
             setResult(RESULT_OK);
             finish();
         } else {

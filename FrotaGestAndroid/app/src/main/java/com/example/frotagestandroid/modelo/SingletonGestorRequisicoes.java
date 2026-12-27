@@ -100,6 +100,12 @@ public class SingletonGestorRequisicoes {
         return null;
     }
 
+    //Devolve uma copia da lista das viaturas, assim nao se mexe na original fora desta classe
+    //(é este metodo que alimenta a grelha do GrelhaViaturasFragment)
+    public ArrayList<Viatura> getViaturas() {
+        return new ArrayList<>(viaturas);
+    }
+
     //Devolve a viatura com o id recebido (null se não existir)
     //(usado na lista e no detalhe, a requisição só guarda o id da viatura)
     public Viatura getViatura(int id) {

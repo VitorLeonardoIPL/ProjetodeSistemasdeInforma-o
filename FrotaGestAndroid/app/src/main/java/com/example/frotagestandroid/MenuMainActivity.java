@@ -27,6 +27,12 @@ import com.google.android.material.navigation.NavigationView;
 //e acrescentar um else if nos selecionarItemMenu() e selecionarItemBarra().
 public class MenuMainActivity extends AppCompatActivity {
 
+    //códigos usados no startActivityForResult (iguais aos do Books_Login)
+    //servem para, no onActivityResult, saber de que ecrã se está a voltar
+    //CREATE = voltei do Novo pedido    EDIT = voltei do Detalhe do pedido
+    //Onde se usam: no ListaRequisicoesFragment, como MenuMainActivity.CREATE e MenuMainActivity.EDIT
+    public static final int CREATE = 10, EDIT = 20;
+
     //class binding gerada pelo layout activity_menu_main
     private ActivityMenuMainBinding binding;
     private String email;
@@ -87,10 +93,14 @@ public class MenuMainActivity extends AppCompatActivity {
             binding.toolbar.setTitle(menuItem.getTitle());
             carregarFragmento(new PerfilFragment());
             binding.bottomNavigation.getMenu().findItem(R.id.navPerfil).setChecked(true);
+        } else if (id == R.id.navViaturas) {
+            //as Viaturas só existem na barra lateral, por isso não há nada para marcar na barra de baixo
+            binding.toolbar.setTitle(menuItem.getTitle());
+            carregarFragmento(new GrelhaViaturasFragment());
         } else if (id == R.id.navLogout) {
             terminarSessao();
         }
-        //Viaturas, Histórico e Configuração do servidor ainda não têm ecrã
+        //Histórico e Configuração do servidor ainda não têm ecrã
         menuItem.setChecked(true);
         binding.drawerLayout.closeDrawer(GravityCompat.START);
         return true;

@@ -27,6 +27,9 @@
     <string name="hint_destino">Destino (cidade ou morada)</string>
     <string name="hint_motivo">Motivo profissional da deslocação</string>
     <string name="submeter_pedido">Submeter pedido</string>
+    <!-- editar pedido: título do ecrã e do lápis, e texto do botão -->
+    <string name="editar_pedido">Editar pedido</string>
+    <string name="guardar">Guardar</string>
     <string name="lbl_viatura">Viatura atribuída</string>
     <string name="lbl_quilometros">Quilómetros da viatura</string>
     <string name="lbl_checklist">Checklist</string>
