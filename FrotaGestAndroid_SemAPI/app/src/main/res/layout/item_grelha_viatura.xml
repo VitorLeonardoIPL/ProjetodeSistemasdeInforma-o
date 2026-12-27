@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- um quadrado da grelha: é repetido para cada viatura.
+     É o GrelhaRecyclerAdaptador que o enche (ver o bind): fotografia, marca e modelo, matrícula e categoria.
+     Sem cores fixas: usa as do tema, assim funciona no modo claro e no escuro.
+     Os textos tools:text só aparecem no Android Studio, na app é o Java que escreve. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_horizontal"
+    android:orientation="horizontal"
+    android:padding="8dp"
+    android:weightSum="1">
+
+    <!-- LinearLayout interior: ocupa 90% da largura do quadrado -->
+    <LinearLayout
+        android:id="@+id/layoutViatura"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="0.9"
+        android:orientation="vertical">
+
+        <!-- fotografia da viatura -->
+        <ImageView
+            android:id="@+id/imgViatura"
+            android:layout_width="match_parent"
+            android:layout_height="100dp"
+            android:contentDescription="@null"
+            android:scaleType="fitCenter" />
+
+        <!-- marca e modelo -->
+        <TextView
+            android:id="@+id/tvMarcaModelo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            tools:text="Renault Clio" />
+
+        <!-- matrícula -->
+        <TextView
+            android:id="@+id/tvMatricula"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            tools:text="AA-12-BC" />
+
+        <!-- categoria, com a cor principal como o estado na lista dos pedidos -->
+        <TextView
+            android:id="@+id/tvCategoria"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="@color/colorPrimary"
+            tools:text="Ligeiro" />
+
+    </LinearLayout>
+
+</LinearLayout>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ecrã de login (LoginActivity): email, palavra-passe e botão Entrar.
-     O Java valida os campos e abre o MenuMainActivity, enviando o email no Intent. -->
+<!-- ecrã de login (LoginActivity): username, palavra-passe e botão Entrar.
+     O Java valida os campos e abre o MenuMainActivity, enviando o username no Intent. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -41,17 +41,16 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/email"
+        android:text="@string/username"
         android:textStyle="bold" />
 
     <EditText
-        android:id="@+id/etEmail"
+        android:id="@+id/etUsername"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="@string/email"
-        android:autofillHints="emailAddress"
-        android:inputType="textEmailAddress"
-        android:text="user@ulo.pt"/>
+        android:hint="@string/username"
+        android:autofillHints="username"
+        android:inputType="text"/>
 
     <TextView
         android:layout_width="wrap_content"
@@ -66,8 +65,7 @@
         android:layout_height="wrap_content"
         android:hint="@string/password"
         android:autofillHints="password"
-        android:inputType="textPassword"
-        android:text="1234"/>
+        android:inputType="textPassword"/>
 
     <Button
         android:id="@+id/btnLogin"
@@ -84,6 +82,19 @@
         android:layout_marginTop="16dp"
         android:gravity="center"
         android:text="@string/esqueci_password"
+        android:textColor="@color/colorPrimary" />
+
+    <!-- link para a configuração do servidor. Está aqui para se poder corrigir o endereço
+         mesmo quando não se consegue entrar. O clique chama o onClickServidor do LoginActivity -->
+    <TextView
+        android:id="@+id/tvServidor"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:minHeight="48dp"
+        android:onClick="onClickServidor"
+        android:text="@string/nav_servidor"
         android:textColor="@color/colorPrimary" />
 
     <Space

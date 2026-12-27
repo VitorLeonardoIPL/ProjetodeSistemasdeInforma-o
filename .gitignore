@@ -3,3 +3,5 @@
 
 # credenciais Google, nunca vao para o git
 client_secret_*.json
+
+frotagest-*.json

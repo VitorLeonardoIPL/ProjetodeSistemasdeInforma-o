@@ -25,7 +25,7 @@ public class RequisicaoBDHelper extends SQLiteOpenHelper {
 
     //nome dos campos (colunas da tabela)
     private static final String ID="id", ID_VIATURA="idviatura", DESTINO="destino", DATA_INICIO="datainicio",
-            HORA_INICIO="horainicio", DATA_FIM="datafim", HORA_FIM="horafim", CATEGORIA="categoria",
+            DATA_FIM="datafim", CATEGORIA="categoria",
             MOTIVO="motivo", ESTADO="estado";
 
     //é por este objeto que se mexe na base de dados
@@ -34,7 +34,8 @@ public class RequisicaoBDHelper extends SQLiteOpenHelper {
 
     public RequisicaoBDHelper(@Nullable Context context) {
         //o 1 é a versão da base de dados
-        super(context, BD_NAME, null, 1);
+        //versão 2: saíram as horas, o onUpgrade recria a tabela
+        super(context, BD_NAME, null, 2);
         //abre a base de dados para ler e escrever
         db = getWritableDatabase();
     }
@@ -48,9 +49,7 @@ public class RequisicaoBDHelper extends SQLiteOpenHelper {
                 + ID_VIATURA +" Integer, "
                 + DESTINO +" Text Not Null, "
                 + DATA_INICIO +" Text Not Null, "
-                + HORA_INICIO +" Text Not Null, "
                 + DATA_FIM +" Text Not Null, "
-                + HORA_FIM +" Text Not Null, "
                 + CATEGORIA +" Text Not Null, "
                 + MOTIVO +" Text Not Null, "
                 + ESTADO +" Text Not Null ); ";
@@ -71,12 +70,12 @@ public class RequisicaoBDHelper extends SQLiteOpenHelper {
         //o ContentValues junta os pares coluna/valor que vão ser gravados
         ContentValues content=new ContentValues();
         //nao coloco o ID pois é autoincrimental
+        //o ID é o que vem da API
+        content.put(ID, r.getId());
         content.put(ID_VIATURA, r.getIdViatura());
         content.put(DESTINO, r.getDestino());
         content.put(DATA_INICIO, r.getDataInicio());
-        content.put(HORA_INICIO, r.getHoraInicio());
         content.put(DATA_FIM, r.getDataFim());
-        content.put(HORA_FIM, r.getHoraFim());
         content.put(CATEGORIA, r.getCategoria());
         content.put(MOTIVO, r.getMotivo());
         content.put(ESTADO, r.getEstado());
@@ -95,9 +94,7 @@ public class RequisicaoBDHelper extends SQLiteOpenHelper {
         content.put(ID_VIATURA, r.getIdViatura());
         content.put(DESTINO, r.getDestino());
         content.put(DATA_INICIO, r.getDataInicio());
-        content.put(HORA_INICIO, r.getHoraInicio());
         content.put(DATA_FIM, r.getDataFim());
-        content.put(HORA_FIM, r.getHoraFim());
         content.put(CATEGORIA, r.getCategoria());
         content.put(MOTIVO, r.getMotivo());
         content.put(ESTADO, r.getEstado());
@@ -105,6 +102,11 @@ public class RequisicaoBDHelper extends SQLiteOpenHelper {
         //o ? é substituido pelo id da requisição
         int numLinhas=db.update(TABLE_NAME,content,ID + "=?", new String[]{r.getId()+""});
         return numLinhas>0;
+    }
+
+    //apaga todos, antes de gravar os que vêm da API
+    public void removerTodasRequisicoesBD(){
+        db.delete(TABLE_NAME,null, null);
     }
 
     public boolean removerRequisicaoBD(Requisicao r){
@@ -116,15 +118,15 @@ public class RequisicaoBDHelper extends SQLiteOpenHelper {
     public ArrayList<Requisicao> getAllRequisicoesBD(){
         ArrayList<Requisicao> requisicoes = new ArrayList<>();
         //a ordem das colunas aqui é a mesma do construtor da Requisicao
-        Cursor cursor=db.query(TABLE_NAME,new String[]{ID,ID_VIATURA,DESTINO,DATA_INICIO,HORA_INICIO,
-                DATA_FIM,HORA_FIM,CATEGORIA,MOTIVO,ESTADO},null,null,null, null, null);
+        Cursor cursor=db.query(TABLE_NAME,new String[]{ID,ID_VIATURA,DESTINO,DATA_INICIO,
+                DATA_FIM,CATEGORIA,MOTIVO,ESTADO},null,null,null, null, null);
 
         //o cursor percorre o resultado linha a linha
         if(cursor.moveToFirst()){
             do{
                 Requisicao auxRequisicao=new Requisicao(cursor.getInt(0),cursor.getInt(1),cursor.getString(2),
                         cursor.getString(3),cursor.getString(4),cursor.getString(5),cursor.getString(6),
-                        cursor.getString(7),cursor.getString(8),cursor.getString(9));
+                        cursor.getString(7));
                 requisicoes.add(auxRequisicao);
             }while(cursor.moveToNext());
         }

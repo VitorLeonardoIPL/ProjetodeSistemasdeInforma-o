@@ -28,33 +28,25 @@ import java.util.ArrayList;
 //  5. java\com\example\frotagestandroid\modelo\Requisicao.java -> os dados de cada linha
 //  6. java\com\example\frotagestandroid\modelo\SingletonGestorRequisicoes.java -> dá a lista (getRequisicoesBD())
 //
-//SE QUISER COPIAR ESTA RECYCLERVIEW PARA OUTROS DADOS (ex: Viaturas), O QUE TENHO DE FAZER
-//(os caminhos são a partir de FrotaGestAndroid\app\src\main\ e "atual" é o ficheiro que existe agora):
-//  1º Modelo: a classe com os dados de cada linha
-//       atual: Requisicao -> java\com\example\frotagestandroid\modelo\Requisicao.java
-//       para viaturas: a Viatura já existe -> java\com\example\frotagestandroid\modelo\Viatura.java
-//       (se fosse outra coisa, criava a classe nova na mesma pasta modelo)
-//  2º Singleton: criar um mé_todo que devolve a lista
-//       atual: getRequisicoesBD() -> java\com\example\frotagestandroid\modelo\SingletonGestorRequisicoes.java
-//       fazer no MESMO ficheiro um getViaturas() igual: return new ArrayList<>(viaturas);  (só há um Singleton)
-//  3º Layout da linha: o desenho de uma linha
-//       atual: res\layout\item_lista_requisicao.xml
-//       copiar para res\layout\item_lista_viatura.xml e trocar os TextView e os ids pelos campos da viatura
-//  4º Adaptador: liga os dados às linhas
-//       atual: java\com\example\frotagestandroid\adaptadores\ListaRecyclerAdaptador.java
-//       copiar para java\com\example\frotagestandroid\adaptadores\ListaViaturasAdaptador.java e mudar:
-//         - Requisicao por Viatura (na lista, na interface do clique e no bind)
-//         - ItemListaRequisicaoBinding por ItemListaViaturaBinding (o nome sai do nome do xml novo)
-//         - os setText do bind() para os campos da viatura
-//  5º Layout do ecrã: onde está a RecyclerView
-//       atual: res\layout\fragment_lista_requisicoes.xml (RecyclerView com id rvRequisicoes)
-//       no ecrã novo (ex: res\layout\fragment_lista_viaturas.xml) pôr uma RecyclerView com outro id (ex: rvViaturas)
-//  6º Fragmento (ou Activity): onde se liga tudo
-//       atual: java\com\example\frotagestandroid\ListaRequisicoesFragment.java -> mé_todo configurarRecyclerView()
-//       copiar para java\com\example\frotagestandroid\ListaViaturasFragment.java e repetir os passos:
-//         lista (Singleton) -> listener do clique -> new Adaptador(lista, listener) -> setLayoutManager -> setAdapter
-//       para abrir o ecrã novo pelo menu: item novo em res\menu\menu_drawer.xml e um else if no MenuMainActivity.java
-//  O resto (ViewHolder, onCreateViewHolder, getItemCount, atualizarLista) fica igual.
+//============ COMO FAZER UMA CÓPIA DESTA LISTA PARA OUTROS DADOS (ex: Multas) ============
+//Os caminhos são a partir de FrotaGestAndroid\app\src\main\
+//Criar por esta ordem (cada um precisa dos anteriores):
+//  1º java\com\example\frotagestandroid\modelo\Multa.java  (copiar Requisicao.java)
+//  2º java\com\example\frotagestandroid\modelo\SingletonGestorRequisicoes.java  (NÃO copiar, só há um)
+//       acrescentar a lista das multas e um getMultas()
+//       (com dados da API é como o getViaturasBD(); para guardar no telemóvel é preciso uma
+//       classe como o RequisicaoBDHelper.java e um getMultasBD() como o getRequisicoesBD())
+//  3º res\layout\item_lista_multa.xml  (copiar item_lista_requisicao.xml) -> trocar os TextView e os ids
+//  4º java\...\adaptadores\ListaMultasAdaptador.java  (copiar este ficheiro) e trocar:
+//       Requisicao -> Multa, ItemListaRequisicaoBinding -> ItemListaMultaBinding,
+//       OnRequisicaoClickListener -> OnMultaClickListener, e as linhas do bind()
+//  5º res\layout\fragment_lista_multas.xml  (copiar fragment_lista_requisicoes.xml) -> RecyclerView com id rvMultas
+//  6º java\...\ListaMultasFragment.java  (copiar ListaRequisicoesFragment.java) e trocar os nomes,
+//       os filtros e o campo da pesquisa
+//  7º res\menu\menu_drawer.xml (item novo), res\values\strings.xml (título do item)
+//       e MenuMainActivity.java (um else if no selecionarItemMenu())
+//O resto (ViewHolder, onCreateViewHolder, getItemCount, atualizarLista) fica igual.
+//Para GRELHA em vez de lista: ver o comentário do GrelhaViaturasFragment.java
 public class ListaRecyclerAdaptador extends RecyclerView.Adapter<ListaRecyclerAdaptador.ItemViewHolder> {
 
     //a lista que está a ser mostrada neste momento

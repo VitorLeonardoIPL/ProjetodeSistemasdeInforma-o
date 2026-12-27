@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ecrã do perfil (PerfilFragment): nome, função, email e botão para terminar sessão.
-     O email é escrito pelo Java (vem do SharedPreferences), o nome e a função ainda são texto fixo
+<!-- ecrã do perfil (PerfilFragment): nome, função, username e botão para terminar sessão.
+     O username é escrito pelo Java (vem do SharedPreferences), o nome e a função ainda são texto fixo
      do strings.xml porque ainda não há API. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -48,9 +48,9 @@
                 android:layout_height="wrap_content"
                 android:text="@string/perfil_funcao" />
 
-            <!-- o email é preenchido no java -->
+            <!-- o username é preenchido no java -->
             <TextView
-                android:id="@+id/tvEmail"
+                android:id="@+id/tvUsername"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
         </LinearLayout>

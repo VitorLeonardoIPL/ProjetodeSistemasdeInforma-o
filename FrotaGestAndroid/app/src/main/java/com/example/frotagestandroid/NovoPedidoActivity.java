@@ -11,22 +11,30 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.frotagestandroid.databinding.ActivityNovoPedidoBinding;
+import com.example.frotagestandroid.listeners.RequisicaoListener;
 import com.example.frotagestandroid.modelo.Requisicao;
 import com.example.frotagestandroid.modelo.SingletonGestorRequisicoes;
+import com.example.frotagestandroid.utils.RequisicaoJsonParser;
 
-//ecrã "Novo pedido": o colaborador preenche os dados e submete
-//É aberto pela lista (botão +). Valida o que foi escrito e, se estiver certo, grava na base de dados
-//através do Singleton e volta à lista com setResult(RESULT_OK) para ela se atualizar.
+//ecrã "Novo pedido" e "Editar pedido": é a MESMA janela para os dois (como o DetalhesLivroActivity do Books)
+//Como sabe qual é? Pelo que vem no Intent:
+//  - sem IDREQUISICAO (botão + da lista)     -> campos vazios, INSERE um pedido novo
+//  - com IDREQUISICAO (lápis do detalhe)     -> campos preenchidos, EDITA esse pedido
+//Valida o que foi escrito e, se estiver certo, grava na base de dados através do Singleton
+//e volta ao ecrã anterior com setResult(RESULT_OK) para ele se atualizar.
 //Depende de: activity_novo_pedido.xml (os campos), Requisicao e SingletonGestorRequisicoes.
 //Para reciclar: para outro formulário troco os campos do layout, o isPedidoValido() e o objeto que se cria.
-public class NovoPedidoActivity extends AppCompatActivity {
+public class NovoPedidoActivity extends AppCompatActivity implements RequisicaoListener {
 
     //class binding gerada pelo layout activity_novo_pedido
     private ActivityNovoPedidoBinding binding;
 
+    //EDITAR: o pedido que está a ser editado. Fica null quando é um pedido novo
+    private Requisicao requisicao;
+
     //guardam o que foi escrito nas EditText (ficam fora dos métodos para o isPedidoValido() preencher
     //e o onClickSubmeter() usar na criação do pedido)
-    private String dataInicio, horaInicio, dataFim, horaFim, categoria, destino, motivo;
+    private String dataInicio, dataFim, categoria, destino, motivo;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,27 +52,59 @@ public class NovoPedidoActivity extends AppCompatActivity {
             return insets;
         });
 
-        //2º título da ActionBar
-        setTitle(R.string.novo_pedido);
+        //2º EDITAR: ver se veio um id no Intent (quem o envia é o DetalheRequisicaoActivity)
+        //se não vier nada fica 0, não existe pedido 0 e por isso requisicao fica null
+        int id=getIntent().getIntExtra("IDREQUISICAO", 0);
+        requisicao=SingletonGestorRequisicoes.getInstance(getApplicationContext()).getRequisicao(id);
+        if(requisicao!=null){
+            //editar: mudo o título, o texto do botão e preencho os campos
+            setTitle(R.string.editar_pedido);
+            binding.btnSubmeter.setText(R.string.guardar);
+            ApresentarRequisicao();
+        }else{
+            //novo: fica tudo como está no layout
+            setTitle(R.string.novo_pedido);
+        }
 
         //3º botão up (seta para voltar)
         if(getSupportActionBar()!=null)
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
     }
 
+    //EDITAR: escreve nas EditText os dados do pedido que se vai editar
+    private void ApresentarRequisicao() {
+        binding.etDataInicio.setText(requisicao.getDataInicio());
+        binding.etDataFim.setText(requisicao.getDataFim());
+        binding.etCategoria.setText(requisicao.getCategoria());
+        binding.etDestino.setText(requisicao.getDestino());
+        binding.etMotivo.setText(requisicao.getMotivo());
+    }
+
     //chamado pelo android:onClick do botão Submeter (esta no xml: android:onClick="onClickSubmeter")
     public void onClickSubmeter(View view) {
         if(isPedidoValido()){
-            //id 0 porque quem dá o número é a base de dados, idViatura 0 porque ainda não há viatura
-            Requisicao requisicao=new Requisicao(0, 0, destino, dataInicio, horaInicio, dataFim, horaFim,
-                    categoria, motivo, "Pendente");
-            SingletonGestorRequisicoes.getInstance(getApplicationContext()).adicionarRequisicaoBD(requisicao);
-            //marco que houve alterações para a lista se atualizar quando voltar
-            setResult(RESULT_OK);
-            finish();
+            //quem grava é a API, a resposta chega ao onRefreshDetalhes
+            if(requisicao==null){
+                Requisicao novaRequisicao=new Requisicao(0, 0, destino, dataInicio, dataFim,
+                        categoria, motivo, "Pendente");
+                SingletonGestorRequisicoes.getInstance(getApplicationContext()).adicionarRequisicaoAPI(novaRequisicao, this, this);
+            }else{
+                //faço uma cópia, se o servidor recusar o pedido antigo fica como estava
+                Requisicao alterada=new Requisicao(requisicao.getId(), requisicao.getIdViatura(), destino, dataInicio, dataFim,
+                        categoria, motivo, requisicao.getEstado());
+                SingletonGestorRequisicoes.getInstance(getApplicationContext()).editarRequisicaoAPI(alterada, this, this);
+            }
         } else {
             Toast.makeText(this, R.string.dados_incorretos, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    //chamado quando a API responde que correu bem
+    @Override
+    public void onRefreshDetalhes(int operacao) {
+        //RESULT_OK para quem abriu este ecrã atualizar
+        setResult(RESULT_OK);
+        finish();
     }
 
     //metodo para validar os campos do pedido
@@ -72,21 +112,19 @@ public class NovoPedidoActivity extends AppCompatActivity {
     private boolean isPedidoValido(){
         //1º vou buscar o texto de cada EditText através do binding
         dataInicio=binding.etDataInicio.getText().toString();
-        horaInicio=binding.etHoraInicio.getText().toString();
         dataFim=binding.etDataFim.getText().toString();
-        horaFim=binding.etHoraFim.getText().toString();
         categoria=binding.etCategoria.getText().toString().trim();
         destino=binding.etDestino.getText().toString().trim();
         motivo=binding.etMotivo.getText().toString().trim();
 
-        //2º as datas (dd/mm) e as horas (hh:mm) têm sempre 5 caracteres
-        if(dataInicio.length()!=5 || horaInicio.length()!=5 || dataFim.length()!=5 || horaFim.length()!=5)
+        //2º as datas (dd/mm/aaaa) têm sempre 10 caracteres
+        if(dataInicio.length()!=10 || dataFim.length()!=10)
             return false;
 
         //3º só aceito as 3 categorias que existem
-        String aux=categoria.toLowerCase();
-        if(!aux.equals("ligeiro") && !aux.equals("comercial") && !aux.equals("elétrico")){
-            binding.etCategoria.setError(getString(R.string.erro_categoria));
+        //só as categorias que existem no servidor
+        if(RequisicaoJsonParser.idCategoria(categoria)==0){
+            binding.etCategoria.setError(getString(R.string.erro_categoria)+RequisicaoJsonParser.nomesCategorias());
             return false;
         }
 
