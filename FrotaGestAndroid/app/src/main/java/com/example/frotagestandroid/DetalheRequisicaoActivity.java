@@ -18,6 +18,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.frotagestandroid.databinding.ActivityDetalheRequisicaoBinding;
+import com.example.frotagestandroid.listeners.DetalheListener;
+import com.example.frotagestandroid.listeners.RequisicaoListener;
 import com.example.frotagestandroid.modelo.Requisicao;
 import com.example.frotagestandroid.modelo.SingletonGestorRequisicoes;
 import com.example.frotagestandroid.modelo.Viatura;
@@ -29,7 +31,7 @@ import com.example.frotagestandroid.modelo.Viatura;
 //O lápis abre o NovoPedidoActivity com o IDREQUISICAO, que assim passa a ser o ecrã de editar.
 //Depende de: activity_detalhe_requisicao.xml, menu_remover.xml e SingletonGestorRequisicoes.
 //Para reciclar: o icone na barra funciona sempre igual: menu xml + onCreateOptionsMenu + onOptionsItemSelected.
-public class DetalheRequisicaoActivity extends AppCompatActivity {
+public class DetalheRequisicaoActivity extends AppCompatActivity implements RequisicaoListener, DetalheListener {
 
     //para saber que estou a voltar do ecra da checklist
     private static final int CHECKLIST = 30;
@@ -62,7 +64,9 @@ public class DetalheRequisicaoActivity extends AppCompatActivity {
         //3º obter a requisição ao Singleton e mostrar no layout
         requisicao= SingletonGestorRequisicoes.getInstance(getApplicationContext()).getRequisicao(id);
         if(requisicao!=null){
+            //primeiro mostra o que está na BD local, depois pede o detalhe à API
             ApresentarRequisicao();
+            SingletonGestorRequisicoes.getInstance(getApplicationContext()).getDetalheRequisicaoAPI(id, this, this);
         }else{
             //se não existir não há nada para mostrar
             finish();
@@ -94,8 +98,8 @@ public class DetalheRequisicaoActivity extends AppCompatActivity {
         }
 
         //2º dados do pedido
-        binding.tvLevantamento.setText(getString(R.string.levantamento)+requisicao.getDataInicio()+" - "+requisicao.getHoraInicio());
-        binding.tvEntrega.setText(getString(R.string.entrega_dois_pontos)+requisicao.getDataFim()+" - "+requisicao.getHoraFim());
+        binding.tvLevantamento.setText(getString(R.string.levantamento)+requisicao.getDataInicio());
+        binding.tvEntrega.setText(getString(R.string.entrega_dois_pontos)+requisicao.getDataFim());
         binding.tvDestino.setText(getString(R.string.destino)+requisicao.getDestino());
         binding.tvMotivo.setText(getString(R.string.motivo)+requisicao.getMotivo());
 
@@ -108,8 +112,8 @@ public class DetalheRequisicaoActivity extends AppCompatActivity {
 
     //chamado pelo android:onClick do botao Rececao e entrega
     public void onClickChecklist(View view) {
-        //so ha checklist se ja houver viatura e o pedido nao for pendente ou recusado
-        if(viatura==null || requisicao.getEstado().equals("Pendente") || requisicao.getEstado().equals("Recusada")){
+        //so ha checklist se ja houver viatura e o pedido nao for pendente, recusado ou cancelado
+        if(viatura==null || requisicao.getEstado().equals("Pendente") || requisicao.getEstado().equals("Recusada") || requisicao.getEstado().equals("Cancelada")){
             Toast.makeText(this, R.string.sem_checklist, Toast.LENGTH_SHORT).show();
         }else{
             Intent intent=new Intent(this, RececaoEntregaActivity.class);
@@ -172,10 +176,9 @@ public class DetalheRequisicaoActivity extends AppCompatActivity {
         builder.setPositiveButton(R.string.sim, new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
-                SingletonGestorRequisicoes.getInstance(getApplicationContext()).removerRequisicaoBD(requisicao.getId());
-                //marco como tendo havido alteraçoes para ser tratado no onActivityResult
-                setResult(RESULT_OK);
-                finish();
+                //quem cancela é a API, a resposta chega ao onRefreshDetalhes
+                SingletonGestorRequisicoes.getInstance(getApplicationContext()).removerRequisicaoAPI(requisicao,
+                        DetalheRequisicaoActivity.this, DetalheRequisicaoActivity.this);
             }
         });
         builder.setNegativeButton(R.string.nao, new DialogInterface.OnClickListener() {
@@ -185,6 +188,22 @@ public class DetalheRequisicaoActivity extends AppCompatActivity {
             }
         });
         builder.show();
+    }
+
+    //chamado quando o detalhe chega da API
+    @Override
+    public void onRefreshDetalheRequisicao() {
+        requisicao=SingletonGestorRequisicoes.getInstance(getApplicationContext()).getRequisicao(requisicao.getId());
+        ApresentarRequisicao();
+        //o estado pode ter mudado, volta a decidir se mostra o editar e o cancelar
+        invalidateOptionsMenu();
+    }
+
+    //chamado quando a API confirma o cancelamento
+    @Override
+    public void onRefreshDetalhes(int operacao) {
+        setResult(RESULT_OK);
+        finish();
     }
 
     //quando se clica na seta up, fecha esta atividade e volta à anterior

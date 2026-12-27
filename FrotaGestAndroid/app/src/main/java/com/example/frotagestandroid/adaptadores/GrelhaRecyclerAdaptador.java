@@ -7,7 +7,9 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.frotagestandroid.R;
 import com.example.frotagestandroid.databinding.ItemGrelhaViaturaBinding;
+import com.example.frotagestandroid.modelo.SingletonGestorRequisicoes;
 import com.example.frotagestandroid.modelo.Viatura;
 
 import java.util.ArrayList;
@@ -30,6 +32,8 @@ public class GrelhaRecyclerAdaptador extends RecyclerView.Adapter<GrelhaRecycler
     //o adaptador só avisa que houve um clique, quem decide o que fazer é o Fragmento
     public interface OnViaturaClickListener{
         void onViaturaClick(Viatura v);
+        //clique na estrela
+        void onFavoritoClick(Viatura v);
     }
 
     //CLIQUE (2º passo): guarda o listener que vai ser avisado
@@ -90,6 +94,17 @@ public class GrelhaRecyclerAdaptador extends RecyclerView.Adapter<GrelhaRecycler
             binding.tvMarcaModelo.setText(v.getMarca()+" "+v.getModelo());
             binding.tvMatricula.setText(v.getMatricula());
             binding.tvCategoria.setText(v.getCategoria());
+
+            //estrela cheia ou só o contorno, conforme está no SQLite
+            boolean favorito=SingletonGestorRequisicoes.getInstance(binding.getRoot().getContext())
+                    .isFavorito(binding.getRoot().getContext(), v.getId());
+            binding.btnFavorito.setImageResource(favorito ? R.drawable.ic_favorito : R.drawable.ic_favorito_vazio);
+            binding.btnFavorito.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    listener.onFavoritoClick(v);
+                }
+            });
 
             //CLIQUE (3º passo): quando se clica no quadrado, avisa o listener e envia a viatura clicada
             binding.getRoot().setOnClickListener(new View.OnClickListener() {

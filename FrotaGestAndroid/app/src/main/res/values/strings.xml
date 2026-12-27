@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">FrotaGest</string>
-    <string name="email">Email</string>
+    <string name="username">Username</string>
     <string name="password">Palavra-passe</string>
     <string name="login">Entrar</string>
     <string name="esqueci_password">Esqueci-me da palavra-passe</string>
@@ -20,10 +20,9 @@
     <string name="pesquisar">Pesquisar</string>
     <!-- textos do novo pedido e do detalhe -->
     <string name="novo_pedido">Novo pedido</string>
-    <string name="hint_data_inicio">Início (dd/mm)</string>
-    <string name="hint_data_fim">Fim (dd/mm)</string>
-    <string name="hint_hora">Hora (hh:mm)</string>
-    <string name="hint_categoria">Categoria (Ligeiro, Comercial, Elétrico)</string>
+    <string name="hint_data_inicio">Início (dd/mm/aaaa)</string>
+    <string name="hint_data_fim">Fim (dd/mm/aaaa)</string>
+    <string name="hint_categoria">Categoria (ex.: Ligeiro)</string>
     <string name="hint_destino">Destino (cidade ou morada)</string>
     <string name="hint_motivo">Motivo profissional da deslocação</string>
     <string name="submeter_pedido">Submeter pedido</string>
@@ -64,8 +63,13 @@
     <string name="nao">Não</string>
     <string name="pedido_atualizado">Pedido atualizado com sucesso</string>
     <string name="indisponivel">Ainda não disponível</string>
+    <!-- botão Viagem da barra de baixo, quando não há pedido para abrir -->
+    <!-- estrela da grelha das viaturas -->
+    <string name="favorito">Favorito</string>
+    <string name="favorito_sem_rede">Guardado no telemóvel, é enviado quando houver ligação</string>
+    <string name="sem_viagem">Não tem nenhum pedido aprovado ou em curso</string>
     <string name="dados_incorretos">Dados incorretos</string>
-    <string name="erro_categoria">Ligeiro, Comercial ou Elétrico</string>
+    <string name="erro_categoria">"Escolha: "</string>
     <string name="erro_motivo">Indique o motivo para continuar</string>
     <string name="da_viatura">" da viatura"</string>
     <string name="primeiro_rececao">Primeiro tem de fazer a receção</string>
@@ -75,4 +79,13 @@
     <string name="subtitulo_login">Aplicação para o Colaborador</string>
     <string name="perfil_nome">Ana Ribeiro</string>
     <string name="perfil_funcao">Colaborador</string>
+    <!-- configuração do servidor (ServidorActivity) -->
+    <string name="lbl_servidor">Endereço da API</string>
+    <!-- endereço usado enquanto o utilizador não guardar outro.
+         Este é o do servidor da escola (só responde na rede da escola ou por VPN).
+         Para testar com o WAMP do computador, no ecrã Configuração do servidor escrever:
+         http://10.0.2.2/2AnoProjeto/ProjetodeSistemasdeInformacao/FrotaGest/backend/web/api -->
+    <string name="servidor_defeito" translatable="false">http://172.22.21.231/servidor/FrotaGest/backend/web/api</string>
+    <string name="erro_servidor">Endereço inválido (tem de começar por http:// ou https://)</string>
+    <string name="servidor_guardado">Servidor guardado</string>
 </resources>

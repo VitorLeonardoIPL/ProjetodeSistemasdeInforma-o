@@ -34,7 +34,7 @@ import java.util.ArrayList;
 //  1º java\com\example\frotagestandroid\modelo\Multa.java  (copiar Requisicao.java)
 //  2º java\com\example\frotagestandroid\modelo\SingletonGestorRequisicoes.java  (NÃO copiar, só há um)
 //       acrescentar a lista das multas e um getMultas()
-//       (com dados de exemplo é como o getViaturas(); para guardar no telemóvel é preciso uma
+//       (com dados da API é como o getViaturasBD(); para guardar no telemóvel é preciso uma
 //       classe como o RequisicaoBDHelper.java e um getMultasBD() como o getRequisicoesBD())
 //  3º res\layout\item_lista_multa.xml  (copiar item_lista_requisicao.xml) -> trocar os TextView e os ids
 //  4º java\...\adaptadores\ListaMultasAdaptador.java  (copiar este ficheiro) e trocar:

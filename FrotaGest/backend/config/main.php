@@ -78,6 +78,10 @@ return [
                 ],
                 //faturas de combustivel: /api/faturas
                 ['class' => 'yii\rest\UrlRule', 'controller' => 'api/fatura'],
+                //categorias das viaturas: /api/categorias
+                ['class' => 'yii\rest\UrlRule', 'controller' => 'api/categoria'],
+                //viaturas favoritas: /api/favoritos
+                ['class' => 'yii\rest\UrlRule', 'controller' => 'api/favorito'],
                 //notificacoes: plural dado a mao
                 [
                     'class' => 'yii\rest\UrlRule',

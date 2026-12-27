@@ -21,7 +21,7 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- início: 60% data, 40% hora -->
+        <!-- início: só a data, a API não guarda horas -->
         <LinearLayout
             android:id="@+id/layoutInicio"
             android:layout_width="match_parent"
@@ -33,19 +33,10 @@
                 android:id="@+id/etDataInicio"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="0.6"
+                android:layout_weight="1"
                 android:autofillHints="none"
                 android:hint="@string/hint_data_inicio"
                 android:inputType="date" />
-
-            <EditText
-                android:id="@+id/etHoraInicio"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="0.4"
-                android:autofillHints="none"
-                android:hint="@string/hint_hora"
-                android:inputType="time" />
         </LinearLayout>
 
         <!-- fim: igual ao início -->
@@ -60,19 +51,10 @@
                 android:id="@+id/etDataFim"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="0.6"
+                android:layout_weight="1"
                 android:autofillHints="none"
                 android:hint="@string/hint_data_fim"
                 android:inputType="date" />
-
-            <EditText
-                android:id="@+id/etHoraFim"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="0.4"
-                android:autofillHints="none"
-                android:hint="@string/hint_hora"
-                android:inputType="time" />
         </LinearLayout>
 
         <EditText

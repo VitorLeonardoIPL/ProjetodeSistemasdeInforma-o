@@ -11,8 +11,10 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.frotagestandroid.databinding.ActivityNovoPedidoBinding;
+import com.example.frotagestandroid.listeners.RequisicaoListener;
 import com.example.frotagestandroid.modelo.Requisicao;
 import com.example.frotagestandroid.modelo.SingletonGestorRequisicoes;
+import com.example.frotagestandroid.utils.RequisicaoJsonParser;
 
 //ecrã "Novo pedido" e "Editar pedido": é a MESMA janela para os dois (como o DetalhesLivroActivity do Books)
 //Como sabe qual é? Pelo que vem no Intent:
@@ -22,7 +24,7 @@ import com.example.frotagestandroid.modelo.SingletonGestorRequisicoes;
 //e volta ao ecrã anterior com setResult(RESULT_OK) para ele se atualizar.
 //Depende de: activity_novo_pedido.xml (os campos), Requisicao e SingletonGestorRequisicoes.
 //Para reciclar: para outro formulário troco os campos do layout, o isPedidoValido() e o objeto que se cria.
-public class NovoPedidoActivity extends AppCompatActivity {
+public class NovoPedidoActivity extends AppCompatActivity implements RequisicaoListener {
 
     //class binding gerada pelo layout activity_novo_pedido
     private ActivityNovoPedidoBinding binding;
@@ -32,7 +34,7 @@ public class NovoPedidoActivity extends AppCompatActivity {
 
     //guardam o que foi escrito nas EditText (ficam fora dos métodos para o isPedidoValido() preencher
     //e o onClickSubmeter() usar na criação do pedido)
-    private String dataInicio, horaInicio, dataFim, horaFim, categoria, destino, motivo;
+    private String dataInicio, dataFim, categoria, destino, motivo;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -72,9 +74,7 @@ public class NovoPedidoActivity extends AppCompatActivity {
     //EDITAR: escreve nas EditText os dados do pedido que se vai editar
     private void ApresentarRequisicao() {
         binding.etDataInicio.setText(requisicao.getDataInicio());
-        binding.etHoraInicio.setText(requisicao.getHoraInicio());
         binding.etDataFim.setText(requisicao.getDataFim());
-        binding.etHoraFim.setText(requisicao.getHoraFim());
         binding.etCategoria.setText(requisicao.getCategoria());
         binding.etDestino.setText(requisicao.getDestino());
         binding.etMotivo.setText(requisicao.getMotivo());
@@ -83,30 +83,28 @@ public class NovoPedidoActivity extends AppCompatActivity {
     //chamado pelo android:onClick do botão Submeter (esta no xml: android:onClick="onClickSubmeter")
     public void onClickSubmeter(View view) {
         if(isPedidoValido()){
+            //quem grava é a API, a resposta chega ao onRefreshDetalhes
             if(requisicao==null){
-                //INSERIR
-                //id 0 porque quem dá o número é a base de dados, idViatura 0 porque ainda não há viatura
-                Requisicao novaRequisicao=new Requisicao(0, 0, destino, dataInicio, horaInicio, dataFim, horaFim,
+                Requisicao novaRequisicao=new Requisicao(0, 0, destino, dataInicio, dataFim,
                         categoria, motivo, "Pendente");
-                SingletonGestorRequisicoes.getInstance(getApplicationContext()).adicionarRequisicaoBD(novaRequisicao);
+                SingletonGestorRequisicoes.getInstance(getApplicationContext()).adicionarRequisicaoAPI(novaRequisicao, this, this);
             }else{
-                //EDITAR: 1º altero o objeto com os set (o id, a viatura e o estado não mudam)
-                requisicao.setDataInicio(dataInicio);
-                requisicao.setHoraInicio(horaInicio);
-                requisicao.setDataFim(dataFim);
-                requisicao.setHoraFim(horaFim);
-                requisicao.setCategoria(categoria);
-                requisicao.setDestino(destino);
-                requisicao.setMotivo(motivo);
-                //2º gravo as alterações na base de dados
-                SingletonGestorRequisicoes.getInstance(getApplicationContext()).editarRequisicaoBD(requisicao);
+                //faço uma cópia, se o servidor recusar o pedido antigo fica como estava
+                Requisicao alterada=new Requisicao(requisicao.getId(), requisicao.getIdViatura(), destino, dataInicio, dataFim,
+                        categoria, motivo, requisicao.getEstado());
+                SingletonGestorRequisicoes.getInstance(getApplicationContext()).editarRequisicaoAPI(alterada, this, this);
             }
-            //marco que houve alterações para o ecrã anterior se atualizar quando voltar
-            setResult(RESULT_OK);
-            finish();
         } else {
             Toast.makeText(this, R.string.dados_incorretos, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    //chamado quando a API responde que correu bem
+    @Override
+    public void onRefreshDetalhes(int operacao) {
+        //RESULT_OK para quem abriu este ecrã atualizar
+        setResult(RESULT_OK);
+        finish();
     }
 
     //metodo para validar os campos do pedido
@@ -114,21 +112,19 @@ public class NovoPedidoActivity extends AppCompatActivity {
     private boolean isPedidoValido(){
         //1º vou buscar o texto de cada EditText através do binding
         dataInicio=binding.etDataInicio.getText().toString();
-        horaInicio=binding.etHoraInicio.getText().toString();
         dataFim=binding.etDataFim.getText().toString();
-        horaFim=binding.etHoraFim.getText().toString();
         categoria=binding.etCategoria.getText().toString().trim();
         destino=binding.etDestino.getText().toString().trim();
         motivo=binding.etMotivo.getText().toString().trim();
 
-        //2º as datas (dd/mm) e as horas (hh:mm) têm sempre 5 caracteres
-        if(dataInicio.length()!=5 || horaInicio.length()!=5 || dataFim.length()!=5 || horaFim.length()!=5)
+        //2º as datas (dd/mm/aaaa) têm sempre 10 caracteres
+        if(dataInicio.length()!=10 || dataFim.length()!=10)
             return false;
 
         //3º só aceito as 3 categorias que existem
-        String aux=categoria.toLowerCase();
-        if(!aux.equals("ligeiro") && !aux.equals("comercial") && !aux.equals("elétrico")){
-            binding.etCategoria.setError(getString(R.string.erro_categoria));
+        //só as categorias que existem no servidor
+        if(RequisicaoJsonParser.idCategoria(categoria)==0){
+            binding.etCategoria.setError(getString(R.string.erro_categoria)+RequisicaoJsonParser.nomesCategorias());
             return false;
         }
 

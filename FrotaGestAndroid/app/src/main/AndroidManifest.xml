@@ -2,6 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- permissões para falar com a API (como no Books_Login):
+         ACCESS_NETWORK_STATE = saber se há ligação antes de fazer o pedido
+         INTERNET = poder usar a rede -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- usesCleartextTraffic: o nosso servidor é http:// (sem s) e o Android bloqueia-o se não dissermos isto -->
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -10,6 +17,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="true"
         android:theme="@style/Theme.FrotaGestAndroid">
         <activity
             android:name=".LoginActivity"
@@ -44,6 +52,12 @@
             android:name=".RececaoEntregaActivity"
             android:exported="false"
             android:parentActivityName=".DetalheRequisicaoActivity"
+            android:theme="@style/Theme.FrotaGestAndroid.WithActionBar"
+            android:windowSoftInputMode="adjustResize" />
+        <!-- configuração do servidor: aberta pelo login e pela barra lateral -->
+        <activity
+            android:name=".ServidorActivity"
+            android:exported="false"
             android:theme="@style/Theme.FrotaGestAndroid.WithActionBar"
             android:windowSoftInputMode="adjustResize" />
     </application>

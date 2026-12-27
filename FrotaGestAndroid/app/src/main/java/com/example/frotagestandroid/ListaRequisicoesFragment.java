@@ -20,6 +20,7 @@ import android.widget.Toast;
 
 import com.example.frotagestandroid.adaptadores.ListaRecyclerAdaptador;
 import com.example.frotagestandroid.databinding.FragmentListaRequisicoesBinding;
+import com.example.frotagestandroid.listeners.RequisicoesListener;
 import com.example.frotagestandroid.modelo.Requisicao;
 import com.example.frotagestandroid.modelo.SingletonGestorRequisicoes;
 
@@ -41,7 +42,7 @@ import java.util.ArrayList;
 //  6. java\com\example\frotagestandroid\modelo\SingletonGestorRequisicoes.java -> dá a lista (getRequisicoesBD())
 //
 
-public class ListaRequisicoesFragment extends Fragment {
+public class ListaRequisicoesFragment extends Fragment implements RequisicoesListener {
 
     //class binding gerada pelo layout fragment_lista_requisicoes
     private FragmentListaRequisicoesBinding binding;
@@ -108,6 +109,8 @@ public class ListaRequisicoesFragment extends Fragment {
 
         //mostra logo as ativas quando o ecrã abre
         filtrarRequisicoes();
+        //primeiro mostra o que está na BD local, depois pede os pedidos à API
+        SingletonGestorRequisicoes.getInstance(requireContext()).getAllRequisicoesAPI(requireContext(), this);
         //num fragmento não há setContentView, devolve-se a raiz do layout
         return binding.getRoot();
     }
@@ -144,7 +147,7 @@ public class ListaRequisicoesFragment extends Fragment {
     //é chamado: ao abrir o ecrã, ao clicar num botão de filtro e ao voltar de outro ecrã
     //no fim o adaptador recebe a lista nova (atualizarLista) e a RecyclerView volta a desenhar
     //  Pendentes -> estado Pendente
-    //  Historico -> estado Concluída ou Recusada (os pedidos que já acabaram)
+    //  Historico -> estado Concluída, Recusada ou Cancelada (os pedidos que já acabaram)
     //  Ativas    -> todos os outros (Pendente, Aprovada e Em curso)
     private void filtrarRequisicoes() {
         ArrayList<Requisicao> tempRequisicoes=new ArrayList<>();
@@ -153,15 +156,23 @@ public class ListaRequisicoesFragment extends Fragment {
                 if(r.getEstado().equals("Pendente"))
                     tempRequisicoes.add(r);
             }else if(filtro.equals("Historico")){
-                if(r.getEstado().equals("Concluída") || r.getEstado().equals("Recusada"))
+                if(r.getEstado().equals("Concluída") || r.getEstado().equals("Recusada") || r.getEstado().equals("Cancelada"))
                     tempRequisicoes.add(r);
             }else{
-                //ativas: tiro as concluidas e as recusadas (o ! quer dizer "nao")
-                if(!r.getEstado().equals("Concluída") && !r.getEstado().equals("Recusada"))
+                //ativas: tiro as concluidas, as recusadas e as canceladas (o ! quer dizer "nao")
+                if(!r.getEstado().equals("Concluída") && !r.getEstado().equals("Recusada") && !r.getEstado().equals("Cancelada"))
                     tempRequisicoes.add(r);
             }
         }
         adaptador.atualizarLista(tempRequisicoes);
+    }
+
+    //chamado quando os pedidos chegam da API
+    @Override
+    public void onRefreshListaRequisicoes(ArrayList<Requisicao> lista) {
+        //se entretanto mudei de ecrã não faço nada
+        if(isAdded())
+            filtrarRequisicoes();
     }
 
     //volta aqui quando se fecha o novo pedido ou o detalhe (porque foram abertos com startActivityForResult)
@@ -172,7 +183,8 @@ public class ListaRequisicoesFragment extends Fragment {
         if(requestCode==MenuMainActivity.CREATE || requestCode==MenuMainActivity.EDIT){
             if(resultCode== Activity.RESULT_OK){
                 //volto a filtrar para a lista mostrar os dados atualizados
-                filtrarRequisicoes();
+                //pedir outra vez os pedidos à API
+                SingletonGestorRequisicoes.getInstance(requireContext()).getAllRequisicoesAPI(requireContext(), this);
                 Toast.makeText(getContext(), R.string.pedido_atualizado, Toast.LENGTH_SHORT).show();
             }
         }

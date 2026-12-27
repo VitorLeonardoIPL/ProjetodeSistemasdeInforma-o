@@ -20,6 +20,16 @@
         android:layout_weight="0.9"
         android:orientation="vertical">
 
+        <!-- estrela dos favoritos, o desenho é trocado no Java -->
+        <ImageButton
+            android:id="@+id/btnFavorito"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="end"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/favorito"
+            android:src="@drawable/ic_favorito_vazio" />
+
         <!-- fotografia da viatura -->
         <ImageView
             android:id="@+id/imgViatura"

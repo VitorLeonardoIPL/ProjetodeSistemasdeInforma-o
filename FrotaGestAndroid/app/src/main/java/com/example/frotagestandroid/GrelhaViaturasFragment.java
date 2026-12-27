@@ -17,8 +17,11 @@ import android.widget.Toast;
 
 import com.example.frotagestandroid.adaptadores.GrelhaRecyclerAdaptador;
 import com.example.frotagestandroid.databinding.FragmentGrelhaViaturasBinding;
+import com.example.frotagestandroid.listeners.FavoritosListener;
+import com.example.frotagestandroid.listeners.ViaturasListener;
 import com.example.frotagestandroid.modelo.SingletonGestorRequisicoes;
 import com.example.frotagestandroid.modelo.Viatura;
+import com.example.frotagestandroid.utils.RequisicaoJsonParser;
 
 import java.util.ArrayList;
 
@@ -35,8 +38,8 @@ import java.util.ArrayList;
 //  1º java\com\example\frotagestandroid\modelo\Multa.java  (copiar Viatura.java)
 //       trocar os atributos, o construtor e os get
 //  2º java\com\example\frotagestandroid\modelo\SingletonGestorRequisicoes.java  (NÃO copiar, só há um)
-//       acrescentar: a lista (private ArrayList<Multa> multas;), um gerarMultas() com dados de exemplo
-//       chamado no construtor, e um getMultas() igual ao getViaturas()
+//       acrescentar: a lista (private ArrayList<Multa> multas;), um getMultasBD(), um adicionarAllMultasBD()
+//       e um getAllMultasAPI() iguais aos das viaturas (mais o MultaBDHelper, o parser e o MultasListener)
 //  3º res\layout\item_grelha_multa.xml  (copiar item_grelha_viatura.xml)
 //       trocar os ids (imgViatura, tvMarcaModelo, ...) pelos campos da multa
 //  4º java\com\example\frotagestandroid\adaptadores\GrelhaMultasAdaptador.java  (copiar GrelhaRecyclerAdaptador.java)
@@ -53,7 +56,7 @@ import java.util.ArrayList;
 //PARA SER EM LISTA em vez de grelha: trocar
 //  new GridLayoutManager(requireContext(), 2)  por  new LinearLayoutManager(requireContext())
 //e desenhar o item_ como uma linha (ver item_lista_requisicao.xml)
-public class GrelhaViaturasFragment extends Fragment {
+public class GrelhaViaturasFragment extends Fragment implements ViaturasListener, FavoritosListener {
 
     //class binding gerada pelo layout fragment_grelha_viaturas
     private FragmentGrelhaViaturasBinding binding;
@@ -77,6 +80,10 @@ public class GrelhaViaturasFragment extends Fragment {
         //PESQUISA: diz que este fragmento tem icones na barra de cima (ver onCreateOptionsMenu)
         setHasOptionsMenu(true);
         configurarGrelhaRecyclerView();
+        //primeiro mostra o que está na BD local, depois pede as viaturas à API
+        SingletonGestorRequisicoes.getInstance(requireContext()).getAllViaturasAPI(requireContext(), this);
+        //envia os favoritos que ficaram por enviar e traz os do servidor
+        SingletonGestorRequisicoes.getInstance(requireContext()).sincronizarFavoritosAPI(requireContext(), this);
         //num fragmento não há setContentView, devolve-se a raiz do layout
         return binding.getRoot();
     }
@@ -84,7 +91,7 @@ public class GrelhaViaturasFragment extends Fragment {
     //Receita da RecyclerView: lista -> listener -> adaptador -> LayoutManager -> setAdapter
     private void configurarGrelhaRecyclerView() {
         //1º obter a lista de viaturas => SingletonGestorRequisicoes
-        viaturas= SingletonGestorRequisicoes.getInstance(requireContext()).getViaturas();
+        viaturas= SingletonGestorRequisicoes.getInstance(requireContext()).getViaturasBD();
 
         //CLIQUE: aqui decide-se o que acontece quando se clica num quadrado
         listener=new GrelhaRecyclerAdaptador.OnViaturaClickListener(){
@@ -99,6 +106,18 @@ public class GrelhaViaturasFragment extends Fragment {
                 //sem o .show() no fim nao aparece nada
                 Toast.makeText(getContext(), v.getMarca()+" "+v.getModelo()+": "+v.getKm()+" km", Toast.LENGTH_SHORT).show();
             }
+
+            //ESTRELA: grava no telemóvel (funciona sem rede) e depois tenta enviar para a API
+            @Override
+            public void onFavoritoClick(Viatura v) {
+                SingletonGestorRequisicoes gestor=SingletonGestorRequisicoes.getInstance(requireContext());
+                gestor.alterarFavoritoBD(requireContext(), v.getId());
+                adaptador.notifyDataSetChanged();
+                if(RequisicaoJsonParser.isConnectionInternet(requireContext()))
+                    gestor.sincronizarFavoritosAPI(requireContext(), GrelhaViaturasFragment.this);
+                else
+                    Toast.makeText(getContext(), R.string.favorito_sem_rede, Toast.LENGTH_SHORT).show();
+            }
         };
 
         //2º inicializar o adaptador => envio a lista e o listener no construtor
@@ -109,6 +128,19 @@ public class GrelhaViaturasFragment extends Fragment {
 
         //4º associar o adaptador á recyclerView
         binding.rvViaturas.setAdapter(adaptador);
+    }
+
+    //chamado quando os favoritos ficam acertados com a API
+    @Override
+    public void onRefreshFavoritos() {
+        adaptador.notifyDataSetChanged();
+    }
+
+    //chamado quando as viaturas chegam da API
+    @Override
+    public void onRefreshListaViaturas(ArrayList<Viatura> lista) {
+        viaturas=lista;
+        adaptador.atualizarLista(lista);
     }
 
     //PESQUISA (igual à do Books_Login): a lupa vem do res\menu\menu_pesquisa.xml,
@@ -127,7 +159,7 @@ public class GrelhaViaturasFragment extends Fragment {
                 //Crio uma lista temporaria com as viaturas filtradas
                 //Obs: nao alterar o modelo que está no Singleton
                 ArrayList<Viatura> tempViaturas=new ArrayList<>();
-                for(Viatura v:SingletonGestorRequisicoes.getInstance(requireContext()).getViaturas()){
+                for(Viatura v:SingletonGestorRequisicoes.getInstance(requireContext()).getViaturasBD()){
                     //junto os 3 campos num texto só, para procurar em todos de uma vez
                     String texto=v.getMarca()+" "+v.getModelo()+" "+v.getMatricula();
                     if(texto.toLowerCase().contains(newText.toLowerCase()))

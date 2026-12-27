@@ -46,4 +46,6 @@ dependencies {
     androidTestImplementation(libs.ext.junit)
     //biblioteca da RecyclerView (listas), a mesma do Books_Login
     implementation ("androidx.recyclerview:recyclerview:1.4.0")
+    //Volley: faz os pedidos à API sem parar a app, a mesma do Books_Login (depois de juntar fazer Sync)
+    implementation("com.android.volley:volley:1.2.1")
 }

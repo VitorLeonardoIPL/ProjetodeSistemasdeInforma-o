@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ecrã "Configuração do servidor" (ServidorActivity).
+     Um campo com o endereço da API (etServidor) e o botão Guardar.
+     O botão chama o método onClickGuardar do Java através do android:onClick.
+     O ecrã tem o id "main" porque o Java lhe põe um padding para o conteudo não ficar por baixo das
+     barras do telemóvel; a margem fica no layout interior (layoutCampos). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    tools:context=".ServidorActivity">
+
+    <LinearLayout
+        android:id="@+id/layoutCampos"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/lbl_servidor"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/etServidor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:autofillHints="none"
+            android:hint="@string/lbl_servidor"
+            android:inputType="textUri" />
+
+        <Button
+            android:id="@+id/btnGuardar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:onClick="onClickGuardar"
+            android:text="@string/guardar" />
+
+    </LinearLayout>
+
+</LinearLayout>
