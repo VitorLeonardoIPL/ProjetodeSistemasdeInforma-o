@@ -42,6 +42,15 @@
                 android:text="@string/entrega" />
         </LinearLayout>
 
+        <!-- quilómetros da viatura, só números -->
+        <EditText
+            android:id="@+id/etKm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:autofillHints="none"
+            android:hint="@string/hint_km"
+            android:inputType="number" />
+
         <EditText
             android:id="@+id/etEstadoGeral"
             android:layout_width="match_parent"

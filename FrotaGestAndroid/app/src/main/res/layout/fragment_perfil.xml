@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- ecrã do perfil (PerfilFragment): nome, função, username e botão para terminar sessão.
-     O username é escrito pelo Java (vem do SharedPreferences), o nome e a função ainda são texto fixo
-     do strings.xml porque ainda não há API. -->
+     O nome, a função e o username são escritos pelo Java (vêm do SharedPreferences, guardados no login).
+     O tools:text só aparece no editor do Android Studio. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -38,7 +38,7 @@
                 android:id="@+id/tvNome"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/perfil_nome"
+                tools:text="Nome do condutor"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
@@ -46,7 +46,7 @@
                 android:id="@+id/tvFuncao"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/perfil_funcao" />
+                tools:text="Colaborador" />
 
             <!-- o username é preenchido no java -->
             <TextView

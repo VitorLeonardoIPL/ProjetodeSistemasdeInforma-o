@@ -2,6 +2,7 @@
 
 namespace backend\modules\api\controllers;
 
+use common\models\condutor;
 use common\models\log_auditoria;
 use common\models\User;
 use Yii;
@@ -73,12 +74,17 @@ class AuthController extends Controller
         //fica no log que este user entrou na app
         log_auditoria::registar('Iniciou sessão na app', 'user', $user->id, $user->username);
 
+        //o nome vem do condutor ligado a esta conta (criado no backoffice, em Condutores)
+        $condutor = condutor::findOne(['utilizador_id' => $user->id, 'ativo' => condutor::ATIVO]);
+        //se a conta nao tiver condutor fica o nome do perfil e, em ultimo caso, o username
+        $nome = $condutor ? $condutor->nome : ($user->perfil ? $user->perfil->nome : $user->username);
+
         //nunca devolver o $user inteiro: tinha o password_hash
         return [
             'id' => $user->id,
             'username' => $user->username,
             'email' => $user->email,
-            'nome' => $user->perfil ? $user->perfil->nome : $user->username,
+            'nome' => $nome,
             'role' => $user->getRole(),
             //token para enviar nos outros pedidos: ...?access-token=TOKEN
             'token' => $user->auth_key,

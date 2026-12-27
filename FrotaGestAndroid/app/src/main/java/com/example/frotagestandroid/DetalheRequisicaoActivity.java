@@ -18,6 +18,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.frotagestandroid.databinding.ActivityDetalheRequisicaoBinding;
+import com.example.frotagestandroid.listeners.ChecklistListener;
 import com.example.frotagestandroid.listeners.DetalheListener;
 import com.example.frotagestandroid.listeners.RequisicaoListener;
 import com.example.frotagestandroid.modelo.Requisicao;
@@ -31,7 +32,7 @@ import com.example.frotagestandroid.modelo.Viatura;
 //O lápis abre o NovoPedidoActivity com o IDREQUISICAO, que assim passa a ser o ecrã de editar.
 //Depende de: activity_detalhe_requisicao.xml, menu_remover.xml e SingletonGestorRequisicoes.
 //Para reciclar: o icone na barra funciona sempre igual: menu xml + onCreateOptionsMenu + onOptionsItemSelected.
-public class DetalheRequisicaoActivity extends AppCompatActivity implements RequisicaoListener, DetalheListener {
+public class DetalheRequisicaoActivity extends AppCompatActivity implements RequisicaoListener, DetalheListener, ChecklistListener {
 
     //para saber que estou a voltar do ecra da checklist
     private static final int CHECKLIST = 30;
@@ -67,6 +68,8 @@ public class DetalheRequisicaoActivity extends AppCompatActivity implements Requ
             //primeiro mostra o que está na BD local, depois pede o detalhe à API
             ApresentarRequisicao();
             SingletonGestorRequisicoes.getInstance(getApplicationContext()).getDetalheRequisicaoAPI(id, this, this);
+            //e a receção e a entrega que já estejam gravadas
+            SingletonGestorRequisicoes.getInstance(getApplicationContext()).getChecklistsAPI(id, this, this);
         }else{
             //se não existir não há nada para mostrar
             finish();
@@ -130,6 +133,9 @@ public class DetalheRequisicaoActivity extends AppCompatActivity implements Requ
             requisicao=SingletonGestorRequisicoes.getInstance(getApplicationContext()).getRequisicao(requisicao.getId());
             //atualizo este ecra
             ApresentarRequisicao();
+            //depois da receção ou entrega os km da viatura mudam no servidor, peço o detalhe outra vez
+            if(requestCode==CHECKLIST)
+                SingletonGestorRequisicoes.getInstance(getApplicationContext()).getDetalheRequisicaoAPI(requisicao.getId(), this, this);
             //e passo o OK para a lista tambem se atualizar
             setResult(RESULT_OK);
         }
@@ -197,6 +203,12 @@ public class DetalheRequisicaoActivity extends AppCompatActivity implements Requ
         ApresentarRequisicao();
         //o estado pode ter mudado, volta a decidir se mostra o editar e o cancelar
         invalidateOptionsMenu();
+    }
+
+    //chamado quando as checklists chegam da API
+    @Override
+    public void onRefreshChecklists() {
+        ApresentarRequisicao();
     }
 
     //chamado quando a API confirma o cancelamento

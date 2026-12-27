@@ -15,6 +15,7 @@ import com.android.volley.toolbox.StringRequest;
 import com.android.volley.toolbox.Volley;
 import com.example.frotagestandroid.MenuMainActivity;
 import com.example.frotagestandroid.R;
+import com.example.frotagestandroid.listeners.ChecklistListener;
 import com.example.frotagestandroid.listeners.DetalheListener;
 import com.example.frotagestandroid.listeners.FavoritosListener;
 import com.example.frotagestandroid.listeners.RequisicaoListener;
@@ -46,7 +47,7 @@ public class SingletonGestorRequisicoes {
     private ArrayList<Requisicao> requisicoes;
     //lista das viaturas (vêm da API e ficam guardadas na BD local)
     private ArrayList<Viatura> viaturas;
-    //lista das checklists (ainda só ficam em memoria, perdem-se quando a app fecha)
+    //lista das checklists (vêm da API, ficam em memoria)
     private ArrayList<Checklist> checklists;
     //o unico objeto desta classe que vai existir
     private static SingletonGestorRequisicoes instance;
@@ -109,11 +110,11 @@ public class SingletonGestorRequisicoes {
         return null;
     }
 
-    public void editarChecklist(Checklist c) {
-        //nao vou precisar agora, os set da checklist ja alteram o que esta na lista
-    }
-
-    public void adicionarChecklist(Checklist c) {
+    //mete a checklist na lista (tiro primeiro a antiga, para não ficar repetida)
+    private void guardarChecklist(Checklist c) {
+        Checklist antiga = getChecklist(c.getIdRequisicao(), c.getTipo());
+        if (antiga != null)
+            checklists.remove(antiga);
         checklists.add(c);
     }
 
@@ -255,6 +256,13 @@ public class SingletonGestorRequisicoes {
             @Override
             public void onResponse(JSONObject response) {
                 String token = RequisicaoJsonParser.parserJsonLogin(response.toString());
+                //guardo o nome (do condutor) e a função para mostrar no Perfil
+                String funcao = response.optString("role");
+                if (!funcao.isEmpty())
+                    funcao = funcao.substring(0, 1).toUpperCase() + funcao.substring(1);
+                context.getSharedPreferences("PREFERENCIAS", Context.MODE_PRIVATE).edit()
+                        .putString("NOME", response.optString("nome"))
+                        .putString("FUNCAO", funcao).apply();
                 //antes de entrar vou buscar os nomes das categorias
                 getAllCategoriasAPI(context, token, username, loginListener);
             }
@@ -465,6 +473,71 @@ public class SingletonGestorRequisicoes {
             }
         });
         volleyQueue.add(req);
+    }
+
+    //GET das checklists de um pedido (receção e entrega)
+    public void getChecklistsAPI(final int idRequisicao, final Context context, final ChecklistListener checklistListener) {
+        //sem internet ficam as que já estão em memória
+        if (!RequisicaoJsonParser.isConnectionInternet(context))
+            return;
+        String url = getEnderecoAPI(context) + "/requisicoes/" + idRequisicao + "/checklists?access-token=" + getToken(context);
+
+        JsonArrayRequest req = new JsonArrayRequest(Request.Method.GET, url, null, new Response.Listener<JSONArray>() {
+            @Override
+            public void onResponse(JSONArray response) {
+                for (Checklist c : RequisicaoJsonParser.parserJsonChecklists(response, idRequisicao))
+                    guardarChecklist(c);
+                if (checklistListener != null)
+                    checklistListener.onRefreshChecklists();
+            }
+        }, new Response.ErrorListener() {
+            @Override
+            public void onErrorResponse(VolleyError error) {
+                Toast.makeText(context, "Erro ao obter as checklists: " + RequisicaoJsonParser.mensagemErro(error), Toast.LENGTH_LONG).show();
+            }
+        });
+        volleyQueue.add(req);
+    }
+
+    //POST da receção ou da entrega. O servidor muda o estado do pedido e a app faz o mesmo na BD local
+    public void gravarChecklistAPI(final Checklist c, final Context context, final RequisicaoListener requisicaoListener) {
+        if (!RequisicaoJsonParser.isConnectionInternet(context)) {
+            Toast.makeText(context, "Não tem ligação", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String url = getEnderecoAPI(context) + "/requisicoes/" + c.getIdRequisicao() + "/checklists?access-token=" + getToken(context);
+        try {
+            JSONObject json = new JSONObject();
+            json.put("tipo", c.getTipo().equals("Receção") ? "rececao" : "entrega");
+            json.put("km", c.getKm());
+            json.put("estado_geral", c.getEstadoGeral());
+            json.put("docs_a_bordo", c.getDocumentos().equalsIgnoreCase("Sim") ? 1 : 0);
+            json.put("observacoes", c.getObservacoes());
+
+            JsonObjectRequest req = new JsonObjectRequest(Request.Method.POST, url, json, new Response.Listener<JSONObject>() {
+                @Override
+                public void onResponse(JSONObject response) {
+                    //se é nova (não uma correção), o estado do pedido avança
+                    boolean nova = getChecklist(c.getIdRequisicao(), c.getTipo()) == null;
+                    guardarChecklist(c);
+                    Requisicao r = getRequisicao(c.getIdRequisicao());
+                    if (nova && r != null) {
+                        r.setEstado(c.getTipo().equals("Receção") ? "Em curso" : "Concluída");
+                        editarRequisicaoBD(r);
+                    }
+                    if (requisicaoListener != null)
+                        requisicaoListener.onRefreshDetalhes(MenuMainActivity.EDIT);
+                }
+            }, new Response.ErrorListener() {
+                @Override
+                public void onErrorResponse(VolleyError error) {
+                    Toast.makeText(context, "Erro ao gravar: " + RequisicaoJsonParser.mensagemErro(error), Toast.LENGTH_LONG).show();
+                }
+            });
+            volleyQueue.add(req);
+        } catch (JSONException e) {
+            Toast.makeText(context, "Erro ao criar JSON: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
     }
 
     //1º envia o que falta, um de cada vez   2º quando não faltar nada vai buscar os do servidor

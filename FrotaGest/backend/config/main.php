@@ -74,6 +74,7 @@ return [
                         'GET {id}/detalhe' => 'detalhe',       //actionDetalhe
                         'GET {id}/faturas' => 'faturas',       //actionFaturas (master/detail)
                         'GET {id}/checklists' => 'checklists', //actionChecklists (master/detail)
+                        'POST {id}/checklists' => 'gravar-checklist', //actionGravarChecklist
                     ],
                 ],
                 //faturas de combustivel: /api/faturas

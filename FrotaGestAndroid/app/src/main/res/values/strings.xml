@@ -39,6 +39,8 @@
     <string name="rececao">Receção</string>
     <string name="entrega">Entrega</string>
     <string name="rececao_e_entrega">Receção e entrega</string>
+    <string name="hint_km">Quilómetros da viatura</string>
+    <string name="erro_km">Escreva os quilómetros</string>
     <string name="hint_estado_geral">Estado geral (ex.: Bom)</string>
     <string name="hint_documentos">Documentos a bordo (Sim ou Não)</string>
     <string name="lbl_fotografias">Fotografias</string>
@@ -77,8 +79,6 @@
     <string name="erro_documentos">Sim ou Não</string>
     <!-- login e perfil -->
     <string name="subtitulo_login">Aplicação para o Colaborador</string>
-    <string name="perfil_nome">Ana Ribeiro</string>
-    <string name="perfil_funcao">Colaborador</string>
     <!-- configuração do servidor (ServidorActivity) -->
     <string name="lbl_servidor">Endereço da API</string>
     <!-- endereço usado enquanto o utilizador não guardar outro.

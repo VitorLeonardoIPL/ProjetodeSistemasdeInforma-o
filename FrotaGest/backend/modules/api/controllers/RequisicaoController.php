@@ -9,6 +9,7 @@ use common\models\log_auditoria;
 use common\models\requisicao;
 use Yii;
 use yii\data\ActiveDataProvider;
+use yii\web\BadRequestHttpException;
 use yii\web\ConflictHttpException;
 
 //controlador da API para as requisicoes (pedidos de viatura do colaborador)
@@ -22,6 +23,7 @@ use yii\web\ConflictHttpException;
 //  GET    /api/requisicoes/1/detalhe       -> requisicao + viatura atribuida + km + combustivel
 //  GET    /api/requisicoes/1/faturas       -> faturas de combustivel desta requisicao
 //  GET    /api/requisicoes/1/checklists    -> checklists de rececao e entrega desta requisicao
+//  POST   /api/requisicoes/1/checklists    -> grava a rececao ou a entrega (muda o estado do pedido)
 class RequisicaoController extends ApiController
 {
     //modelo que esta API usa (tabela requisicao)
@@ -180,6 +182,83 @@ class RequisicaoController extends ApiController
             ->where(['atribuicao_id' => $model->atribuicao->id])
             ->orderBy(['data_hora' => SORT_ASC])
             ->all();
+    }
+
+    //POST /api/requisicoes/1/checklists -> a app grava a rececao ou a entrega da viatura
+    //corpo JSON: {"tipo":"rececao","km":1500,"estado_geral":"Bom","docs_a_bordo":1,"observacoes":""}
+    //rececao: o pedido passa de aprovada a em curso. entrega: passa de em curso a concluida
+    public function actionGravarChecklist($id)
+    {
+        $model = $this->encontrar($id);
+        //so o dono do pedido (regra do dono do RBAC)
+        $this->exigir('registarChecklist', ['requisicao' => $model]);
+
+        if (!$model->atribuicao) {
+            throw new ConflictHttpException('Este pedido ainda não tem viatura.');
+        }
+
+        $dados = Yii::$app->request->getBodyParams();
+        $tipo = $dados['tipo'] ?? '';
+        if ($tipo !== checklist::TIPO_RECECAO && $tipo !== checklist::TIPO_ENTREGA) {
+            throw new BadRequestHttpException('O tipo tem de ser rececao ou entrega.');
+        }
+
+        //se ja existir e so uma correcao, o estado do pedido nao muda
+        $checklist = $model->checklistDoTipo($tipo);
+        $nova = $checklist === null;
+
+        if ($nova) {
+            $estadoNecessario = $tipo === checklist::TIPO_RECECAO ? requisicao::ESTADO_APROVADA : requisicao::ESTADO_EM_CURSO;
+            if ($model->estado !== $estadoNecessario) {
+                throw new ConflictHttpException($tipo === checklist::TIPO_RECECAO
+                    ? 'Só se faz a receção de um pedido aprovado.'
+                    : 'Primeiro tem de fazer a receção.');
+            }
+            $checklist = new checklist();
+            $checklist->atribuicao_id = $model->atribuicao->id;
+            $checklist->tipo = $tipo;
+            $checklist->data_hora = date('Y-m-d H:i:s');
+        }
+
+        foreach (['km', 'estado_geral', 'docs_a_bordo', 'observacoes'] as $campo) {
+            if (array_key_exists($campo, $dados)) {
+                $checklist->$campo = $dados[$campo];
+            }
+        }
+
+        $checklist->validate();
+
+        //os km da entrega nao podem ser menos do que os da rececao
+        $outra = $model->checklistDoTipo($tipo === checklist::TIPO_RECECAO ? checklist::TIPO_ENTREGA : checklist::TIPO_RECECAO);
+        if ($outra && !$checklist->hasErrors('km')) {
+            $errado = $tipo === checklist::TIPO_ENTREGA ? $checklist->km < $outra->km : $checklist->km > $outra->km;
+            if ($errado) {
+                $checklist->addError('km', 'Os km da entrega não podem ser menos do que os da receção.');
+            }
+        }
+
+        if ($checklist->hasErrors()) {
+            //o Yii devolve 422 com a lista dos erros
+            return $checklist;
+        }
+
+        $checklist->save(false);
+
+        if ($nova) {
+            $model->estado = $tipo === checklist::TIPO_RECECAO ? requisicao::ESTADO_EM_CURSO : requisicao::ESTADO_CONCLUIDA;
+            $model->save(false, ['estado']);
+            log_auditoria::registar($tipo === checklist::TIPO_RECECAO ? 'Fez a receção' : 'Fez a entrega', 'requisicao', $model->id);
+            Yii::$app->response->statusCode = 201;
+        }
+
+        //a viatura fica com os km mais recentes
+        $viatura = $model->atribuicao->viatura;
+        if ($checklist->km > $viatura->km_atual) {
+            $viatura->km_atual = $checklist->km;
+            $viatura->save(false, ['km_atual']);
+        }
+
+        return $checklist;
     }
 
     //passar para o modelo so os campos que a app pode mudar (vem no corpo JSON do pedido)

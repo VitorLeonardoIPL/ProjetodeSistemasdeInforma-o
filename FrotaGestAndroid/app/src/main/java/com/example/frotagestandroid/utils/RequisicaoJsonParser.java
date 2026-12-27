@@ -6,6 +6,7 @@ import android.net.NetworkInfo;
 
 import com.android.volley.VolleyError;
 import com.example.frotagestandroid.R;
+import com.example.frotagestandroid.modelo.Checklist;
 import com.example.frotagestandroid.modelo.Requisicao;
 import com.example.frotagestandroid.modelo.Viatura;
 
@@ -116,6 +117,24 @@ public class RequisicaoJsonParser {
             e.printStackTrace();
         }
         return auxRequisicao;
+    }
+
+    //a lista de checklists de um pedido. A API escreve "rececao"/"entrega", a app "Receção"/"Entrega"
+    public static ArrayList<Checklist> parserJsonChecklists(JSONArray response, int idRequisicao){
+        ArrayList<Checklist> checklists=new ArrayList<>();
+        for(int i=0; i<response.length();i++){
+            try {
+                JSONObject json=response.getJSONObject(i);
+                String tipo=json.getString("tipo").equals("rececao") ? "Receção" : "Entrega";
+                //docs_a_bordo vem 1 ou 0
+                String documentos=json.getInt("docs_a_bordo")==1 ? "Sim" : "Não";
+                String observacoes=json.isNull("observacoes") ? "" : json.getString("observacoes");
+                checklists.add(new Checklist(idRequisicao, tipo, json.getInt("km"), json.getString("estado_geral"), documentos, observacoes));
+            } catch (JSONException e) {
+                e.printStackTrace();
+            }
+        }
+        return checklists;
     }
 
     //a API usa 2027-01-10 e a app mostra 10/01/2027

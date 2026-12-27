@@ -14,7 +14,7 @@ import android.view.ViewGroup;
 import com.example.frotagestandroid.databinding.FragmentPerfilBinding;
 
 //ecra do perfil do colaborador
-//Mostra o username que ficou guardado no SharedPreferences quando se fez login e o botão para terminar sessão.
+//Mostra o nome, a função e o username que ficaram guardados no SharedPreferences quando se fez login e o botão para terminar sessão.
 //É carregado pelo MenuMainActivity (barra lateral ou barra de baixo).
 public class PerfilFragment extends Fragment {
 
@@ -49,6 +49,8 @@ public class PerfilFragment extends Fragment {
         //o username foi guardado no shared pelo MenuMainActivity quando fiz login
         SharedPreferences shared=requireContext().getSharedPreferences("PREFERENCIAS", Context.MODE_PRIVATE);
         binding.tvUsername.setText(shared.getString("USERNAME","Sem username"));
-        //o nome e a funçao ainda sao fixos, quando houver API vem de la
+        //o nome (do condutor) e a funçao foram guardados pelo loginAPI
+        binding.tvNome.setText(shared.getString("NOME",""));
+        binding.tvFuncao.setText(shared.getString("FUNCAO",""));
     }
 }

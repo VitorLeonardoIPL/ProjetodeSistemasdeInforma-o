@@ -11,18 +11,19 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.frotagestandroid.databinding.ActivityRececaoEntregaBinding;
+import com.example.frotagestandroid.listeners.RequisicaoListener;
 import com.example.frotagestandroid.modelo.Checklist;
 import com.example.frotagestandroid.modelo.Requisicao;
 import com.example.frotagestandroid.modelo.SingletonGestorRequisicoes;
 
 //ecra da rececao e entrega da viatura
 //É aberto pelo detalhe com o IDREQUISICAO. Tem 2 separadores (botões) que mostram a checklist
-//da Receção ou da Entrega. Ao confirmar, a 1ª vez, muda o estado do pedido:
+//da Receção ou da Entrega. Ao confirmar, grava na API e, na 1ª vez, muda o estado do pedido:
 //  Aprovada -> (receção) -> Em curso -> (entrega) -> Concluída
 //Depende de: activity_rececao_entrega.xml, Checklist, Requisicao e SingletonGestorRequisicoes.
 //Para reciclar: a ideia de um ecrã com vários "separadores" é guardar o escolhido num atributo (tipo)
 //e ter um método (ApresentarChecklist) que volta a preencher os campos conforme esse atributo.
-public class RececaoEntregaActivity extends AppCompatActivity {
+public class RececaoEntregaActivity extends AppCompatActivity implements RequisicaoListener {
 
     //class binding gerada pelo layout activity_rececao_entrega
     private ActivityRececaoEntregaBinding binding;
@@ -32,6 +33,7 @@ public class RececaoEntregaActivity extends AppCompatActivity {
     private String tipo;
     //o que o user escreveu
     private String estadoGeral, documentos, observacoes;
+    private int km;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -92,11 +94,13 @@ public class RececaoEntregaActivity extends AppCompatActivity {
         //ver se esta checklist ja foi preenchida (null = ainda nao)
         Checklist checklist=SingletonGestorRequisicoes.getInstance(getApplicationContext()).getChecklist(requisicao.getId(), tipo);
         if(checklist!=null){
+            binding.etKm.setText(checklist.getKm()+"");
             binding.etEstadoGeral.setText(checklist.getEstadoGeral());
             binding.etDocumentos.setText(checklist.getDocumentos());
             binding.etObservacoes.setText(checklist.getObservacoes());
         }else{
             //limpar os campos ao trocar de separador
+            binding.etKm.setText("");
             binding.etEstadoGeral.setText("");
             binding.etDocumentos.setText("");
             binding.etObservacoes.setText("");
@@ -112,39 +116,23 @@ public class RececaoEntregaActivity extends AppCompatActivity {
         }
     }
 
-    //decide o que fazer ao confirmar: editar uma que já existe ou criar uma nova (se a ordem estiver certa)
+    //só envio para a API se a ordem estiver certa (o servidor também confirma)
     private void guardarChecklist() {
-        Checklist checklist=SingletonGestorRequisicoes.getInstance(getApplicationContext()).getChecklist(requisicao.getId(), tipo);
-        if(checklist!=null){
-            //ja existe, so altero o que o user escreveu
-            checklist.setEstadoGeral(estadoGeral);
-            checklist.setDocumentos(documentos);
-            checklist.setObservacoes(observacoes);
-            SingletonGestorRequisicoes.getInstance(getApplicationContext()).editarChecklist(checklist);
-            setResult(RESULT_OK);
-            finish();
-        }
+        boolean nova=SingletonGestorRequisicoes.getInstance(getApplicationContext()).getChecklist(requisicao.getId(), tipo)==null;
         //checklist nova: rececao so num pedido Aprovado e entrega so num Em curso
-        else if(tipo.equals("Receção") && requisicao.getEstado().equals("Aprovada")){
-            adicionarNovaChecklist("Em curso");
-        }
-        else if(tipo.equals("Entrega") && requisicao.getEstado().equals("Em curso")){
-            adicionarNovaChecklist("Concluída");
-        }
-        else{
+        if(nova && !(tipo.equals("Receção") && requisicao.getEstado().equals("Aprovada"))
+                && !(tipo.equals("Entrega") && requisicao.getEstado().equals("Em curso"))){
             Toast.makeText(this, R.string.primeiro_rececao, Toast.LENGTH_SHORT).show();
+            return;
         }
+        Checklist checklist=new Checklist(requisicao.getId(), tipo, km, estadoGeral, documentos, observacoes);
+        //quando a API responder, chega ao onRefreshDetalhes
+        SingletonGestorRequisicoes.getInstance(getApplicationContext()).gravarChecklistAPI(checklist, this, this);
     }
 
-    //guarda a checklist nova e muda o estado do pedido
-    //o estado novo tem de ir também para a base de dados, senão perdia-se quando a app fechava
-    private void adicionarNovaChecklist(String novoEstado) {
-        Checklist checklist=new Checklist(requisicao.getId(), tipo, estadoGeral, documentos, observacoes);
-        SingletonGestorRequisicoes.getInstance(getApplicationContext()).adicionarChecklist(checklist);
-        requisicao.setEstado(novoEstado);
-        //grava o estado novo na base de dados
-        SingletonGestorRequisicoes.getInstance(getApplicationContext()).editarRequisicaoBD(requisicao);
-        //avisar o detalhe que houve alteraçoes e fechar
+    //a API gravou: aviso o detalhe que houve alteraçoes e fecho
+    @Override
+    public void onRefreshDetalhes(int operacao) {
         setResult(RESULT_OK);
         finish();
     }
@@ -155,6 +143,14 @@ public class RececaoEntregaActivity extends AppCompatActivity {
         estadoGeral=binding.etEstadoGeral.getText().toString().trim();
         documentos=binding.etDocumentos.getText().toString().trim();
         observacoes=binding.etObservacoes.getText().toString().trim();
+
+        //o campo só aceita números, chega ver se está vazio (e não é um número enorme)
+        String textoKm=binding.etKm.getText().toString().trim();
+        if(textoKm.isEmpty() || textoKm.length()>7){
+            binding.etKm.setError(getString(R.string.erro_km));
+            return false;
+        }
+        km=Integer.parseInt(textoKm);
 
         if(estadoGeral.length()<3){
             binding.etEstadoGeral.setError(getString(R.string.erro_estado_geral));
