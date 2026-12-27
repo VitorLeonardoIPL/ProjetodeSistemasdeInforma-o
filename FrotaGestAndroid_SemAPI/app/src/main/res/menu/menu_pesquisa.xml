@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- lupa de pesquisa que aparece na toolbar na lista dos pedidos e na grelha das viaturas.
+     O actionViewClass diz que ao clicar abre um SearchView; quem ouve o texto escrito é o
+     onCreateOptionsMenu() do ListaRequisicoesFragment e o do GrelhaViaturasFragment. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/itemPesquisa"
+        android:icon="@drawable/ic_action_pesquisar"
+        android:title="@string/pesquisar"
+        app:showAsAction="always"
+        app:actionViewClass="android.widget.SearchView"/>
+</menu>
