@@ -56,7 +56,7 @@ class NotificacaoController extends Controller
     //marcar todas as notificacoes deste user como lidas
     public function actionMarcarLidas()
     {
-        notificacao::updateAll(['lida' => 1], ['utilizador_id' => Yii::$app->user->id, 'lida' => 0]);
+        notificacao::marcarTodasLidas(Yii::$app->user->id);
 
         return $this->redirect(['index']);
     }

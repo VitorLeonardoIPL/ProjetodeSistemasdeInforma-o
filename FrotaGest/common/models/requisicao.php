@@ -26,6 +26,9 @@ use Yii;
  */
 class requisicao extends \yii\db\ActiveRecord
 {
+    //para publicar no Mosquitto
+    use \common\mosquitto\PublicaNoMosquitto;
+
     //estados do pedido
     public const ESTADO_PENDENTE = 'pendente';
     public const ESTADO_APROVADA = 'aprovada';
@@ -324,4 +327,32 @@ class requisicao extends \yii\db\ActiveRecord
         return $this->hasOne(User::class, ['id' => 'utilizador_id']);
     }
 
+    //depois de gravar avisa a app (INSERT ou UPDATE)
+    public function afterSave($insert, $changedAttributes)
+    {
+        parent::afterSave($insert, $changedAttributes);
+
+        $myJSON = json_encode([
+            'operacao' => $insert ? 'INSERT' : 'UPDATE',
+            'id' => $this->id,
+            'categoria_id' => $this->categoria_id,
+            'estado' => $this->estado,
+            'destino' => $this->destino,
+            'data_inicio' => $this->data_inicio,
+            'data_fim' => $this->data_fim,
+            'motivo_recusa' => $this->motivo_recusa,
+        ]);
+
+        $this->FazPublishNoMosquitto('frotagest/requisicoes/' . $this->utilizador_id, $myJSON);
+    }
+
+    //depois de apagar so e preciso o id
+    public function afterDelete()
+    {
+        parent::afterDelete();
+
+        $myJSON = json_encode(['operacao' => 'DELETE', 'id' => $this->id]);
+
+        $this->FazPublishNoMosquitto('frotagest/requisicoes/' . $this->utilizador_id, $myJSON);
+    }
 }

@@ -120,7 +120,7 @@ class NotificacaoController extends ApiController
     {
         $this->checkAccess('lidas');
 
-        $total = notificacao::updateAll(['lida' => 1], ['utilizador_id' => Yii::$app->user->id, 'lida' => 0]);
+        $total = notificacao::marcarTodasLidas(Yii::$app->user->id);
 
         return ['marcadas' => $total];
     }

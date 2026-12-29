@@ -23,6 +23,9 @@ use Yii;
  */
 class notificacao extends \yii\db\ActiveRecord
 {
+    //para publicar no Mosquitto
+    use \common\mosquitto\PublicaNoMosquitto;
+
     //tipos de notificacao
     public const TIPO_PEDIDO = 'pedido';
     public const TIPO_DOCUMENTO = 'documento';
@@ -135,4 +138,45 @@ class notificacao extends \yii\db\ActiveRecord
         return $this->hasOne(User::class, ['id' => 'utilizador_id']);
     }
 
+    //marcar todas como lidas: o updateAll nao chama o afterSave, por isso o publish e feito aqui
+    public static function marcarTodasLidas($utilizadorId)
+    {
+        $total = self::updateAll(['lida' => 1], ['utilizador_id' => $utilizadorId, 'lida' => 0]);
+
+        if ($total > 0) {
+            $myJSON = json_encode(['operacao' => 'LIDAS', 'total' => $total]);
+            self::FazPublishNoMosquitto('frotagest/notificacoes/' . $utilizadorId, $myJSON);
+        }
+
+        return $total;
+    }
+
+    //depois de gravar avisa a app (INSERT ou UPDATE)
+    public function afterSave($insert, $changedAttributes)
+    {
+        parent::afterSave($insert, $changedAttributes);
+
+        $myJSON = json_encode([
+            'operacao' => $insert ? 'INSERT' : 'UPDATE',
+            'id' => $this->id,
+            'requisicao_id' => $this->requisicao_id,
+            'tipo' => $this->tipo,
+            'titulo' => $this->titulo,
+            'mensagem' => $this->mensagem,
+            'lida' => $this->lida,
+            'data_envio' => $this->data_envio,
+        ]);
+
+        $this->FazPublishNoMosquitto('frotagest/notificacoes/' . $this->utilizador_id, $myJSON);
+    }
+
+    //depois de apagar so e preciso o id
+    public function afterDelete()
+    {
+        parent::afterDelete();
+
+        $myJSON = json_encode(['operacao' => 'DELETE', 'id' => $this->id]);
+
+        $this->FazPublishNoMosquitto('frotagest/notificacoes/' . $this->utilizador_id, $myJSON);
+    }
 }

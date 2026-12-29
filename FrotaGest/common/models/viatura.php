@@ -28,6 +28,9 @@ use Yii;
  */
 class viatura extends \yii\db\ActiveRecord
 {
+    //para publicar no Mosquitto
+    use \common\mosquitto\PublicaNoMosquitto;
+
     public const ESTADO_DISPONIVEL = 'disponivel';
     public const ESTADO_MANUTENCAO = 'em manutencao';
     public const ESTADO_INDISPONIVEL = 'indisponivel';
@@ -264,5 +267,33 @@ class viatura extends \yii\db\ActiveRecord
         return $this->hasMany(manutencao::class, ['viatura_id' => 'id']);
     }
 
+    //depois de gravar avisa a app (INSERT ou UPDATE)
+    public function afterSave($insert, $changedAttributes)
+    {
+        parent::afterSave($insert, $changedAttributes);
 
+        $myJSON = json_encode([
+            'operacao' => $insert ? 'INSERT' : 'UPDATE',
+            'id' => $this->id,
+            'categoria_id' => $this->categoria_id,
+            'matricula' => $this->matricula,
+            'marca' => $this->marca,
+            'modelo' => $this->modelo,
+            'combustivel' => $this->combustivel,
+            'estado' => $this->estado,
+            'km_atual' => $this->km_atual,
+        ]);
+
+        $this->FazPublishNoMosquitto('frotagest/viaturas', $myJSON);
+    }
+
+    //depois de apagar so e preciso o id
+    public function afterDelete()
+    {
+        parent::afterDelete();
+
+        $myJSON = json_encode(['operacao' => 'DELETE', 'id' => $this->id]);
+
+        $this->FazPublishNoMosquitto('frotagest/viaturas', $myJSON);
+    }
 }
