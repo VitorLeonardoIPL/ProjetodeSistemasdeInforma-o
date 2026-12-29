@@ -1,0 +1,50 @@
+TESTAR O MOSQUITTO - FrotaGest
+(fora da escola, ligar primeiro a VPN)
+
+1. ENTRAR NO SERVIDOR (PowerShell, pede a password do SSH)
+
+ssh grupo-pl-54@172.22.21.231
+
+
+2. FICAR A ESCUTAR TODOS OS CANAIS
+
+mosquitto_sub -v -t "frotagest/#" -u frotagest -P 'grupopl54'
+
+Nao aparece nada ate haver uma mensagem. E normal.
+
+
+3. FAZER ALTERACOES NO SITE E VER O TERMINAL
+
+Backoffice: http://172.22.21.231/servidor/FrotaGest/backend/web/
+Frontend:   http://172.22.21.231/servidor/FrotaGest/frontend/web/
+
+Alterar uma viatura
+  -> frotagest/viaturas {"operacao":"UPDATE",...}
+
+Criar um pedido de viatura
+  -> frotagest/requisicoes/{id} {"operacao":"INSERT",...}
+
+Aprovar ou recusar esse pedido
+  -> frotagest/requisicoes/{id} {"operacao":"UPDATE",...}
+
+Marcar os avisos como lidos
+  -> frotagest/notificacoes/{id} {"operacao":"LIDAS"}
+
+
+4. TESTE RAPIDO SEM O SITE (segundo terminal, ja dentro do servidor)
+
+mosquitto_pub -t "frotagest/teste" -m "ola" -u frotagest -P 'grupopl54'
+
+No primeiro terminal aparece: frotagest/teste ola
+
+
+5. SAIR
+
+Ctrl+C e depois: exit
+
+
+SE DER ERRO (no servidor)
+
+systemctl is-active mosquitto                 (deve dar: active)
+cat /proc/$(pidof mosquitto)/attr/current     (deve dar: unconfined)
+sudo tail -20 /var/log/mosquitto/mosquitto.log
