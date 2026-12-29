@@ -28,13 +28,18 @@ trait PublicaNoMosquitto
         }
         fclose($teste);
 
-        $mqtt = new phpMQTT($server, $port, $client_id);
+        //o try apanha os erros do phpMQTT (ex: o Mosquitto fecha a ligacao sem responder), o site nunca para por causa disto
+        try {
+            $mqtt = new phpMQTT($server, $port, $client_id);
 
-        if ($mqtt->connect(true, null, $username, $password)) {
-            $mqtt->publish($canal, $msg, 0);
-            $mqtt->close();
-        } else {
-            Yii::warning("Sem ligacao ao Mosquitto, ficou por publicar em $canal", 'mosquitto');
+            if ($mqtt->connect(true, null, $username, $password)) {
+                $mqtt->publish($canal, $msg, 0);
+                $mqtt->close();
+            } else {
+                Yii::warning("Sem ligacao ao Mosquitto, ficou por publicar em $canal", 'mosquitto');
+            }
+        } catch (\Throwable $erro) {
+            Yii::warning("Erro no Mosquitto ao publicar em $canal: " . $erro->getMessage(), 'mosquitto');
         }
     }
 }
