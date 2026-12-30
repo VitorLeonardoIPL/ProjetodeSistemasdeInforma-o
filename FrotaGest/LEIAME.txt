@@ -1,36 +1,22 @@
-FrotaGest - Fase 1
+FrotaGest
 Projeto de Sistemas de Informacao (TeSP PSI - IPLeiria)
+
+Gestao de frota: front-office, back-office, API REST e messaging (Mosquitto).
 
 Como instalar e testar
 
-1. Instalar as dependencias (na pasta FrotaGest_Fase1):
+1. Copiar a pasta FrotaGest para o www do WampServer (PHP 8.2 ou superior).
+
+2. Se nao existir a pasta vendor, instalar as dependencias (na pasta FrotaGest):
 
    composer install
 
-2. Criar a base de dados vazia "frotagest" no MySQL (phpMyAdmin).
-   A ligacao esta em common/config/main-local.php
+3. Importar o ficheiro frotagest.sql no phpMyAdmin (separador Importar).
+   Cria a base de dados "frotagest" com os dados.
+   Atencao: se ja existir uma base "frotagest", as tabelas sao substituidas.
+
+4. A ligacao a base de dados esta em common/config/main-local.php
    (host localhost, utilizador root, sem password).
-
-3. Criar as tabelas (na pasta FrotaGest_Fase1):
-
-   php yii migrate --migrationPath=@yii/rbac/migrations
-   php yii migrate
-
-4. Criar os roles e as permissoes do RBAC (correr so uma vez):
-
-   php yii rbac/init
-
-5. Criar os utilizadores de teste:
-
-   php yii seed/init
-
-6. Entrar no back-office com o coordenador e criar as categorias
-   (menu Categorias) antes de criar viaturas.
-
-Se a base de dados ja existia, correr outra vez:
-
-   php yii migrate
-   php yii rbac/init
 
 Utilizadores de teste (password de todos: 12345678)
 
@@ -41,25 +27,48 @@ Utilizadores de teste (password de todos: 12345678)
 
 Enderecos (com o WampServer)
 
-   Front-office: http://localhost/<pasta>/FrotaGest_Fase1/frontend/web/
-   Back-office:  http://localhost/<pasta>/FrotaGest_Fase1/backend/web/
+   Front-office: http://localhost/<pasta>/FrotaGest/frontend/web/
+   Back-office:  http://localhost/<pasta>/FrotaGest/backend/web/
+   API:          http://localhost/<pasta>/FrotaGest/backend/web/api/
 
-O que esta feito na Fase 1
+API REST (modulo em backend/modules/api)
 
-   - RBAC com 4 roles e as permissoes (php yii rbac/init)
-   - Registo no front-office: o novo utilizador fica com o role colaborador
-   - Gestao de utilizadores no back-office (CRUD) com Soft Delete
-     (apagar so muda o estado para "Apagado")
-   - Back-office protegido: o colaborador nao entra (so coordenador,
-     tecnico e administrador)
-   - Front-office com o template Cental
-   - Back-office com o AdminLTE (dashboard e menu)
+   Login (devolve o token):
 
-Nota sobre o registo (front-office)
+     curl -X POST -u colaborador:12345678 http://localhost/<pasta>/FrotaGest/backend/web/api/auth/login
 
-   O novo utilizador fica inativo ate confirmar o email. O email nao e
-   enviado, fica gravado num ficheiro em frontend/runtime/mail.
-   Abrir esse ficheiro, copiar o link de verificacao para o browser e so
-   depois fazer login.
+   Nos outros pedidos junta-se ?access-token=TOKEN
 
-Equipa: ver Membros_Equipa.txt
+     curl "http://localhost/<pasta>/FrotaGest/backend/web/api/viaturas?access-token=TOKEN"
+
+   Controladores: viaturas, requisicoes, faturas, notificacoes,
+   favoritos e categorias.
+   Master/detail: requisicoes/{id}/faturas e requisicoes/{id}/checklists.
+   O tecnico nao tem acesso a API.
+
+Messaging (Mosquitto)
+
+   Ao gravar ou apagar, o projeto publica em JSON nos canais:
+
+     frotagest/viaturas
+     frotagest/requisicoes/{id do utilizador}
+     frotagest/notificacoes/{id do utilizador}
+
+   O broker por omissao e 127.0.0.1:1883. Se pedir password, preencher
+   common/config/params-local.php. Sem Mosquitto o site funciona na mesma.
+
+   Para ver as mensagens:  mosquitto_sub -v -t "frotagest/#"
+
+Google Calendar
+
+   As credenciais da Google nao sao entregues. Sem elas, as funcoes do
+   calendario nao funcionam; o resto do projeto funciona.
+
+Servidor online (rede da escola ou VPN)
+
+   http://172.22.21.231/servidor/FrotaGest/frontend/web/
+   http://172.22.21.231/servidor/FrotaGest/backend/web/
+   As passwords do servidor nao sao as desta base de dados
+   (ver o relatorio).
+
+Equipa: ver estudantes.txt

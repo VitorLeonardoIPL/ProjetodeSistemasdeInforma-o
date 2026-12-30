@@ -1,0 +1,85 @@
+FROTAGEST - API (SIS)
+
+Projeto Yii2 so com a API REST e o messaging (Mosquitto) do FrotaGest. Corre sozinho.
+
+INSTALAR
+
+1. Copiar a pasta API para o www do WampServer (ex.: C:\wamp64\www\API). PHP 8.2 ou superior.
+2. Importar BaseDeDados/frotagest_api.sql no phpMyAdmin (separador Importar).
+   O ficheiro cria a base de dados frotagest_api com os dados.
+3. Se o MySQL tiver password, mudar em common/config/main-local.php.
+4. Abrir http://localhost/API/backend/web/ - deve mostrar "estado":"a funcionar".
+
+O vendor ja vai incluido. Se faltar, correr composer install --no-dev.
+
+Se os pedidos derem 404, o mod_rewrite do Apache esta desligado: ligar no WampServer
+ou usar backend/web/index.php/api/... no URL.
+
+UTILIZADORES DE TESTE (PASSWORD DE TODOS: 12345678)
+
+  Utilizador  -  Role  -  Pode usar a API
+  colaborador@frotagest.test  -  colaborador  -  sim (os seus pedidos)
+  coordenador@frotagest.test  -  coordenador  -  sim (gere viaturas e avisos)
+  tecnico@frotagest.test  -  tecnico  -  nao (403)
+
+TESTAR COM CURL (LINHA DE COMANDOS DO WINDOWS, CMD)
+
+Base: http://localhost/API/backend/web/api
+
+Login (devolve o token):
+
+    curl -X POST -u colaborador@frotagest.test:12345678 http://localhost/API/backend/web/api/auth/login
+
+Nos outros pedidos junta-se ?access-token=TOKEN:
+
+    curl "http://localhost/API/backend/web/api/viaturas?access-token=TOKEN"
+
+    curl "http://localhost/API/backend/web/api/requisicoes/1/detalhe?access-token=TOKEN"
+
+    curl -X POST -H "Content-Type: application/json" -d "{\"categoria_id\":6,\"data_inicio\":\"2027-02-01\",\"data_fim\":\"2027-02-02\",\"motivo\":\"teste\"}" "http://localhost/API/backend/web/api/requisicoes?access-token=TOKEN"
+
+As datas de um pedido novo tem de ser futuras.
+
+ENDPOINTS
+
+  Metodo  -  Endpoint  -  O que faz
+  POST  -  auth/login  -  login, devolve o token
+  GET  -  categorias  -  lista as categorias
+  GET, POST  -  viaturas  -  lista / cria (coordenador)
+  GET, PUT, DELETE  -  viaturas/{id}  -  ve / altera / remove (coordenador)
+  GET  -  viaturas/{id}/disponibilidade?inicio=AAAA-MM-DD&fim=AAAA-MM-DD  -  se esta livre
+  GET, POST  -  requisicoes  -  lista / cria
+  GET, PUT, DELETE  -  requisicoes/{id}  -  ve / altera / cancela (so pendentes)
+  GET  -  requisicoes/{id}/detalhe  -  pedido, viatura, km e combustivel
+  GET  -  requisicoes/{id}/faturas  -  master/detail: faturas do pedido
+  GET, POST  -  requisicoes/{id}/checklists  -  master/detail: rececao e entrega
+  GET, POST  -  faturas  -  lista / cria
+  GET, PUT, DELETE  -  faturas/{id}  -  ve / altera / apaga
+  GET, POST  -  favoritos  -  lista / marca
+  DELETE  -  favoritos/{id da viatura}  -  desmarca
+  GET, POST  -  notificacoes  -  lista / cria (coordenador)
+  GET, PUT, DELETE  -  notificacoes/{id}  -  ve / marca como lida / apaga
+  GET  -  notificacoes/porler  -  quantas estao por ler
+  PUT  -  notificacoes/lidas  -  marca todas como lidas
+
+MESSAGING (MOSQUITTO)
+
+Ao gravar ou apagar, a API publica em JSON no broker (127.0.0.1:1883):
+
+  Canal  -  Quando
+  frotagest/viaturas  -  viatura criada, alterada ou apagada
+  frotagest/requisicoes/{id do utilizador}  -  pedido criado, alterado ou apagado
+  frotagest/notificacoes/{id do utilizador}  -  aviso criado, alterado, apagado ou lido
+
+Para ver as mensagens, com o Mosquitto instalado e a correr:
+
+    mosquitto_sub -v -t "frotagest/#"
+
+Sem Mosquitto a API funciona na mesma, so fica um aviso no log.
+Se o broker pedir password, preencher common/config/params-local.php.
+
+SERVIDOR ONLINE
+
+http://172.22.21.231/servidor/FrotaGest/backend/web/api/ (rede da escola ou VPN).
+No servidor os utilizadores e as passwords sao os do servidor, nao os desta base de dados.
+O broker esta em 172.22.21.231:1883, com as credenciais indicadas no relatorio.
